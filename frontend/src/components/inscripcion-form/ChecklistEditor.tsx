@@ -35,7 +35,7 @@ export function ChecklistEditor({
   estadosQuery: Catalogo
   responsablesQuery: CatalogoResponsable
   disabled?: boolean
-  // Plantillas: opcionales a proposito -- sin estas props el editor es exactamente el de
+  // 📋 PLANTILLAS DE CHECKLIST (props opcionales a proposito) -- sin estas props el editor es exactamente el de
   // antes (es lo que usan las vistas de solo lectura).
   plantillas?: PlantillasChecklistApi
   onAgregarVarias?: (filas: ChecklistItemEditable[]) => void

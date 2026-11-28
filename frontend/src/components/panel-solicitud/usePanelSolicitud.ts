@@ -3,6 +3,8 @@ import { CATALOGOS_INSCRIPCION_QUERY, fetchSolicitud, fetchSolicitudes } from "@
 import type { SolicitudConPanelesDTO, SolicitudDTO } from "@/api/types"
 import { pasosDe, type PasoCadena } from "@/components/inscripcion-form/types"
 
+// 📊 PANEL/TABLERO -- ARCHIVO COMPLETO: los datos del panel (cadena, pipeline, VoBo, metricas).
+
 export type EstadoPaso = "completo" | "activo" | "pendiente"
 
 export interface PasoPipeline {

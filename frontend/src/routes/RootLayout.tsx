@@ -10,6 +10,8 @@ import { AppSidebar } from "@/components/navegacion/AppSidebar";
 import { BuscadorGlobal } from "@/components/navegacion/BuscadorGlobal";
 import { useSeccionActiva } from "@/components/navegacion/useSecciones";
 
+// 🧭 NAVEGACION -- El armazon: SidebarProvider + SidebarInset + barra de arriba.
+
 export function RootLayout() {
   const queryClient = useQueryClient();
   const seccionActiva = useSeccionActiva();

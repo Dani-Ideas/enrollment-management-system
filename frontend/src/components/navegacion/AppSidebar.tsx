@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/sidebar"
 import { useSeccionActiva, useSecciones } from "./useSecciones"
 
+// 🧭 NAVEGACION -- ARCHIVO COMPLETO: el sidebar que esta en todas las rutas.
+
 const ETAPAS = ["Primaria", "Secundaria", "Universidad"] as const
 
 export function AppSidebar() {

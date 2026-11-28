@@ -12,6 +12,8 @@ import {
 import { CATALOGOS_INSCRIPCION_QUERY } from "@/api/client"
 import type { DrillMenuItem } from "@/components/ui/DrillMenu"
 
+// 🧭 NAVEGACION -- ARCHIVO COMPLETO: unica fuente de verdad del menu (sidebar + submenu + home).
+
 export type SeccionNav = {
   id: string
   label: string

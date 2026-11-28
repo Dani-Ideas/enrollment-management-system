@@ -5,6 +5,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import {
+
+// 📊 PANEL/TABLERO -- ARCHIVO COMPLETO: la pagina del panel (ruta /solicitud/$id).
   BannerSolicitud,
   CabeceraSolicitud,
   CompararNiveles,

@@ -12,6 +12,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { BadgeCiclo } from "./BadgeCiclo"
 import { tonoDeEstado } from "./ciclo"
 
+// 📊 PANEL/TABLERO -- ARCHIVO COMPLETO: el tablero de TODAS las solicitudes, con filtros.
+
 function Tile({ etiqueta, valor, acento = false }: { etiqueta: string; valor: number; acento?: boolean }) {
   return (
     <div className={cn("rounded-lg border p-3", acento ? "border-primary/30 bg-primary/5" : "bg-muted/30")}>

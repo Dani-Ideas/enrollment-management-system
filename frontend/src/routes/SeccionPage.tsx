@@ -2,6 +2,8 @@ import { DrillMenu } from "@/components/ui/DrillMenu"
 import { useSecciones } from "@/components/navegacion/useSecciones"
 import { TableroSolicitudes } from "@/components/panel-solicitud/TableroSolicitudes"
 
+// 🧭 NAVEGACION -- ARCHIVO COMPLETO: el submenu de una seccion, dibujado en el contenido principal.
+
 export function SeccionPage({ seccionId }: { seccionId: string }) {
   const secciones = useSecciones()
   const seccion = secciones.find((s) => s.id === seccionId)

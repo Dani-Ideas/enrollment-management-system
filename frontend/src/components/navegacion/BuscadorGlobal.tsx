@@ -3,6 +3,8 @@ import { useNavigate } from "@tanstack/react-router"
 import { SearchIcon } from "lucide-react"
 import { Input } from "@/components/ui/input"
 
+// 🧭 NAVEGACION -- ARCHIVO COMPLETO: buscador de la barra de arriba (id -> panel, texto -> tablero).
+
 // El buscador de la barra superior del ejemplo, pero haciendo algo real: un número entra
 // directo al panel de esa solicitud, y cualquier otro texto cae en el tablero filtrado
 // (?q=). No es un command palette: no hay nada mas que buscar hoy que solicitudes.

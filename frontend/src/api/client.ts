@@ -201,7 +201,7 @@ export function eliminarChecklistItem(solicitudId: number, itemId: number): Prom
   return request<void>(`${RUTAS.solicitudes}/${solicitudId}/checklist/${itemId}`, { method: "DELETE" });
 }
 
-// --- Plantillas de checklist ---
+// --- 📋 PLANTILLAS DE CHECKLIST ---
 //
 // Presets globales: no llevan id de solicitud, por eso si van en RUTAS (y el chequeo DEV de
 // endpoints activos de arriba las valida de verdad). El id de cada fila nunca sale del
