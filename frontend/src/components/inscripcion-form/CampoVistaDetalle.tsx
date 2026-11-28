@@ -63,7 +63,7 @@ export function CampoVistaDetalle(props: Props) {
                       {abierto ? <ChevronUpIcon /> : <ChevronDownIcon />}
                       Ver detalle
                     </Button>
-                    {/* Entrada al panel de la solicitud (la pantalla nueva). El detalle de
+                    {/* 📊 PANEL/TABLERO: entrada al panel desde la lista. El detalle de
                         aca al lado sigue igual: son dos niveles de lectura distintos. */}
                     <Button
                       variant="outline"

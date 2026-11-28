@@ -17,7 +17,7 @@ const indexRoute = createRoute({
   component: HomePage,
 });
 
-// Una ruta por seccion del sidebar que tenga submenu: el submenu se dibuja en el
+// 🧭 NAVEGACION: una ruta por seccion del sidebar que tenga submenu: el submenu se dibuja en el
 // contenido principal (SeccionPage), no dentro del sidebar. Agregar una seccion nueva con
 // submenu = una entrada en useSecciones() + una ruta de estas.
 export const solicitudesRoute = createRoute({
@@ -36,7 +36,7 @@ const salirSitioRoute = createRoute({
   component: SalirSitioPage,
 });
 
-// Panel de UNA solicitud. El id va en la ruta (no en search) porque es la identidad del
+// 📊 PANEL/TABLERO: panel de UNA solicitud. El id va en la ruta (no en search) porque es la identidad del
 // recurso: /solicitud/41 se comparte, se marca y el boton atras funciona.
 export const panelSolicitudRoute = createRoute({
   getParentRoute: () => rootRoute,

@@ -55,7 +55,7 @@ export interface TablasInscripcionDTO {
   tiposArquitectura: TipoArquitecturaDTO[];
 }
 
-// Catalogo CAT_TIPO_ARQUITECTURA: por aca se agrupan las plantillas de checklist.
+// 📋 PLANTILLAS DE CHECKLIST: CAT_TIPO_ARQUITECTURA, por aca se agrupan.
 export interface TipoArquitecturaDTO {
   id: number;
   nombre: string;
@@ -139,7 +139,7 @@ export interface ChecklistItemRequestDTO {
   comentario: string | null;
 }
 
-// Plantilla de checklist (SOL_N_INSCRIPCION_CHECKLIST_TEMPLATE): preset global, no cuelga
+// 📋 PLANTILLAS DE CHECKLIST: SOL_N_INSCRIPCION_CHECKLIST_TEMPLATE, preset global, no cuelga
 // de ninguna solicitud. Se identifica por NOMBRE + TIPO DE ARQUITECTURA (es la PK real de
 // la tabla, junto con el orden de cada fila), y cada fila dice a que ETAPA de la cadena
 // aplica. Estado y responsable NO vienen de la plantilla: son ids de catalogo y cambian de

@@ -532,7 +532,7 @@ export function useInscripcionForm({
     }
   }
 
-  // Plantillas de checklist: UNA sola query y UNA sola mutacion para los 3 niveles. No
+  // 📋 PLANTILLAS DE CHECKLIST: UNA sola query y UNA sola mutacion para los 3 niveles. No
   // hace falta una por nivel porque guardar() recibe las filas del nivel que lo llama, y
   // aplicar una plantilla es puro estado local (agregarVarias), sin HTTP.
   const plantillasChecklistQuery = useQuery(PLANTILLAS_CHECKLIST_QUERY)

@@ -15,6 +15,8 @@ import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import type { CorreoPropuesto } from "./correos"
 
+// 📧 CORREOS (SIMULADOS) -- ARCHIVO COMPLETO: la ventana que muestra los correos antes de 'enviarlos'.
+
 // La ventana que se abre en los pasos de confirmación: muestra lo que el sistema mandaría
 // ANTES de mandarlo, deja desmarcar lo que no corresponda, y recién entonces despacha.
 //

@@ -1,6 +1,8 @@
 import type { SolicitudDTO } from "@/api/types"
 import { correoDe, type Perfil } from "@/components/perfil/perfiles"
 
+// 📧 CORREOS (SIMULADOS) -- ARCHIVO COMPLETO: arma la propuesta de correos con datos reales. NO envia nada.
+
 // CORREOS SIMULADOS. El backend no manda mails: no hay servicio de correo, ni plantillas,
 // ni cola de salida. Esto arma la PROPUESTA de lo que se enviaría, con datos reales de la
 // solicitud, para que el usuario la revise antes de que "salga". El botón de enviar no

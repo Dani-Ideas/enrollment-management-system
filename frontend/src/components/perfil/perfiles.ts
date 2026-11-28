@@ -1,3 +1,4 @@
+// 👤 PERFILES (FICTICIOS) -- ARCHIVO COMPLETO: los perfiles FICTICIOS. Lo unico a reemplazar si hay login real.
 // PERFILES FICTICIOS. No hay login ni usuarios en el backend: esto es una maqueta para que
 // la pantalla tenga dueño, firma y destinatarios con cara. Nada de acá viaja al servidor ni
 // autoriza nada -- lo único que cambia es qué ofrece la interfaz.

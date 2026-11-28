@@ -1,6 +1,8 @@
 import { createContext, use } from "react"
 import type { Perfil } from "./perfiles"
 
+// 👤 PERFILES (FICTICIOS) -- El contexto y su hook (sin JSX, por el fast refresh).
+
 export interface PerfilContextoValor {
   perfil: Perfil
   cambiarPerfil: (id: string) => void

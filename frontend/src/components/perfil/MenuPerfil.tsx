@@ -13,6 +13,8 @@ import {
 import { usePerfil } from "./contextoPerfil"
 import { PERFILES } from "./perfiles"
 
+// 👤 PERFILES (FICTICIOS) -- ARCHIVO COMPLETO: la ficha de usuario de la barra de arriba.
+
 // La ficha de usuario de la barra de arriba. Abre un diálogo para cambiar de perfil, en
 // lugar de un menú flotante: no hay componente de dropdown en components/ui y un diálogo
 // no necesita manejo de clic-afuera ni de foco propio.

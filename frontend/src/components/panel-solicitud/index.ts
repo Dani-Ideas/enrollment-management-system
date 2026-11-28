@@ -1,3 +1,4 @@
+// 📊 PANEL/TABLERO -- Barril del panel de una solicitud: todo este directorio es la funcionalidad.
 export { BadgeCiclo } from "./BadgeCiclo"
 export { tonoDeEstado, type TonoCiclo } from "./ciclo"
 export { BannerSolicitud } from "./BannerSolicitud"

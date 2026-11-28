@@ -151,7 +151,7 @@ export function FormularioInscripciones() {
   const wizard = useInscripcionForm(formularioPagoRoute.useSearch())
   const { perfil } = usePerfil()
 
-  // Propuesta de correos: se abre sola la primera vez que un envío termina bien, antes de
+  // 📧 CORREOS: se abre sola la primera vez que un envío termina bien, antes de
   // que el sistema "despache" nada. El ref hace que sea UNA vez por envío -- si dependiera
   // solo del isSuccess, volvería a abrirse en cada render de ese paso.
   const [correosAbiertos, setCorreosAbiertos] = useState<"creacion" | "cadena" | null>(null)
@@ -1375,7 +1375,7 @@ export function FormularioInscripciones() {
         </div>
       )}
 
-      {/* Propuesta de correos: lo que el sistema mandaría, antes de mandarlo (simulado). */}
+      {/* 📧 CORREOS: lo que el sistema mandaria, antes de mandarlo (simulado). */}
       {solicitudCreada !== null && (
         <DialogoCorreos
           abierto={correosAbiertos !== null}

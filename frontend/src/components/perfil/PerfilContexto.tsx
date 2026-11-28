@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react"
 import { PerfilContexto } from "./contextoPerfil"
 import { guardarPerfil, leerPerfilGuardado, type Perfil } from "./perfiles"
 
+// 👤 PERFILES (FICTICIOS) -- El Provider: el perfil activo, persistido en localStorage.
+
 // El perfil activo vive en un contexto y no en cada pantalla: lo leen la barra de arriba,
 // el inicio y la propuesta de correos del wizard, y todos tienen que ver el mismo.
 export function PerfilProvider({ children }: { children: ReactNode }) {

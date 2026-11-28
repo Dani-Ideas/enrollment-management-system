@@ -163,7 +163,7 @@ export const CHECKLIST_ITEM_VACIO: ChecklistItemEditable = {
   comentario: "",
 }
 
-// Lo que ChecklistEditor necesita para ofrecer plantillas. Es UNO para toda la pantalla
+// 📋 PLANTILLAS DE CHECKLIST: lo que ChecklistEditor necesita para ofrecerlas. Es UNO para toda la pantalla
 // (no uno por nivel): "guardar" recibe las filas del nivel que lo llama, asi que el mismo
 // objeto sirve para primaria, secundaria y universidad.
 export type PlantillasChecklistApi = {

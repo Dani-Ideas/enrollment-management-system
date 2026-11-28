@@ -81,7 +81,7 @@
 
 
 :root {
-  /* Estados del ciclo de vida de una solicitud (los usa el Panel). UN color por estado:
+  /* 📊 PANEL/TABLERO: estados del ciclo de vida de una solicitud (los usa el Panel). UN color por estado:
      el fondo y el borde del badge salen del mismo token con opacidad (bg-ciclo-x/10,
      border-ciclo-x/25), asi no hay 3 tokens por estado que se puedan desincronizar. */
   --ciclo-aprobado: oklch(0.6 0.13 163);

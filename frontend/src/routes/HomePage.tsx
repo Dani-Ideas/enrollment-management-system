@@ -8,6 +8,8 @@ import { BadgeCiclo } from "@/components/panel-solicitud/BadgeCiclo"
 import { usePerfil } from "@/components/perfil/contextoPerfil"
 import { textoPlazo, useRecordatorios, type Recordatorio } from "@/components/inicio/useRecordatorios"
 
+// ⏰ RECORDATORIOS DE FECHAS -- ARCHIVO COMPLETO: la portada con las tarjetas de vencimiento.
+
 function fechaCorta(iso: string | null): string {
   if (iso === null || iso === "") return "—"
   const d = new Date(iso.slice(0, 10) + "T00:00:00")

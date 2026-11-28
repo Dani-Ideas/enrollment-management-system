@@ -16,6 +16,8 @@ import { MenuPerfil } from "@/components/perfil/MenuPerfil";
 import { PerfilProvider } from "@/components/perfil/PerfilContexto";
 import { useSeccionActiva } from "@/components/navegacion/useSecciones";
 
+// 🧭 NAVEGACION -- El armazon: SidebarProvider + SidebarInset + barra de arriba.
+
 export function RootLayout() {
   const queryClient = useQueryClient();
   const seccionActiva = useSeccionActiva();
@@ -26,6 +28,7 @@ export function RootLayout() {
 
   return (
     <TooltipProvider>
+      {/* 👤 PERFILES: el perfil activo, para toda la app. */}
       <PerfilProvider>
         <SidebarProvider>
           <AppSidebar />

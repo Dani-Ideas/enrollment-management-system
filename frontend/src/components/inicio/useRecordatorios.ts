@@ -3,6 +3,8 @@ import { fetchSolicitudes } from "@/api/client"
 import type { SolicitudDTO } from "@/api/types"
 import type { TonoCiclo } from "@/components/panel-solicitud/ciclo"
 
+// ⏰ RECORDATORIOS DE FECHAS -- ARCHIVO COMPLETO: arma las cadenas y calcula inicio/fin/dias restantes.
+
 export type EstadoPlazo = "vencido" | "esta-semana" | "proximo" | "completo" | "sin-fecha"
 
 export interface Recordatorio {

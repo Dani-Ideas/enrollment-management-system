@@ -1,3 +1,4 @@
+// 📊 PANEL/TABLERO -- Tonos de estado del ciclo de vida (los tokens viven en index.css).
 export type TonoCiclo = "aprobado" | "revision" | "borrador" | "conflicto"
 
 // Un token por tono (ver index.css): el fondo y el borde salen del MISMO color con
