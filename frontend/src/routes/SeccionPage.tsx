@@ -1,12 +1,14 @@
-import { DrillMenu } from "@/components/ui/DrillMenu"
+import { DrillMenu2 } from "@/components/ui/DrillMenu2"
 import { useSecciones } from "@/components/navegacion/useSecciones"
-import { TableroSolicitudes } from "@/components/panel-solicitud/TableroSolicitudes"
+import { etiquetaNivelSolicitudes, useMenuSolicitudes } from "@/components/navegacion/menuSolicitudes"
+import { DrillMenu } from "@/components/ui/DrillMenu"
 
 // 🧭 NAVEGACION -- ARCHIVO COMPLETO: el submenu de una seccion, dibujado en el contenido principal.
 
 export function SeccionPage({ seccionId }: { seccionId: string }) {
   const secciones = useSecciones()
   const seccion = secciones.find((s) => s.id === seccionId)
+  const menuSolicitudes = useMenuSolicitudes()
 
   if (seccion === undefined || seccion.submenu === undefined) return null
 
@@ -19,16 +21,14 @@ export function SeccionPage({ seccionId }: { seccionId: string }) {
         )}
       </header>
 
-      {/* El submenu (DrillMenu, sin tocar) a la izquierda, y el tablero con datos reales
-          ocupando el resto -- antes esta pagina era el DrillMenu solo en una pantalla vacia. */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="xl:col-span-4">
-          <DrillMenu items={seccion.submenu} />
-        </div>
-        <div className="xl:col-span-8">
-          {seccionId === "solicitudes" && <TableroSolicitudes />}
-        </div>
-      </div>
+      {/* Solicitudes usa DrillMenu2: los bullets quedan arriba, ocupando un par de renglones,
+          y todo el alto restante es para el formulario o el tablero que se inyecta abajo.
+          Las demas secciones siguen con el DrillMenu de siempre. */}
+      {seccionId === "solicitudes" ? (
+        <DrillMenu2 items={menuSolicitudes} etiquetaNivel={etiquetaNivelSolicitudes} />
+      ) : (
+        <DrillMenu items={seccion.submenu} />
+      )}
     </section>
   )
 }

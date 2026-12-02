@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-import { formularioPagoRoute } from "@/router"
+import { useSearch } from "@tanstack/react-router"
+import type { AccionFormularioInscripciones } from "@/router"
 import {
   ALTO_ENCABEZADO_ESCRITORIO,
   AvisoVersionesPanel,
@@ -143,8 +144,25 @@ function PieNivel({
   )
 }
 
-export function FormularioInscripciones() {
-  const wizard = useInscripcionForm(formularioPagoRoute.useSearch())
+// Se puede usar de dos formas: como componente de la ruta /formulario-pago (lee ?accion= y
+// ?ambiente= de la URL) o INYECTADO dentro de otra pantalla (DrillMenu2), donde la URL no
+// trae nada y la accion llega por props. useSearch({strict:false}) es lo que permite lo
+// segundo: devuelve {} en vez de tirar cuando el componente no cuelga de esa ruta.
+export function FormularioInscripciones({
+  accion: accionProp,
+  ambiente: ambienteProp,
+}: {
+  accion?: AccionFormularioInscripciones
+  ambiente?: string
+} = {}) {
+  const busqueda = useSearch({ strict: false }) as {
+    accion?: AccionFormularioInscripciones
+    ambiente?: string
+  }
+  const wizard = useInscripcionForm({
+    accion: accionProp ?? busqueda.accion,
+    ambiente: ambienteProp ?? busqueda.ambiente,
+  })
   const {
     accion,
     empezarDeNuevo,
