@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
-import { Building2Icon, EyeIcon, ListIcon, PencilIcon, PlusIcon } from "lucide-react"
-import { CATALOGOS_INSCRIPCION_QUERY } from "@/api/client"
+import { Building2Icon, ListIcon, PencilIcon, PlusIcon } from "lucide-react"
+import { CATALOGOS_GENERALES_QUERY } from "@/api/client"
 import type { DrillMenu2Item } from "@/components/ui/DrillMenu2"
-import { TableroSolicitudes } from "@/components/panel-solicitud/TableroSolicitudes"
-import { FormularioInscripciones } from "@/routes/inscripciones/FormularioInscripciones"
+import { TableroImplantaciones } from "@/components/Sol-Implantacion-Panel/TableroImplantaciones"
+import { FormularioImplantaciones } from "@/components/Sol-Implantacion-Form/FormularioImplantaciones"
 
 // 🧭 NAVEGACION -- ARCHIVO COMPLETO: los bullets de Solicitudes y QUE inyecta cada hoja.
 //
@@ -11,7 +11,7 @@ import { FormularioInscripciones } from "@/routes/inscripciones/FormularioInscri
 // formulario entra con la accion y el ambiente por props (no por la URL), así que elegir
 // otra opción arriba lo reemplaza sin navegar a ningún lado.
 export function useMenuSolicitudes(): DrillMenu2Item[] {
-  const catalogosQuery = useQuery(CATALOGOS_INSCRIPCION_QUERY)
+  const catalogosQuery = useQuery(CATALOGOS_GENERALES_QUERY)
   const ambientes = catalogosQuery.data?.ambientes ?? []
 
   // Cada ambiente es una hoja que inyecta el formulario ya configurado. Si los catálogos
@@ -23,17 +23,17 @@ export function useMenuSolicitudes(): DrillMenu2Item[] {
       id: `${accion}-${a.id}`,
       label: a.nombre,
       icon: Building2Icon,
-      contenido: <FormularioInscripciones accion={accion} ambiente={String(a.id)} />,
+      contenido: <FormularioImplantaciones accion={accion} ambiente={String(a.id)} />,
     }))
   }
 
   return [
     {
       id: "lista",
-      label: "Ver inscripciones",
+      label: "Ver implantaciones",
       descripcion: "tablero con filtros",
       icon: ListIcon,
-      contenido: <TableroSolicitudes />,
+      contenido: <TableroImplantaciones />,
     },
     {
       id: "crear",
@@ -41,7 +41,7 @@ export function useMenuSolicitudes(): DrillMenu2Item[] {
       descripcion: "elegí el ambiente",
       icon: PlusIcon,
       submenu: porAmbiente("crear"),
-      contenido: ambientes.length === 0 ? <FormularioInscripciones accion="crear" /> : undefined,
+      contenido: ambientes.length === 0 ? <FormularioImplantaciones accion="crear" /> : undefined,
     },
     {
       id: "actualizar",
@@ -49,14 +49,7 @@ export function useMenuSolicitudes(): DrillMenu2Item[] {
       descripcion: "elegí el ambiente",
       icon: PencilIcon,
       submenu: porAmbiente("actualizar"),
-      contenido: ambientes.length === 0 ? <FormularioInscripciones accion="actualizar" /> : undefined,
-    },
-    {
-      id: "consultar",
-      label: "Consultar una cadena",
-      descripcion: "solo lectura",
-      icon: EyeIcon,
-      contenido: <FormularioInscripciones accion="consultar" />,
+      contenido: ambientes.length === 0 ? <FormularioImplantaciones accion="actualizar" /> : undefined,
     },
   ]
 }

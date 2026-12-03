@@ -1,4 +1,4 @@
-import axios, { type AxiosRequestConfig } from "axios";
+import axios, { type AxiosError, type AxiosRequestConfig } from "axios";
 import { queryOptions } from "@tanstack/react-query";
 import type {
   AmbienteDTO,
@@ -15,11 +15,11 @@ import type {
   PruebaRequestDTO,
   ResponsableDTO,
   SistemaDTO,
-  SolicitudConFormacionesDTO,
-  SolicitudConFormacionesRequestDTO,
-  SolicitudConPanelesDTO,
-  SolicitudDTO,
-  TablasInscripcionDTO,
+  ImplantacionConComponentesDTO,
+  ImplantacionConComponentesRequestDTO,
+  ImplantacionCompletaDTO,
+  ImplantacionDTO,
+  CatalogosGeneralesDTO,
 } from "./types";
 
 const API_BASE = "/SistemaMatriculas/api";
@@ -94,15 +94,25 @@ interface ProblemDetails {
 }
 
 async function request<T>(path: string, config?: AxiosRequestConfig): Promise<T> {
+  // 🔎 DEPURACION TEMPORAL -- sacar cuando se cierre el bug del selector.
+  const metodo = String(config?.method ?? "GET").toUpperCase();
+  console.log(`[API] -> ${metodo} ${path}`, config?.data ?? "");
   try {
     const response = await axiosClient.request<T>({ url: path, ...config });
+    console.log(`[API] <- ${metodo} ${path}  HTTP ${response.status}`, response.data);
     return response.data;
   } catch (error) {
+    const ax = error as AxiosError;
+    console.error(`[API] XX ${metodo} ${path}`, {
+      httpStatus: ax?.response?.status,
+      cuerpo: ax?.response?.data,
+      mensaje: mensajeDeError(error),
+    });
     throw new Error(mensajeDeError(error));
   }
 }
 
-// --- Dominio "solicitud/inscripcion" -- unico dominio de negocio del front ---
+// --- Dominio "solicitud de implantacion" -- unico dominio de negocio del front ---
 
 export function fetchEstados(): Promise<EstadoDTO[]> {
   return request<EstadoDTO[]>(RUTAS.estados);
@@ -122,54 +132,54 @@ export function fetchAmbientes(): Promise<AmbienteDTO[]> {
 
 // "Tablas genericas": UNA sola llamada para los catalogos de arriba, en vez de uno por
 // separado. Es la que mas se usa en todo el front: el 100% de los PUT/POST de solicitudes
-// arman su SolicitudRequestDTO resolviendo nombre -> id contra estos mismos catalogos (ver
-// useInscripcionForm.ts).
-export function fetchTablasInscripcion(): Promise<TablasInscripcionDTO> {
-  return request<TablasInscripcionDTO>(RUTAS.catalogosInscripcion);
+// arman su ImplantacionRequestDTO resolviendo nombre -> id contra estos mismos catalogos (ver
+// useSolImplantacionForm.ts).
+export function fetchCatalogosGenerales(): Promise<CatalogosGeneralesDTO> {
+  return request<CatalogosGeneralesDTO>(RUTAS.catalogosInscripcion);
 }
 
 // UNICA fuente de verdad de como se pide/cachea "tablas genericas" en TODA la app --
 // HomePage.tsx la precarga apenas se entra al sitio (queryClient.prefetchQuery con este
-// mismo objeto), y FormularioPagoPage.tsx/InscripcionWizard.tsx usan useQuery con este
+// mismo objeto), y el formulario y el panel usan useQuery con este
 // MISMO objeto. TanStack Query identifica una entrada de cache por su queryKey -- si cada
 // lugar escribiera ["catalogos-inscripcion"] a mano, un solo caracter distinto (o incluso
 // nada distinto pero por las dudas) rompe el "compartir cache" sin avisar. Exportando un
-// solo objeto y haciendo spread (...CATALOGOS_INSCRIPCION_QUERY) en cada useQuery/
+// solo objeto y haciendo spread (...CATALOGOS_GENERALES_QUERY) en cada useQuery/
 // prefetchQuery, es IMPOSIBLE que se desincronicen.
 // queryOptions(): sin el, TypeScript ensancha 'static' a string y useQuery lo rechaza.
-export const CATALOGOS_INSCRIPCION_QUERY = queryOptions({
+export const CATALOGOS_GENERALES_QUERY = queryOptions({
   queryKey: ["catalogos-inscripcion"] as const,
-  queryFn: fetchTablasInscripcion,
+  queryFn: fetchCatalogosGenerales,
   staleTime: "static",
 });
 
 // --- Solicitudes (Primaria/Secundaria/Universidad unificadas) ---
 //
 // Reemplaza al viejo modelo de firmas booleanas por nivel. "etapa" (dentro de
-// SolicitudRequestDTO) distingue el nivel; "solicitudAnterior" encadena contra el id REAL
+// ImplantacionRequestDTO) distingue el nivel; "solicitudAnterior" encadena contra el id REAL
 // de la solicitud previa (ya no un id de linaje compartido) -- el backend responde 409 si
 // la cadena no es valida o si el nivel anterior no tiene su VoBo completo.
 
-export function fetchSolicitudes(): Promise<SolicitudDTO[]> {
-  return request<SolicitudDTO[]>(RUTAS.solicitudes);
+export function fetchImplantaciones(): Promise<ImplantacionDTO[]> {
+  return request<ImplantacionDTO[]>(RUTAS.solicitudes);
 }
 
 // Trae la solicitud + todos sus paneles (checklist/pruebas/documento/avisoVersiones/voBo +
-// formaciones complementarias) en una sola llamada -- reemplaza a los viejos
-// fetchInscripcionSecundaria/fetchInscripcionUniversidad/fetchDiplomaPrimaria por separado.
-export function fetchSolicitud(id: number): Promise<SolicitudConPanelesDTO> {
-  return request<SolicitudConPanelesDTO>(`${RUTAS.solicitudes}/${id}`);
+// componentes) en una sola llamada: en el modelo real todo cuelga de un solo
+// id_implantacion, asi que no hay nada que pedir por nivel.
+export function fetchImplantacion(id: number): Promise<ImplantacionCompletaDTO> {
+  return request<ImplantacionCompletaDTO>(`${RUTAS.solicitudes}/${id}`);
 }
 
-export function crearSolicitud(dto: SolicitudConFormacionesRequestDTO): Promise<SolicitudConFormacionesDTO> {
-  return request<SolicitudConFormacionesDTO>(RUTAS.solicitudes, { method: "POST", data: dto });
+export function crearImplantacion(dto: ImplantacionConComponentesRequestDTO): Promise<ImplantacionConComponentesDTO> {
+  return request<ImplantacionConComponentesDTO>(RUTAS.solicitudes, { method: "POST", data: dto });
 }
 
-export function actualizarSolicitud(
+export function actualizarImplantacion(
   id: number,
-  dto: SolicitudConFormacionesRequestDTO,
-): Promise<SolicitudConFormacionesDTO> {
-  return request<SolicitudConFormacionesDTO>(`${RUTAS.solicitudes}/${id}`, { method: "PUT", data: dto });
+  dto: ImplantacionConComponentesRequestDTO,
+): Promise<ImplantacionConComponentesDTO> {
+  return request<ImplantacionConComponentesDTO>(`${RUTAS.solicitudes}/${id}`, { method: "PUT", data: dto });
 }
 
 // --- Checklist/pruebas/documento/aviso de versiones de una solicitud ---
@@ -221,7 +231,7 @@ export function eliminarChecklistTemplate(tipoArquitecturaId: number, nombre: st
   });
 }
 
-// Misma razon que CATALOGOS_INSCRIPCION_QUERY: una sola fuente de verdad de la queryKey,
+// Misma razon que CATALOGOS_GENERALES_QUERY: una sola fuente de verdad de la queryKey,
 // para que invalidar despues de guardar una plantilla refresque TODOS los selects abiertos.
 // Sin staleTime "static": las plantillas se crean desde la propia pantalla.
 export const PLANTILLAS_CHECKLIST_QUERY = queryOptions({

@@ -1,11 +1,19 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    // Generacion AUTOMATICA del arbol de rutas: lee src/routes/ y escribe
+    // src/routeTree.gen.ts. Va antes de react() porque tiene que generar el archivo
+    // antes de que el plugin de React procese los imports.
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    react(),
+    tailwindcss(),
+  ],
   resolve: {
     alias: {
       // Alias usado por shadcn/ui ("@/components/...", "@/lib/utils", etc.)

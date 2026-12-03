@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useNavigate, type LinkProps, type NavigateOptions } from "@tanstack/react-router"
 import { ChevronRightIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
 
@@ -19,6 +20,10 @@ export interface DrillMenu2Item {
   descripcion?: string
   icon?: LucideIcon
   submenu?: DrillMenu2Item[]
+  // Hoja que NAVEGA a otra ruta, en vez de inyectar algo. Solo se usa cuando el item no
+  // tiene submenu ni contenido: un item con submenu siempre abre su nivel.
+  to?: LinkProps["to"]
+  search?: Record<string, unknown>
   // Hoja: el bloque que se inyecta debajo al elegirla. Es un ReactNode ya creado (no una
   // funcion que se llama en el render): asi React lo monta como hijo normal y el contenido
   // puede tener sus propios hooks sin romper las reglas de hooks de este componente.
@@ -35,6 +40,7 @@ export function DrillMenu2({
   etiquetaNivel?: (profundidad: number) => string
   className?: string
 }) {
+  const navigate = useNavigate()
   const [camino, setCamino] = useState<string[]>([])
   const bloqueRefs = useRef<(HTMLDivElement | null)[]>([])
   const contenidoRef = useRef<HTMLDivElement>(null)
@@ -68,9 +74,14 @@ export function DrillMenu2({
   const hoja = camino.length === 0 ? undefined : elegidoEn(camino.length - 1)
   const contenido = hoja?.contenido
 
-  function elegir(profundidad: number, id: string) {
+  function elegir(profundidad: number, item: DrillMenu2Item) {
+    // Hoja que navega: no hay nada que apilar, se cambia de pantalla.
+    if (item.to !== undefined && item.submenu === undefined && item.contenido === undefined) {
+      void navigate({ to: item.to, search: item.search } as NavigateOptions)
+      return
+    }
     // Corta todo lo que colgaba de este nivel: elegir otra cosa arriba invalida lo de abajo.
-    setCamino((anterior) => [...anterior.slice(0, profundidad), id])
+    setCamino((anterior) => [...anterior.slice(0, profundidad), item.id])
   }
 
   // Al aparecer algo nuevo (un nivel o el contenido), bajar hasta ahi y darle el foco. Solo
@@ -112,7 +123,7 @@ export function DrillMenu2({
                 <li key={item.id}>
                   <button
                     type="button"
-                    onClick={() => elegir(profundidad, item.id)}
+                    onClick={() => elegir(profundidad, item)}
                     aria-current={elegido ? "true" : undefined}
                     className={cn(
                       "group flex items-center gap-2 rounded-md px-2 py-1 text-left text-sm transition-colors",
