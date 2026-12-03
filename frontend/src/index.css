@@ -89,6 +89,21 @@
   --ciclo-borrador: oklch(0.55 0.03 257);
   --ciclo-conflicto: oklch(0.59 0.22 13);
 
+  /* 🎨 PALETA DE COLORES -- la unica fuente de los colores propios del sistema (los de
+     shadcn estan mas arriba). Si un color se usa en mas de un lugar, su valor va ACA y
+     nunca dentro de un .tsx: estos cuatro vivian como hex sueltos en PasosNavegacion.tsx,
+     donde no habia forma de reusarlos ni de cambiarlos en un solo lugar. */
+  --paleta-1: #f59e0b; /* ambar   */
+  --paleta-2: #3b82f6; /* azul    */
+  --paleta-3: #10b981; /* verde   */
+  --paleta-4: #8b5cf6; /* violeta */
+
+  /* ALERTA: lo que falta llenar. Es el ambar de la paleta, NO el rojo --destructive: al
+     usuario todavia no le fallo nada, nomas le falta completar algo. El borde usa el
+     color tal cual y el texto una version mas oscura, que sobre blanco si se lee. */
+  --alerta: var(--paleta-1);
+  --alerta-texto: #b45309;
+
   --alto-pasos-wizard: min(70vh, 36rem);
   /* ◽ RESUMEN: alto del marco de escritorio (el ResizablePanelGroup resumen|formulario). */
   --alto-wizard-escritorio: min(85vh, 900px);
@@ -104,6 +119,12 @@
 }
 
 @theme inline {
+  --color-paleta-1: var(--paleta-1);
+  --color-paleta-2: var(--paleta-2);
+  --color-paleta-3: var(--paleta-3);
+  --color-paleta-4: var(--paleta-4);
+  --color-alerta: var(--alerta);
+  --color-alerta-texto: var(--alerta-texto);
   --color-ciclo-aprobado: var(--ciclo-aprobado);
   --color-ciclo-revision: var(--ciclo-revision);
   --color-ciclo-borrador: var(--ciclo-borrador);
@@ -151,6 +172,14 @@
 }
 
 .dark {
+  /* Misma paleta, un paso mas clara para que lea sobre fondo oscuro. */
+  --paleta-1: #fbbf24;
+  --paleta-2: #60a5fa;
+  --paleta-3: #34d399;
+  --paleta-4: #a78bfa;
+  --alerta: var(--paleta-1);
+  --alerta-texto: #fcd34d;
+
   /* Mismos estados, subidos de luminosidad para que lean sobre fondo oscuro. */
   --ciclo-aprobado: oklch(0.75 0.14 163);
   --ciclo-revision: oklch(0.79 0.14 70);

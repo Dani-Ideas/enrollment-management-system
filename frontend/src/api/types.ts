@@ -1,3 +1,20 @@
+// Espejo a mano de los DTOs del backend, organizado por la tabla real a la que corresponde
+// cada uno. Es la UNICA capa que habla el idioma del servidor: de acá para arriba el front
+// dice "implantación" y "componente".
+//
+// Dos cosas a tener claras al leerlo:
+//
+//  1. Los NOMBRES DE LOS CAMPOS son los que viajan en el JSON. Aunque el tipo se llame
+//     ComponenteDTO, el campo sigue siendo "componentes" mientras el backend
+//     lo mande así: cambiarlo acá no renombra nada del otro lado, rompe el parseo.
+//  2. Lo marcado como PUENTE existe solo porque el backend todavía lo pide o lo manda, y no
+//     tiene lugar en el modelo real (SOL_N_IMPLANTACION + IMPL_*). Cuando el backend se
+//     alinee, se borran de acá y de ningún otro lado.
+
+// =============================================================================
+// Catálogos  (CAT_ESTADO, CAT_SISTEMA, CAT_RESPONSABLE, CAT_AMBIENTE,
+//             CAT_ETAPA_IMPLANTACION, CAT_TIPO_PRUEBA, CAT_TIPO_ARQUITECTURA)
+// =============================================================================
 
 export interface EstadoDTO {
   id: number;
@@ -19,22 +36,7 @@ export interface AmbienteDTO {
   nombre: string;
 }
 
-export interface InscripcionDTO {
-  id: number;
-  estado: string;
-  sistema: string;
-  jefeCarrera: string;
-  maestro: string;
-  carrera: string;
-  ambiente: string;
-  proyecto: string;
-  version: string;
-  descripcion: string | null;
-  fechaInscripcionPlanteada: string;
-  fechaInscripcionReal: string | null;
-}
-
-export interface EtapaInscripcionDTO {
+export interface EtapaImplantacionDTO {
   id: number;
   nombre: string;
   orden: number;
@@ -45,81 +47,110 @@ export interface TipoPruebaDTO {
   nombre: string;
 }
 
-export interface TablasInscripcionDTO {
-  estados: EstadoDTO[];
-  sistemas: SistemaDTO[];
-  responsables: ResponsableDTO[];
-  ambientes: AmbienteDTO[];
-  etapas: EtapaInscripcionDTO[];
-  tiposPrueba: TipoPruebaDTO[];
-  tiposArquitectura: TipoArquitecturaDTO[];
-}
-
-// 📋 PLANTILLAS DE CHECKLIST: CAT_TIPO_ARQUITECTURA, por aca se agrupan.
+// 📋 PLANTILLAS DE CHECKLIST: CAT_TIPO_ARQUITECTURA, por acá se agrupan.
 export interface TipoArquitecturaDTO {
   id: number;
   nombre: string;
 }
 
-export interface FormacionComplementariaDTO {
-  id: number;
-  inscripcionId: number;
-  descripcion: string;
+// Todos los catálogos en UNA sola respuesta (GET /catalogos-inscripcion). En el proyecto
+// real este bundle se llama CATALOGOS_GENERALES.
+export interface CatalogosGeneralesDTO {
+  estados: EstadoDTO[];
+  sistemas: SistemaDTO[];
+  responsables: ResponsableDTO[];
+  ambientes: AmbienteDTO[];
+  etapas: EtapaImplantacionDTO[];
+  tiposPrueba: TipoPruebaDTO[];
+  tiposArquitectura: TipoArquitecturaDTO[];
 }
 
-export interface FormacionComplementariaRequestDTO {
-  id: number | null;
-  descripcion: string;
-}
+// =============================================================================
+// SOL_N_IMPLANTACION  -- la solicitud. Todo lo de abajo cuelga de su id.
+// =============================================================================
 
-
-export interface SolicitudDTO {
+export interface ImplantacionDTO {
   id: number;
-  etapa: string;
-  solicitudAnteriorId: number | null;
   estado: string;
   sistema: string;
-  jefeCarrera: string;
-  maestro: string;
-  carrera: string;
+  responsableProyecto: string;
+  responsableDesarrollo: string;
+  responsableImplantacion: string;
   ambiente: string;
   proyecto: string;
   version: string;
   descripcion: string | null;
   fechaInscripcionPlanteada: string;
   fechaInscripcionReal: string | null;
+  // PUENTE: restos de la cadena primaria/secundaria/universidad, que en el modelo real no
+  // existe. El backend los sigue mandando; el front solo los muestra donde ya estaban.
+  etapa: string;
+  solicitudAnteriorId: number | null;
 }
 
-export interface SolicitudRequestDTO {
-  etapa: number;
-  solicitudAnterior: number | null;
+export interface ImplantacionRequestDTO {
   estado: number;
   sistema: number;
-  jefeCarrera: number;
-  maestro: number;
-  carrera: number;
+  responsableProyecto: number;
+  responsableDesarrollo: number;
+  responsableImplantacion: number;
   ambiente: number;
   proyecto: string;
   version: string;
   descripcion: string | null;
   fechaInscripcionPlanteada: string;
   fechaInscripcionReal: string | null;
+  // PUENTE: el backend los exige (@NotNull). El front manda siempre la etapa de orden 1 y
+  // solicitudAnterior en null, porque ya no modela cadena.
+  etapa: number;
+  solicitudAnterior: number | null;
 }
 
-export interface SolicitudConFormacionesDTO {
-  solicitud: SolicitudDTO;
-  formacionesComplementarias: FormacionComplementariaDTO[];
+// Forma de solo lectura para las vistas de detalle (no es un endpoint: la arma el front
+// con los campos cargados, para previsualizar antes de crear).
+export type ImplantacionVistaDTO = Omit<ImplantacionDTO, "etapa" | "solicitudAnteriorId">;
+
+// =============================================================================
+// Componentes  -- hoy viajan como "componentes"
+// =============================================================================
+//
+// OJO: esta forma NO es la de la tabla real de componentes, que todavía no tenemos.
+// Hoy es un id y una descripción, que es lo que sirve IMPL_COMPONENTE. Cuando
+// llegue el DDL real, los campos nuevos entran acá y en ComponenteEditable.
+
+export interface ComponenteDTO {
+  id: number;
+  implantacionId: number;
+  nombre: string;
+  version: string;
+  descripcion: string;
 }
 
-export interface SolicitudConFormacionesRequestDTO {
-  solicitud: SolicitudRequestDTO;
-  formacionesComplementarias?: FormacionComplementariaRequestDTO[];
+export interface ComponenteRequestDTO {
+  id: number | null;
+  nombre: string;
+  version: string;
+  descripcion: string;
 }
+
+// La solicitud con sus componentes: lo que devuelve el POST y el PUT.
+export interface ImplantacionConComponentesDTO {
+  solicitud: ImplantacionDTO;
+  componentes: ComponenteDTO[];
+}
+
+export interface ImplantacionConComponentesRequestDTO {
+  solicitud: ImplantacionRequestDTO;
+  componentes?: ComponenteRequestDTO[];
+}
+
+// =============================================================================
+// IMPL_CHECKLIST
+// =============================================================================
 
 export interface ChecklistItemDTO {
   id: number;
   solicitudId: number;
-  etapa: string;
   estado: string;
   responsable: string;
   seccion: string;
@@ -127,6 +158,8 @@ export interface ChecklistItemDTO {
   descripcion: string;
   conexion: string;
   comentario: string | null;
+  // La etapa es de la FILA, no de la solicitud (id_etapa_implantacion en IMPL_CHECKLIST).
+  etapa: string;
 }
 
 export interface ChecklistItemRequestDTO {
@@ -139,15 +172,18 @@ export interface ChecklistItemRequestDTO {
   comentario: string | null;
 }
 
-// 📋 PLANTILLAS DE CHECKLIST: SOL_N_INSCRIPCION_CHECKLIST_TEMPLATE, preset global, no cuelga
-// de ninguna solicitud. Se identifica por NOMBRE + TIPO DE ARQUITECTURA (es la PK real de
-// la tabla, junto con el orden de cada fila), y cada fila dice a que ETAPA de la cadena
-// aplica. Estado y responsable NO vienen de la plantilla: son ids de catalogo y cambian de
-// base en base, asi que los sigue eligiendo el usuario.
+// =============================================================================
+// Plantillas de checklist  (SOL_N_INSCRIPCION_CHECKLIST_TEMPLATE)
+// =============================================================================
+//
+// 📋 Preset global: no cuelga de ninguna solicitud. Se identifica por NOMBRE + TIPO DE
+// ARQUITECTURA (la PK real, junto con el orden de cada fila), y cada fila dice a qué etapa
+// aplica. Estado y responsable NO vienen de la plantilla: son ids de catálogo y cambian de
+// base en base, así que los sigue eligiendo el usuario.
+
 export interface ChecklistTemplateFilaDTO {
   etapa: string;
-  // 1/2/3 (Primaria/Secundaria/Universidad). Es por lo que el front filtra las filas que
-  // le tocan a cada nivel -- el orden es estable entre bases, el id no.
+  // El ORDEN de la etapa, no su id: es estable entre bases y por él se filtran las filas.
   etapaOrden: number;
   seccion: string;
   actividad: string;
@@ -178,6 +214,10 @@ export interface ChecklistTemplateRequestDTO {
   filas: ChecklistTemplateFilaRequestDTO[];
 }
 
+// =============================================================================
+// IMPL_PRUEBAS  -- PK compuesta (id_implantacion, id_tipo_prueba) en el modelo real
+// =============================================================================
+
 export interface PruebaDTO {
   id: number;
   solicitudId: number;
@@ -198,6 +238,10 @@ export interface PruebaRequestDTO {
   comentario: string;
 }
 
+// =============================================================================
+// IMPL_DOCUMENTO  (1:1)
+// =============================================================================
+
 export interface DocumentoDTO {
   id: number;
   solicitudId: number;
@@ -210,6 +254,10 @@ export interface DocumentoRequestDTO {
   comentario: string;
 }
 
+// =============================================================================
+// IMPL_AVISO_VERSIONES  (1:1)
+// =============================================================================
+
 export interface AvisoVersionDTO {
   id: number;
   solicitudId: number;
@@ -220,6 +268,10 @@ export interface AvisoVersionRequestDTO {
   reporte: string;
 }
 
+// =============================================================================
+// IMPL_VOBO  (1:1) -- lo calcula el backend, no se edita
+// =============================================================================
+
 export interface VoBoDTO {
   solicitudId: number;
   pruebas: boolean;
@@ -227,12 +279,16 @@ export interface VoBoDTO {
   documentacion: boolean;
 }
 
-export interface SolicitudConPanelesDTO {
-  solicitud: SolicitudDTO;
+// =============================================================================
+// La implantación COMPLETA: GET /solicitudes/{id} trae todo de una
+// =============================================================================
+
+export interface ImplantacionCompletaDTO {
+  solicitud: ImplantacionDTO;
   checklist: ChecklistItemDTO[];
   pruebas: PruebaDTO[];
   documento: DocumentoDTO | null;
   avisoVersiones: AvisoVersionDTO | null;
   voBo: VoBoDTO | null;
-  formacionesComplementarias: FormacionComplementariaDTO[];
+  componentes: ComponenteDTO[];
 }

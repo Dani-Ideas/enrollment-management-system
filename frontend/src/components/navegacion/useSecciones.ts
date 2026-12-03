@@ -1,16 +1,7 @@
-import { useQuery } from "@tanstack/react-query"
 import { useMatchRoute, type LinkProps } from "@tanstack/react-router"
-import {
-  Building2Icon,
-  FileTextIcon,
-  ListIcon,
-  LogOutIcon,
-  PencilIcon,
-  PlusIcon,
-  type LucideIcon,
-} from "lucide-react"
-import { CATALOGOS_INSCRIPCION_QUERY } from "@/api/client"
-import type { DrillMenuItem } from "@/components/ui/DrillMenu"
+import { FileTextIcon, LogOutIcon, type LucideIcon } from "lucide-react"
+import type { DrillMenu2Item } from "@/components/ui/DrillMenu2"
+import { useMenuSolicitudes } from "./menuSolicitudes"
 
 // 🧭 NAVEGACION -- ARCHIVO COMPLETO: unica fuente de verdad del menu (sidebar + submenu + home).
 
@@ -20,29 +11,19 @@ export type SeccionNav = {
   descripcion?: string
   icon: LucideIcon
   to: LinkProps["to"]
-  submenu?: DrillMenuItem[]
+  submenu?: DrillMenu2Item[]
+  // Rutas que PERTENECEN a la seccion aunque el menu ya no navegue a ellas: sus hojas
+  // inyectan contenido y por eso no tienen "to". Sin esto la barra de arriba no sabria
+  // que /formulario-pago es "Solicitudes".
+  rutas?: LinkProps["to"][]
 }
 
 export function useSecciones(): SeccionNav[] {
-  const catalogosQuery = useQuery(CATALOGOS_INSCRIPCION_QUERY)
-  const ambientes = catalogosQuery.data?.ambientes ?? []
-
-  function itemConAmbientes(accion: "crear" | "actualizar", label: string, icon: LucideIcon): DrillMenuItem {
-    if (ambientes.length === 0) {
-      return { to: "/formulario-pago", search: { accion }, label, icon }
-    }
-    return {
-      to: "/formulario-pago",
-      label,
-      icon,
-      submenu: ambientes.map((a) => ({
-        to: "/formulario-pago",
-        search: { accion, ambiente: String(a.id) },
-        label: a.nombre,
-        icon: Building2Icon,
-      })),
-    }
-  }
+  // El menu de Solicitudes se define en UN solo lugar (menuSolicitudes.tsx) y se usa en
+  // los tres: el sidebar, el home y la pantalla de la seccion. Antes habia dos listas
+  // distintas para el mismo menu -- una que navegaba y otra que inyectaba -- asi que
+  // segun por donde entraras hacia una cosa u otra.
+  const menuSolicitudes = useMenuSolicitudes()
 
   return [
     {
@@ -58,18 +39,20 @@ export function useSecciones(): SeccionNav[] {
       descripcion: "Registro, edicion, conulta de solicitudes.",
       icon: FileTextIcon,
       to: "/solicitudes",
-      submenu: [
-        {
-          to: "/formulario-pago",
-          search: { accion: "consultar" },
-          label: "Inscripciones",
-          icon: ListIcon,
-        },
-        itemConAmbientes("crear", "Crear una solicitud nueva", PlusIcon),
-        itemConAmbientes("actualizar", "Actualizar una solicitud existente", PencilIcon),
-      ],
+      rutas: ["/formulario-implantacion", "/solicitud/$id"],
+      submenu: menuSolicitudes,
     },
   ]
+}
+
+// Recorre el arbol entero, no solo el primer nivel: con los ambientes el menu tiene dos
+// niveles, y "to" es opcional (una hoja que inyecta contenido no navega a ningun lado).
+function contieneRuta(items: DrillMenu2Item[], coincide: (to: LinkProps["to"]) => boolean): boolean {
+  return items.some(
+    (item) =>
+      (item.to !== undefined && coincide(item.to)) ||
+      (item.submenu !== undefined && contieneRuta(item.submenu, coincide)),
+  )
 }
 
 export function useSeccionActiva(): SeccionNav | undefined {
@@ -82,6 +65,7 @@ export function useSeccionActiva(): SeccionNav | undefined {
 
   return secciones.find((seccion) => {
     if (coincide(seccion.to)) return true
-    return seccion.submenu?.some((item) => coincide(item.to)) ?? false
+    if (seccion.rutas?.some(coincide) === true) return true
+    return seccion.submenu !== undefined && contieneRuta(seccion.submenu, coincide)
   })
 }
