@@ -1,7 +1,6 @@
 import { Field, FieldLabel } from "@/components/ui/field"
 import { NativeSelect } from "@/components/ui/native-select"
-import { claseFaltante } from "./types"
-import type { SolImplantacionFormApi } from "./useSolImplantacionForm"
+import { claseFaltante, type FormImplantacion } from "./types"
 
 interface Catalogo {
   data: { id: number; estado?: string; nombre?: string }[] | undefined
@@ -18,7 +17,7 @@ export function CampoCatalogo({
   disabled = false,
   marcarFaltantes = false,
 }: {
-  form: SolImplantacionFormApi["form"]
+  form: FormImplantacion
   idPrefix: string
   estadosQuery: Catalogo
   sistemasQuery: Catalogo

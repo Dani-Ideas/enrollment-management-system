@@ -436,7 +436,7 @@ export function FormularioImplantaciones({
               onAgregarComponente={agregarComponenteEditable}
               onCambiarComponente={cambiarComponenteEditable}
               onQuitarComponente={quitarComponenteEditable}
-              descripcionAyudaComponentes="Lista 1:N ligada a esta solicitud: agregá, borrá o editá filas. Tiene que quedar al menos una."
+              descripcionAyudaComponentes="Tiene que quedar al menos una."
               catalogoCompleto={catalogoCompleto}
               responsablesCompletos={responsablesCompletos}
               datosProyectoCompletos={datosProyectoCompletos}
@@ -551,7 +551,6 @@ export function FormularioImplantaciones({
               disabled={soloLectura}
               plantillas={soloLectura ? undefined : plantillasChecklist}
               onAgregarVarias={soloLectura ? undefined : checklistAcciones.agregarVarias}
-              nivel={1}
             />
             <PieNivel
               hayPasoSiguiente

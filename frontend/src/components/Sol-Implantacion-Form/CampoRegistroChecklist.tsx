@@ -26,7 +26,6 @@ export function CampoRegistroChecklist({
   disabled = false,
   plantillas,
   onAgregarVarias,
-  nivel,
 }: {
   items: ChecklistItemEditable[]
   onAgregar: () => void
@@ -39,9 +38,6 @@ export function CampoRegistroChecklist({
   // antes (es lo que usan las vistas de solo lectura).
   plantillas?: PlantillasChecklistApi
   onAgregarVarias?: (filas: ChecklistItemEditable[]) => void
-  // 1/2/3 = Primaria/Secundaria/Universidad. Es el ORDEN de la etapa, no su id: una
-  // plantilla trae filas para los 3 niveles y hay que quedarse con las de este.
-  nivel?: number
 }) {
   // La clave de una plantilla es arquitectura + nombre, no el nombre solo: dos
   // arquitecturas pueden tener una "Basica" distinta.
@@ -49,23 +45,23 @@ export function CampoRegistroChecklist({
   const [nombreNuevo, setNombreNuevo] = useState("")
   const [arquitecturaNueva, setArquitecturaNueva] = useState("")
 
-  const ofrecePlantillas =
-    !disabled && plantillas !== undefined && onAgregarVarias !== undefined && nivel !== undefined
+  const ofrecePlantillas = !disabled && plantillas !== undefined && onAgregarVarias !== undefined
 
   function claveDe(p: { tipoArquitecturaId: number; nombre: string }) {
     return `${p.tipoArquitecturaId}|${p.nombre}`
   }
 
   const plantilla = plantillas?.query.data?.find((p) => claveDe(p) === plantillaElegida)
-  const filasDelNivel = plantilla === undefined || nivel === undefined
-    ? []
-    : plantilla.filas.filter((f) => f.etapaOrden === nivel)
+  // Antes esto filtraba las filas por el nivel de la cadena (`f.etapaOrden === nivel`): una
+  // plantilla traia las de Primaria, Secundaria y Universidad juntas. Sin etapas, aplican
+  // todas, asi que lo unico que queda por saber es si la plantilla trae alguna.
+  const filasDeLaPlantilla = plantilla?.filas ?? []
 
   // Aplicar = copiar las filas al final de lo que ya hay. Nunca reemplaza ni pisa nada, y
   // se pueden aplicar dos plantillas seguidas.
   function aplicarPlantilla() {
-    if (plantilla === undefined || onAgregarVarias === undefined || nivel === undefined) return
-    onAgregarVarias(checklistDesdePlantilla(plantilla.filas, nivel))
+    if (plantilla === undefined || onAgregarVarias === undefined) return
+    onAgregarVarias(checklistDesdePlantilla(plantilla.filas))
     setPlantillaElegida("")
   }
 
@@ -85,7 +81,7 @@ export function CampoRegistroChecklist({
                   <option value="">{plantillas!.query.isLoading ? "Cargando…" : "Seleccioná…"}</option>
                   {plantillas!.query.data?.map((p) => (
                     <option key={claveDe(p)} value={claveDe(p)}>
-                      {p.nombre} · {p.tipoArquitectura} ({p.filas.filter((f) => f.etapaOrden === nivel).length})
+                      {p.nombre} · {p.tipoArquitectura} ({p.filas.length})
                     </option>
                   ))}
                 </NativeSelect>
@@ -94,7 +90,7 @@ export function CampoRegistroChecklist({
                   variant="outline"
                   size="sm"
                   onClick={aplicarPlantilla}
-                  disabled={plantillaElegida === "" || filasDelNivel.length === 0}
+                  disabled={plantillaElegida === "" || filasDeLaPlantilla.length === 0}
                   className="w-fit shrink-0"
                 >
                   <ListPlusIcon />
@@ -127,7 +123,7 @@ export function CampoRegistroChecklist({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => plantillas!.guardar(nombreNuevo, arquitecturaNueva, items, nivel!)}
+                  onClick={() => plantillas!.guardar(nombreNuevo, arquitecturaNueva, items)}
                   disabled={
                     nombreNuevo.trim() === "" ||
                     arquitecturaNueva === "" ||
@@ -143,10 +139,8 @@ export function CampoRegistroChecklist({
               </div>
             </Field>
           </div>
-          {plantillaElegida !== "" && filasDelNivel.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Esa plantilla no trae filas para este nivel de la cadena.
-            </p>
+          {plantillaElegida !== "" && filasDeLaPlantilla.length === 0 && (
+            <p className="text-sm text-muted-foreground">Esa plantilla no trae ninguna fila.</p>
           )}
           {plantillas!.error !== null && <p className="text-sm text-destructive">{plantillas!.error}</p>}
           {plantillas!.error === null && plantillas!.guardada !== null && (

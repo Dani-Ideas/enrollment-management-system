@@ -123,11 +123,9 @@ export function useSolImplantacionForm({
 
   function armarSolicitudRequestDto(
     c: CamposFormulario,
-    etapa: number,
     solicitudAnterior: number | null,
   ): ImplantacionRequestDTO {
     return {
-      etapa,
       solicitudAnterior,
       estado: Number(c.estadoId),
       sistema: Number(c.sistemaId),
@@ -138,8 +136,8 @@ export function useSolImplantacionForm({
       proyecto: c.proyecto,
       version: c.version,
       descripcion: c.descripcion.trim() === "" ? null : c.descripcion,
-      fechaInscripcionPlanteada: c.fechaPlanteada,
-      fechaInscripcionReal: c.fechaReal.trim() === "" ? null : c.fechaReal,
+      fechaImplantacionPlanteada: c.fechaPlanteada,
+      fechaImplantacionReal: c.fechaReal.trim() === "" ? null : c.fechaReal,
     }
   }
 
@@ -259,10 +257,6 @@ export function useSolImplantacionForm({
     }
   }, [ultimoPaso, api])
 
-  function idEtapa(orden: number): number {
-    return catalogosQuery.data?.etapas.find((e) => e.orden === orden)?.id ?? 0
-  }
-
   const ESTADO_POR_DEFECTO = "Pendiente"
 
   function idEstadoPorDefecto(): string {
@@ -287,8 +281,8 @@ export function useSolImplantacionForm({
       proyecto: s.proyecto,
       version: s.version,
       descripcion: s.descripcion ?? "",
-      fechaPlanteada: aInputDatetime(s.fechaInscripcionPlanteada),
-      fechaReal: aInputDatetime(s.fechaInscripcionReal),
+      fechaPlanteada: aInputDatetime(s.fechaImplantacionPlanteada),
+      fechaReal: aInputDatetime(s.fechaImplantacionReal),
     }
   }
 
@@ -304,8 +298,8 @@ export function useSolImplantacionForm({
       proyecto: c.proyecto,
       version: c.version,
       descripcion: c.descripcion.trim() === "" ? null : c.descripcion,
-      fechaInscripcionPlanteada: c.fechaPlanteada,
-      fechaInscripcionReal: c.fechaReal.trim() === "" ? null : c.fechaReal,
+      fechaImplantacionPlanteada: c.fechaPlanteada,
+      fechaImplantacionReal: c.fechaReal.trim() === "" ? null : c.fechaReal,
     }
   }
 
@@ -325,12 +319,15 @@ export function useSolImplantacionForm({
           filtroSistemaId === "" ? null : sistemasQuery.data?.find((s) => String(s.id) === filtroSistemaId)?.nombre
         const ambienteNombre =
           filtroAmbienteId === "" ? null : ambientesQuery.data?.find((a) => String(a.id) === filtroAmbienteId)?.nombre
+        // Solo los tres filtros que el usuario elige. Aca habia un cuarto,
+        // `accion !== "crear" || i.etapa === "Primaria"`, que al clonar dejaba pasar solo
+        // las solicitudes cuya etapa se llamara LITERALMENTE "Primaria" -- vaciaba la lista
+        // de clonado sin que nada en pantalla explicara por que. Las etapas ya no existen.
         return data.filter(
           (i) =>
             (estadoNombre === null || i.estado === estadoNombre) &&
             (sistemaNombre === null || i.sistema === sistemaNombre) &&
-            (ambienteNombre === null || i.ambiente === ambienteNombre) &&
-            (accion !== "crear" || i.etapa === "Primaria"),
+            (ambienteNombre === null || i.ambiente === ambienteNombre),
         )
       },
     })
@@ -350,9 +347,23 @@ export function useSolImplantacionForm({
     setComponentesNuevos((anteriores) => anteriores.filter((_, i) => i !== indice))
   }
 
-  // ⭐ HTTP 1 de 2 (crear): POST de la primaria. Su data.solicitud.id es lo unico que habilita el HTTP 2.
+  // ⭐ HTTP 1 de 2 (crear): POST de la solicitud. Su data.solicitud.id es lo unico que habilita el HTTP 2.
+  //
+  // El DTO se arma ADENTRO del mutationFn, no en crearSolicitudConComponentes(): asi
+  // cualquier throw de armado queda en la mutacion (query-core convierte un throw sincronico
+  // del mutationFn en promesa rechazada) y sale por el Alert "No se pudo crear la solicitud"
+  // que ya esta en pantalla, en vez de explotar sin manejar en el onClick.
   const crearImplantacionMutation = useMutation({
-    mutationFn: crearImplantacion,
+    mutationFn: () =>
+      crearImplantacion({
+        solicitud: armarSolicitudRequestDto(campos, null),
+        componentes: componentesNuevos.map((el) => ({
+          id: null,
+          nombre: el.nombre,
+          version: el.version,
+          descripcion: el.descripcion,
+        })),
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["solicitudes"] })
       desbloquearHasta(ultimoPaso)
@@ -361,15 +372,7 @@ export function useSolImplantacionForm({
   })
 
   function crearSolicitudConComponentes() {
-    crearImplantacionMutation.mutate({
-      solicitud: armarSolicitudRequestDto(campos, idEtapa(1), null),
-      componentes: componentesNuevos.map((el) => ({
-        id: null,
-        nombre: el.nombre,
-        version: el.version,
-        descripcion: el.descripcion,
-      })),
-    })
+    crearImplantacionMutation.mutate()
   }
 
   function crearOtra() {
@@ -472,16 +475,21 @@ export function useSolImplantacionForm({
     JSON.stringify(componentesEditables) !== JSON.stringify(componentesOriginalRef.current)
   const hayAlgoQueGuardar = huboCambios || huboCambiosComponentes
 
-  // ⭐ HTTP 1 de 2 (actualizar): PUT de la primaria -- aca el id ya existe, no hay que esperarlo.
+  // ⭐ HTTP 1 de 2 (actualizar): PUT de la solicitud -- aca el id ya existe, no hay que esperarlo.
+  //
+  // Mismo criterio que el POST: el DTO se arma adentro del mutationFn. Aca importa mas
+  // todavia, porque guardarCambios() envuelve la llamada en un catch vacio -- armado afuera,
+  // cualquier throw de armado se lo comia ese catch y el usuario no veia nada.
   const actualizarImplantacionMutation = useMutation({
-    mutationFn: (dto: ImplantacionRequestDTO) => {
+    mutationFn: () => {
       const componentes: ComponenteRequestDTO[] = componentesEditables.map((el) => ({
         id: el.id,
         nombre: el.nombre,
         version: el.version,
         descripcion: el.descripcion,
       }))
-      return actualizarImplantacion(solicitudIdActual!, { solicitud: dto, componentes })
+      const solicitud = armarSolicitudRequestDto(campos, null)
+      return actualizarImplantacion(solicitudIdActual!, { solicitud, componentes })
     },
   })
 
@@ -490,8 +498,7 @@ export function useSolImplantacionForm({
   async function guardarCambios() {
     if (!hayAlgoQueGuardar || !formularioCompleto || solicitudIdActual === null) return
     try {
-      const dto = armarSolicitudRequestDto(campos, idEtapa(1), null)
-      const actualizada = await actualizarImplantacionMutation.mutateAsync(dto)
+      const actualizada = await actualizarImplantacionMutation.mutateAsync()
       setBaseline(campos)
       const sincronizadas = actualizada.componentes.map((f) => ({
         id: f.id,
@@ -504,6 +511,9 @@ export function useSolImplantacionForm({
       queryClient.invalidateQueries({ queryKey: ["solicitudes"] })
       setGuardadoConfirmado(true)
     } catch {
+      // A proposito vacio: el error ya vive en actualizarImplantacionMutation y la pantalla
+      // lo muestra con su Alert "No se pudo guardar el cambio". Lo unico que hace este catch
+      // es evitar el unhandled rejection de mutateAsync.
     }
   }
 
@@ -565,9 +575,9 @@ export function useSolImplantacionForm({
     }
   }
 
-  // 📋 PLANTILLAS DE CHECKLIST: UNA sola query y UNA sola mutacion para los 3 niveles. No
-  // hace falta una por nivel porque guardar() recibe las filas del nivel que lo llama, y
-  // aplicar una plantilla es puro estado local (agregarVarias), sin HTTP.
+  // 📋 PLANTILLAS DE CHECKLIST: UNA sola query y UNA sola mutacion. guardar() recibe las
+  // filas del checklist que lo llama, y aplicar una plantilla es puro estado local
+  // (agregarVarias), sin HTTP.
   const plantillasChecklistQuery = useQuery(PLANTILLAS_CHECKLIST_QUERY)
   const guardarPlantillaChecklistMutation = useMutation({
     mutationFn: crearChecklistTemplate,
@@ -584,12 +594,11 @@ export function useSolImplantacionForm({
       ? (guardarPlantillaChecklistMutation.error as Error).message
       : null,
     guardada: guardarPlantillaChecklistMutation.isSuccess ? guardarPlantillaChecklistMutation.data.nombre : null,
-    // "nivel" es el ORDEN de la etapa (1/2/3): el id real se resuelve aca con idEtapa(),
-    // nunca se escribe a mano -- no hay seeder y los ids cambian de base en base.
-    guardar: (nombre, tipoArquitecturaId, items, nivel) => {
-      const etapaId = idEtapa(nivel)
-      const filas = plantillaDesdeChecklist(items, etapaId)
-      if (nombre.trim() === "" || tipoArquitecturaId === "" || etapaId === 0 || filas.length === 0) return
+    // Guardar una plantilla es opcional: si falta el nombre, la arquitectura o no hay
+    // ninguna fila util, no se hace nada en vez de cortarle el paso al usuario con un error.
+    guardar: (nombre, tipoArquitecturaId, items) => {
+      const filas = plantillaDesdeChecklist(items)
+      if (nombre.trim() === "" || tipoArquitecturaId === "" || filas.length === 0) return
       guardarPlantillaChecklistMutation.mutate({
         nombre: nombre.trim(),
         tipoArquitectura: Number(tipoArquitecturaId),
@@ -789,14 +798,10 @@ export function useSolImplantacionForm({
     resetearCadena()
   }
 
-  // --- Actualizar (editable): "igual que consultar" -- misma cadena completa, el mismo
-  // selector compartido y los mismos estados por nivel -- pero cada nivel queda editable
-  // (FormularioImplantaciones.tsx los renderiza con disabled=false cuando accion ===
-  // "actualizar") y cada paso tiene su propio "Guardar cambios" en vez de limitarse a
-  // "Siguiente". A diferencia de "consultar", la fila elegida en el selector puede ser de
-  // CUALQUIER etapa -- si no es la Primaria, se camina para atras (via
-  // solicitudAnteriorId) hasta encontrarla, porque la cadena se edita siempre desde la
-  // raiz. ---
+  // --- Actualizar (editable): "igual que consultar" -- el mismo selector compartido y los
+  // mismos estados -- pero todo queda editable (FormularioImplantaciones.tsx lo renderiza
+  // con disabled=false cuando accion === "actualizar") y cada paso tiene su propio "Guardar
+  // cambios" en vez de limitarse a "Siguiente". ---
 
   // Actualizar: la misma carga que consultar, mas el baseline (para saber que cambio) y
   // las componentes complementarias editables.

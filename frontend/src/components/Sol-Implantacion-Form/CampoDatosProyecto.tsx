@@ -1,8 +1,7 @@
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { claseFaltante } from "./types"
-import type { SolImplantacionFormApi } from "./useSolImplantacionForm"
+import { claseFaltante, type FormImplantacion } from "./types"
 
 export function CampoDatosProyecto({
   form,
@@ -11,7 +10,7 @@ export function CampoDatosProyecto({
   disabled = false,
   marcarFaltantes = false,
 }: {
-  form: SolImplantacionFormApi["form"]
+  form: FormImplantacion
   idPrefix: string
   mostrarEjemplos?: boolean
   disabled?: boolean

@@ -8,8 +8,7 @@ import { CampoCatalogo } from "./CampoCatalogo"
 import { CampoResponsables } from "./CampoResponsables"
 import { CampoDatosProyecto } from "./CampoDatosProyecto"
 import { CampoComponentes } from "./CampoComponentes"
-import type { CampoComponente, ComponenteEditable } from "./types"
-import type { SolImplantacionFormApi } from "./useSolImplantacionForm"
+import type { CampoComponente, ComponenteEditable, FormImplantacion } from "./types"
 
 interface Catalogo {
   data: { id: number; estado?: string; nombre?: string }[] | undefined
@@ -99,7 +98,7 @@ export function CampoRegistroSol({
   onAccion,
   deshabilitarAccion = false,
 }: {
-  form: SolImplantacionFormApi["form"]
+  form: FormImplantacion
   idPrefix: string
   estadosQuery: Catalogo
   sistemasQuery: Catalogo

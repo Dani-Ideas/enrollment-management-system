@@ -34,7 +34,7 @@ const RUTAS = {
   sistemas: "/sistemas",
   responsables: "/responsables",
   ambientes: "/ambientes",
-  catalogosInscripcion: "/catalogos-inscripcion",
+  catalogosImplantacion: "/catalogos-implantacion",
   solicitudes: "/solicitudes",
   plantillasChecklist: "/plantillas-checklist",
   endpoints: "/endpoints",
@@ -135,30 +135,29 @@ export function fetchAmbientes(): Promise<AmbienteDTO[]> {
 // arman su ImplantacionRequestDTO resolviendo nombre -> id contra estos mismos catalogos (ver
 // useSolImplantacionForm.ts).
 export function fetchCatalogosGenerales(): Promise<CatalogosGeneralesDTO> {
-  return request<CatalogosGeneralesDTO>(RUTAS.catalogosInscripcion);
+  return request<CatalogosGeneralesDTO>(RUTAS.catalogosImplantacion);
 }
 
 // UNICA fuente de verdad de como se pide/cachea "tablas genericas" en TODA la app --
 // HomePage.tsx la precarga apenas se entra al sitio (queryClient.prefetchQuery con este
 // mismo objeto), y el formulario y el panel usan useQuery con este
 // MISMO objeto. TanStack Query identifica una entrada de cache por su queryKey -- si cada
-// lugar escribiera ["catalogos-inscripcion"] a mano, un solo caracter distinto (o incluso
+// lugar escribiera ["catalogos-implantacion"] a mano, un solo caracter distinto (o incluso
 // nada distinto pero por las dudas) rompe el "compartir cache" sin avisar. Exportando un
 // solo objeto y haciendo spread (...CATALOGOS_GENERALES_QUERY) en cada useQuery/
 // prefetchQuery, es IMPOSIBLE que se desincronicen.
 // queryOptions(): sin el, TypeScript ensancha 'static' a string y useQuery lo rechaza.
 export const CATALOGOS_GENERALES_QUERY = queryOptions({
-  queryKey: ["catalogos-inscripcion"] as const,
+  queryKey: ["catalogos-implantacion"] as const,
   queryFn: fetchCatalogosGenerales,
   staleTime: "static",
 });
 
-// --- Solicitudes (Primaria/Secundaria/Universidad unificadas) ---
+// --- Solicitudes ---
 //
-// Reemplaza al viejo modelo de firmas booleanas por nivel. "etapa" (dentro de
-// ImplantacionRequestDTO) distingue el nivel; "solicitudAnterior" encadena contra el id REAL
-// de la solicitud previa (ya no un id de linaje compartido) -- el backend responde 409 si
-// la cadena no es valida o si el nivel anterior no tiene su VoBo completo.
+// Reemplaza al viejo modelo de firmas booleanas por nivel. Hubo tambien una cadena
+// Primaria/Secundaria/Universidad, con una "etapa" por solicitud y un "solicitudAnterior"
+// que el backend validaba: se elimino entera. Hoy una solicitud no cuelga de ninguna otra.
 
 export function fetchImplantaciones(): Promise<ImplantacionDTO[]> {
   return request<ImplantacionDTO[]>(RUTAS.solicitudes);

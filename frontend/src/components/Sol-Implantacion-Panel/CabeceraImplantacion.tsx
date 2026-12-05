@@ -27,7 +27,6 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
         <div className="min-w-0 space-y-2">
           <h2 className="text-seccion font-semibold tracking-titulo">{actual.proyecto}</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <BadgeCiclo tono="borrador">{actual.etapa}</BadgeCiclo>
             <BadgeCiclo tono={tonoDeEstado(actual.estado)}>{actual.estado}</BadgeCiclo>
             <span className="text-xs text-muted-foreground">{actual.sistema}</span>
           </div>

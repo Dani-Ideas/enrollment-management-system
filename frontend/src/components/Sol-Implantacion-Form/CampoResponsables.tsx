@@ -1,7 +1,6 @@
 import { Field, FieldLabel } from "@/components/ui/field"
 import { NativeSelect } from "@/components/ui/native-select"
-import { claseFaltante } from "./types"
-import type { SolImplantacionFormApi } from "./useSolImplantacionForm"
+import { claseFaltante, type FormImplantacion } from "./types"
 
 interface CatalogoResponsable {
   data: { id: number; nombreLargo: string }[] | undefined
@@ -26,7 +25,7 @@ export function CampoResponsables({
   disabled = false,
   marcarFaltantes = false,
 }: {
-  form: SolImplantacionFormApi["form"]
+  form: FormImplantacion
   idPrefix: string
   responsablesQuery: CatalogoResponsable
   mostrarPlaceholder?: boolean

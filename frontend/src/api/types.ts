@@ -13,7 +13,7 @@
 
 // =============================================================================
 // Catálogos  (CAT_ESTADO, CAT_SISTEMA, CAT_RESPONSABLE, CAT_AMBIENTE,
-//             CAT_ETAPA_IMPLANTACION, CAT_TIPO_PRUEBA, CAT_TIPO_ARQUITECTURA)
+//             CAT_TIPO_PRUEBA, CAT_TIPO_ARQUITECTURA)
 // =============================================================================
 
 export interface EstadoDTO {
@@ -36,12 +36,6 @@ export interface AmbienteDTO {
   nombre: string;
 }
 
-export interface EtapaImplantacionDTO {
-  id: number;
-  nombre: string;
-  orden: number;
-}
-
 export interface TipoPruebaDTO {
   id: number;
   nombre: string;
@@ -53,14 +47,13 @@ export interface TipoArquitecturaDTO {
   nombre: string;
 }
 
-// Todos los catálogos en UNA sola respuesta (GET /catalogos-inscripcion). En el proyecto
+// Todos los catálogos en UNA sola respuesta (GET /catalogos-implantacion). En el proyecto
 // real este bundle se llama CATALOGOS_GENERALES.
 export interface CatalogosGeneralesDTO {
   estados: EstadoDTO[];
   sistemas: SistemaDTO[];
   responsables: ResponsableDTO[];
   ambientes: AmbienteDTO[];
-  etapas: EtapaImplantacionDTO[];
   tiposPrueba: TipoPruebaDTO[];
   tiposArquitectura: TipoArquitecturaDTO[];
 }
@@ -80,11 +73,9 @@ export interface ImplantacionDTO {
   proyecto: string;
   version: string;
   descripcion: string | null;
-  fechaInscripcionPlanteada: string;
-  fechaInscripcionReal: string | null;
-  // PUENTE: restos de la cadena primaria/secundaria/universidad, que en el modelo real no
-  // existe. El backend los sigue mandando; el front solo los muestra donde ya estaban.
-  etapa: string;
+  fechaImplantacionPlanteada: string;
+  fechaImplantacionReal: string | null;
+  // Normalmente null: ya no hay cadena de etapas que lo llene.
   solicitudAnteriorId: number | null;
 }
 
@@ -98,17 +89,16 @@ export interface ImplantacionRequestDTO {
   proyecto: string;
   version: string;
   descripcion: string | null;
-  fechaInscripcionPlanteada: string;
-  fechaInscripcionReal: string | null;
-  // PUENTE: el backend los exige (@NotNull). El front manda siempre la etapa de orden 1 y
-  // solicitudAnterior en null, porque ya no modela cadena.
-  etapa: number;
+  fechaImplantacionPlanteada: string;
+  fechaImplantacionReal: string | null;
+  // Opcional y siempre null desde el front: no modela cadena. El backend solo valida, si
+  // llega un id, que esa solicitud exista.
   solicitudAnterior: number | null;
 }
 
 // Forma de solo lectura para las vistas de detalle (no es un endpoint: la arma el front
 // con los campos cargados, para previsualizar antes de crear).
-export type ImplantacionVistaDTO = Omit<ImplantacionDTO, "etapa" | "solicitudAnteriorId">;
+export type ImplantacionVistaDTO = Omit<ImplantacionDTO, "solicitudAnteriorId">;
 
 // =============================================================================
 // Componentes  -- hoy viajan como "componentes"
@@ -158,8 +148,6 @@ export interface ChecklistItemDTO {
   descripcion: string;
   conexion: string;
   comentario: string | null;
-  // La etapa es de la FILA, no de la solicitud (id_etapa_implantacion en IMPL_CHECKLIST).
-  etapa: string;
 }
 
 export interface ChecklistItemRequestDTO {
@@ -173,18 +161,16 @@ export interface ChecklistItemRequestDTO {
 }
 
 // =============================================================================
-// Plantillas de checklist  (SOL_N_INSCRIPCION_CHECKLIST_TEMPLATE)
+// Plantillas de checklist  (IMPL_CHECKLIST_TEMPLATE)
 // =============================================================================
 //
 // 📋 Preset global: no cuelga de ninguna solicitud. Se identifica por NOMBRE + TIPO DE
-// ARQUITECTURA (la PK real, junto con el orden de cada fila), y cada fila dice a qué etapa
-// aplica. Estado y responsable NO vienen de la plantilla: son ids de catálogo y cambian de
-// base en base, así que los sigue eligiendo el usuario.
+// ARQUITECTURA (la PK real, junto con el orden de cada fila). Todas sus filas aplican
+// siempre: antes cada fila decía a qué etapa de la cadena pertenecía y el front se quedaba
+// con las de su nivel. Estado y responsable NO vienen de la plantilla: son ids de catálogo y
+// cambian de base en base, así que los sigue eligiendo el usuario.
 
 export interface ChecklistTemplateFilaDTO {
-  etapa: string;
-  // El ORDEN de la etapa, no su id: es estable entre bases y por él se filtran las filas.
-  etapaOrden: number;
   seccion: string;
   actividad: string;
   descripcion: string;
@@ -200,7 +186,6 @@ export interface ChecklistTemplateDTO {
 }
 
 export interface ChecklistTemplateFilaRequestDTO {
-  etapa: number;
   seccion: string;
   actividad: string;
   descripcion: string;

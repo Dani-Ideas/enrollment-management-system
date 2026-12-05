@@ -34,10 +34,11 @@ export function TableroImplantaciones() {
     staleTime: 10 * 1000,
   })
 
-  // El buscador de la barra superior deja el texto en la URL; este es su valor inicial.
-  const { q } = useSearch({ strict: false }) as { q?: string }
+  // El buscador de la barra superior deja el texto en la URL; "q" es su valor inicial.
+  // "sel" es la solicitud abierta: la fila elegida se resalta y el panel lo inyecta
+  // TableroConPanel (menuSolicitudes.tsx) debajo de este tablero.
+  const { q, sel } = useSearch({ strict: false }) as { q?: string; sel?: number }
   const [texto, setTexto] = useState(q ?? "")
-  const [etapa, setEtapa] = useState("")
   const [estado, setEstado] = useState("")
   const [ambiente, setAmbiente] = useState("")
 
@@ -45,7 +46,6 @@ export function TableroImplantaciones() {
   const busqueda = texto.trim().toLowerCase()
   const visibles = todas.filter(
     (s) =>
-      (etapa === "" || s.etapa === etapa) &&
       (estado === "" || s.estado === estado) &&
       (ambiente === "" || s.ambiente === ambiente) &&
       (busqueda === "" ||
@@ -54,16 +54,10 @@ export function TableroImplantaciones() {
         String(s.id) === busqueda),
   )
 
-  const etapas = [...new Set(todas.map((s) => s.etapa))]
-  const cuenta = (nombre: string) => todas.filter((s) => s.etapa === nombre).length
-
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="sm:max-w-xs">
         <Tile etiqueta="Solicitudes" valor={todas.length} acento />
-        <Tile etiqueta="Primaria" valor={cuenta("Primaria")} />
-        <Tile etiqueta="Secundaria" valor={cuenta("Secundaria")} />
-        <Tile etiqueta="Universidad" valor={cuenta("Universidad")} />
       </div>
 
       <Card className="gap-3 px-4">
@@ -74,7 +68,7 @@ export function TableroImplantaciones() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <div className="relative">
             <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -84,14 +78,6 @@ export function TableroImplantaciones() {
               className="pl-8"
             />
           </div>
-          <NativeSelect value={etapa} onChange={(e) => setEtapa(e.target.value)}>
-            <option value="">Todas las etapas</option>
-            {etapas.map((e) => (
-              <option key={e} value={e}>
-                {e}
-              </option>
-            ))}
-          </NativeSelect>
           <NativeSelect value={estado} onChange={(e) => setEstado(e.target.value)}>
             <option value="">Todos los estados</option>
             {catalogosQuery.data?.estados.map((e) => (
@@ -127,10 +113,18 @@ export function TableroImplantaciones() {
         <ul className="divide-y rounded-lg border">
           {visibles.map((s) => (
             <li key={s.id}>
+              {/* Abrir una solicitud NO cambia de pantalla: deja ?sel= en la URL y el panel
+                  aparece ABAJO, como toda hoja de este menu. Sigue siendo un <Link> real, asi
+                  que ctrl+clic, "abrir en pestaña nueva" y el boton atras funcionan. El
+                  updater conserva el ?q= del buscador de arriba en vez de pisarlo.
+                  La ruta /solicitud/$id sigue viva para entrar directo por URL. */}
               <Link
-                to="/solicitud/$id"
-                params={{ id: String(s.id) }}
-                className="flex items-center gap-3 p-3 transition-colors hover:bg-muted/50"
+                to="/solicitudes"
+                search={(anterior) => ({ ...anterior, sel: s.id })}
+                className={cn(
+                  "flex items-center gap-3 p-3 transition-colors hover:bg-muted/50",
+                  sel === s.id && "bg-primary/5",
+                )}
               >
                 <span className="w-12 shrink-0 text-xs font-medium text-muted-foreground">#{s.id}</span>
                 <div className="min-w-0 flex-1">
@@ -139,9 +133,6 @@ export function TableroImplantaciones() {
                     {s.version} · {s.sistema} · {s.ambiente}
                   </p>
                 </div>
-                <BadgeCiclo tono="borrador" className="hidden sm:inline-flex">
-                  {s.etapa}
-                </BadgeCiclo>
                 <BadgeCiclo tono={tonoDeEstado(s.estado)}>{s.estado}</BadgeCiclo>
                 <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
               </Link>

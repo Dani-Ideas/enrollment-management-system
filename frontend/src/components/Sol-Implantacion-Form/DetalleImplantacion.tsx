@@ -20,11 +20,11 @@ export function DetalleImplantacion({ implantacion }: { implantacion: Implantaci
       <dt className="text-muted-foreground">Ambiente</dt>
       <dd>{implantacion.ambiente}</dd>
       <dt className="text-muted-foreground">Fecha planteada</dt>
-      <dd>{implantacion.fechaInscripcionPlanteada}</dd>
-      {implantacion.fechaInscripcionReal && (
+      <dd>{implantacion.fechaImplantacionPlanteada}</dd>
+      {implantacion.fechaImplantacionReal && (
         <>
           <dt className="text-muted-foreground">Fecha real</dt>
-          <dd>{implantacion.fechaInscripcionReal}</dd>
+          <dd>{implantacion.fechaImplantacionReal}</dd>
         </>
       )}
       {implantacion.descripcion && (

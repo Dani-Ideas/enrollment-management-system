@@ -51,7 +51,7 @@ export function PanelVerificacion({ panel }: { panel: PanelImplantacionApi }) {
           <div>
             <h3 className="text-sm font-semibold">
               {pasoActual === undefined
-                ? `Verificación de ${actual.etapa.toLowerCase()}`
+                ? "Verificación"
                 : `Paso ${pasoActual.numero}: ${pasoActual.titulo}`}
             </h3>
             <p className="text-xs text-muted-foreground">

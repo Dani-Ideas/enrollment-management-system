@@ -17,12 +17,15 @@ import {
 
 // Panel de UNA solicitud: todo de lectura. Lo editable sigue viviendo en el wizard
 // (/formulario-pago), y cada boton de accion de acá lleva para allá.
-export function PanelImplantacionPage() {
-  // strict:false para que la pagina sirva montada por la ruta /solicitud/$id Y tambien
-  // inyectada en otra pantalla.
+export function PanelImplantacionPage({ id: idPorProp }: { id?: number } = {}) {
+  // Dos montajes posibles:
+  //   - la ruta /solicitud/$id, que trae el id como parametro (strict:false porque este
+  //     componente tambien vive FUERA de esa ruta, y ahi Route.useParams() tiraria);
+  //   - inyectado debajo del tablero, que lo pasa por prop desde ?sel=.
+  // La prop gana: si esta, no hay parametro de ruta que mirar.
   const { id } = useParams({ strict: false }) as { id?: string }
-  // El id viene de la URL, o sea que puede ser cualquier cosa: se valida antes de pedir nada.
-  const solicitudId = Number(id)
+  // Cuando viene de la URL puede ser cualquier cosa: se valida antes de pedir nada.
+  const solicitudId = idPorProp ?? Number(id)
   const idValido = Number.isInteger(solicitudId) && solicitudId > 0
   const panel = usePanelImplantacion(idValido ? solicitudId : 0)
 
@@ -31,7 +34,7 @@ export function PanelImplantacionPage() {
       <Alert variant="destructive">
         <TriangleAlertIcon />
         <AlertTitle>Id inválido</AlertTitle>
-        <AlertDescription>"{id}" no es un número de solicitud.</AlertDescription>
+        <AlertDescription>"{idPorProp ?? id}" no es un número de solicitud.</AlertDescription>
       </Alert>
     )
   }

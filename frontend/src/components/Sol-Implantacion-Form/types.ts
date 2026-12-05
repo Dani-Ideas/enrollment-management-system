@@ -1,5 +1,10 @@
 
 import type {
+  FormAsyncValidateOrFn,
+  FormValidateOrFn,
+  ReactFormExtendedApi,
+} from "@tanstack/react-form"
+import type {
   ChecklistTemplateDTO,
   ChecklistTemplateFilaDTO,
   ChecklistTemplateFilaRequestDTO,
@@ -28,7 +33,7 @@ export const COMPONENTE_VACIO: ComponenteEditable = {
 
 // REGLA DE NEGOCIO: una fila cuenta solo si tiene las tres columnas. Son NOT NULL en la
 // tabla, asi que una a medio llenar no se puede guardar. Mismo criterio que usa
-// SolNInscripcionServiceImpl.exigirAlMenosUnComponente() del lado del backend.
+// SolNImplantacionServiceImpl.exigirAlMenosUnComponente() del lado del backend.
 export function componenteValido(c: ComponenteEditable): boolean {
   return c.nombre.trim() !== "" && c.version.trim() !== "" && c.descripcion.trim() !== ""
 }
@@ -65,6 +70,48 @@ export const CAMPOS_VACIOS: CamposFormulario = {
   fechaPlanteada: "",
   fechaReal: "",
 }
+
+// El tipo del objeto que devuelve useForm() para ESTE formulario -- lo que reciben por prop
+// los Campo* que pintan campos (CampoCatalogo, CampoResponsables, CampoDatosProyecto,
+// CampoRegistroSol).
+//
+// Va ACA y no se deriva del hook A PROPOSITO. Antes era
+// SolImplantacionFormApi["form"], o sea ReturnType<typeof useSolImplantacionForm>["form"]:
+// para contestar que es "form", TypeScript tenia que inferir el objeto de ~90 claves que
+// devuelve el hook recorriendo sus 1.100 lineas. Eso trae dos problemas:
+//
+//   1. Un ciclo de tipos. El dia que el hook importe cualquier cosa de un Campo* (o del
+//      barril index.ts, que exporta los dos), TS tiene que calcular el tipo mientras lo
+//      esta calculando y lo colapsa: el error que sale es "form no existe en
+//      SolImplantacionFormApi", en el componente y no donde esta el problema.
+//   2. Cualquier error adentro del hook invalida el tipo ENTERO, y los errores aparecen
+//      en los cuatro Campo* en vez de en la linea que esta mal.
+//
+// Este archivo no importa nada del hook, asi que no puede ciclar nunca.
+//
+// Los diez parametros del medio son los validadores. OJO: NO son "undefined". useForm() se
+// llama solo con defaultValues, asi que no hay nada de donde inferirlos y TypeScript los
+// resuelve a su CONSTRAINT -- "undefined | FormValidateOrFn<T>" para los sincronicos y
+// "undefined | FormAsyncValidateOrFn<T>" para los asincronicos (ver la firma de useForm en
+// @tanstack/react-form/dist/esm/useForm.d.ts, donde ninguno tiene default). Ponerlos en
+// "undefined" pelado compila contra los Campo* pero revienta en FormularioImplantaciones,
+// que es quien pasa el form de verdad: TS2322, "FormValidateFn no es asignable a undefined".
+//
+// El "unknown" final es TSubmitMeta.
+export type FormImplantacion = ReactFormExtendedApi<
+  CamposFormulario,
+  FormValidateOrFn<CamposFormulario> | undefined, // TOnMount
+  FormValidateOrFn<CamposFormulario> | undefined, // TOnChange
+  FormAsyncValidateOrFn<CamposFormulario> | undefined, // TOnChangeAsync
+  FormValidateOrFn<CamposFormulario> | undefined, // TOnBlur
+  FormAsyncValidateOrFn<CamposFormulario> | undefined, // TOnBlurAsync
+  FormValidateOrFn<CamposFormulario> | undefined, // TOnSubmit
+  FormAsyncValidateOrFn<CamposFormulario> | undefined, // TOnSubmitAsync
+  FormValidateOrFn<CamposFormulario> | undefined, // TOnDynamic
+  FormAsyncValidateOrFn<CamposFormulario> | undefined, // TOnDynamicAsync
+  FormAsyncValidateOrFn<CamposFormulario> | undefined, // TOnServer
+  unknown
+>
 
 // ◽ RESUMEN
 export const CORTE_ESCRITORIO = "(min-width: 1024px)"
@@ -204,30 +251,27 @@ export const CHECKLIST_ITEM_VACIO: ChecklistItemEditable = {
   comentario: "",
 }
 
-// 📋 PLANTILLAS DE CHECKLIST: lo que CampoRegistroChecklist necesita para ofrecerlas. Es UNO para toda la pantalla
-// (no uno por nivel): "guardar" recibe las filas del nivel que lo llama, asi que el mismo
-// objeto sirve para primaria, secundaria y universidad.
+// 📋 PLANTILLAS DE CHECKLIST: lo que CampoRegistroChecklist necesita para ofrecerlas. Es UNO
+// para toda la pantalla: "guardar" recibe las filas del checklist que lo llama.
 export type PlantillasChecklistApi = {
   query: { data: ChecklistTemplateDTO[] | undefined; isLoading: boolean }
   // Las plantillas se agrupan por tipo de arquitectura, asi que guardar una exige elegir
   // cual: es parte de su identidad, no un dato suelto.
   arquitecturas: TipoArquitecturaDTO[]
-  guardar: (nombre: string, tipoArquitecturaId: string, items: ChecklistItemEditable[], nivel: number) => void
+  guardar: (nombre: string, tipoArquitecturaId: string, items: ChecklistItemEditable[]) => void
   guardando: boolean
   error: string | null
   guardada: string | null
 }
 
-// Plantilla -> filas editables del nivel que se esta llenando. Una plantilla puede traer
-// filas para los 3 niveles (cada fila dice su etapa), asi que se filtra por "nivel" (1/2/3
-// = el ORDEN de la etapa, estable entre bases, a diferencia del id). Estado y responsable
-// arrancan vacios igual que una fila nueva, y el id en null hace que salgan como POST.
+// Plantilla -> filas editables. Antes recibia tambien un "nivel" y se quedaba solo con las
+// filas de esa etapa de la cadena (una plantilla traia las de los 3 niveles juntas); sin
+// etapas, TODAS las filas de la plantilla entran. Estado y responsable arrancan vacios igual
+// que una fila nueva, y el id en null hace que salgan como POST.
 export function checklistDesdePlantilla(
   filas: ChecklistTemplateFilaDTO[],
-  nivel: number,
 ): ChecklistItemEditable[] {
   return filas
-    .filter((fila) => fila.etapaOrden === nivel)
     .map((fila) => ({
       ...CHECKLIST_ITEM_VACIO,
       seccion: fila.seccion,
@@ -238,18 +282,15 @@ export function checklistDesdePlantilla(
     }))
 }
 
-// Filas editables -> filas de plantilla, todas con la etapa del nivel que las guarda.
-// Descarta las filas en blanco con el MISMO criterio que guardarPanelesNivel() (seccion y
-// actividad vacias), para que lo que se guarda como plantilla sea exactamente lo que se
-// guardaria como checklist.
+// Filas editables -> filas de plantilla. Descarta las filas en blanco con el MISMO criterio
+// que guardarPanelesNivel() (seccion y actividad vacias), para que lo que se guarda como
+// plantilla sea exactamente lo que se guardaria como checklist.
 export function plantillaDesdeChecklist(
   items: ChecklistItemEditable[],
-  etapaId: number,
 ): ChecklistTemplateFilaRequestDTO[] {
   return items
     .filter((item) => item.seccion.trim() !== "" || item.actividad.trim() !== "")
     .map((item) => ({
-      etapa: etapaId,
       seccion: item.seccion,
       actividad: item.actividad,
       descripcion: item.descripcion,

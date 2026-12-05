@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query"
 import { Building2Icon, ListIcon, PencilIcon, PlusIcon } from "lucide-react"
 import { CATALOGOS_GENERALES_QUERY } from "@/api/client"
 import type { DrillMenu2Item } from "@/components/ui/DrillMenu2"
-import { TableroImplantaciones } from "@/components/Sol-Implantacion-Panel/TableroImplantaciones"
 import { FormularioImplantaciones } from "@/components/Sol-Implantacion-Form/FormularioImplantaciones"
+import { TableroConPanel } from "./TableroConPanel"
 
 // 🧭 NAVEGACION -- ARCHIVO COMPLETO: los bullets de Solicitudes y QUE inyecta cada hoja.
 //
@@ -33,7 +33,7 @@ export function useMenuSolicitudes(): DrillMenu2Item[] {
       label: "Ver implantaciones",
       descripcion: "tablero con filtros",
       icon: ListIcon,
-      contenido: <TableroImplantaciones />,
+      contenido: <TableroConPanel />,
     },
     {
       id: "crear",

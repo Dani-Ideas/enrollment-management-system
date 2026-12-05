@@ -18,7 +18,7 @@ export function BannerImplantacion({ panel }: { panel: PanelImplantacionApi }) {
   const actual = panel.actual
   if (actual === null) return null
 
-  const alDia = actual.fechaInscripcionReal !== null
+  const alDia = actual.fechaImplantacionReal !== null
   const componentes = panel.detalleActual?.componentes.length ?? 0
 
   return (
@@ -51,11 +51,11 @@ export function BannerImplantacion({ panel }: { panel: PanelImplantacionApi }) {
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Fechas</p>
           <div className="flex items-center gap-2 text-sm">
             <span className={alDia ? "text-ciclo-aprobado" : "text-ciclo-revision"}>●</span>
-            <span className="font-medium">{alDia ? "Inscripción realizada" : "Fecha real pendiente"}</span>
+            <span className="font-medium">{alDia ? "Implantación realizada" : "Fecha real pendiente"}</span>
           </div>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <CalendarIcon className="size-3.5" />
-            Planteada: {actual.fechaInscripcionPlanteada}
+            Planteada: {actual.fechaImplantacionPlanteada}
           </p>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <HashIcon className="size-3.5" />
