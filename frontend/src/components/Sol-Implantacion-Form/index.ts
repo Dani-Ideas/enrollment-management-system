@@ -17,4 +17,20 @@ export { PasosNavegacion } from "./PasosNavegacion"
 export { ResumenImplantacionCadena } from "./ResumenImplantacionCadena"
 export type { SeccionResumen, FilaResumen } from "./ResumenImplantacionCadena"
 export { BotonesEnvio } from "./BotonesEnvio"
+// 📧 CORREOS DE AVISO
+export { CampoCorreoAviso } from "./CampoCorreoAviso"
+export {
+  contextoDelPaso,
+  plantillaCorreo,
+  referenciaSolicitud,
+  PASOS_CON_CORREO,
+  PLANTILLAS,
+  PLANTILLA_POR_DEFECTO,
+} from "./plantillasCorreo"
+export type {
+  ContextoPaso,
+  ContextoSolicitud,
+  DatosPasos,
+  PlantillaId,
+} from "./plantillasCorreo"
 export * from "./types"

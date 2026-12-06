@@ -1,0 +1,336 @@
+import type { VoBoDTO } from "@/api/types"
+import type { CorreoBorrador } from "@/api/notificaciones"
+import type {
+  AvisoVersionEditable,
+  ChecklistItemEditable,
+  ComponenteEditable,
+  DocumentoEditable,
+  PasoCadena,
+  PruebaItemEditable,
+} from "./types"
+
+// 📧 CORREOS DE AVISO -- ARCHIVO COMPLETO: los DOS mapeos y las TRES plantillas.
+//
+// La idea de fondo: una plantilla NUNCA sabe en que paso esta. Si lo supiera, mover el
+// correo de paso obligaria a reescribirla. Por eso hay dos mapeos separados y las
+// plantillas solo combinan sus resultados:
+//
+//   1. mapeo de la SOLICITUD  -> contextoSolicitud: quien es, que proyecto, que ambiente.
+//      Es el mismo en todos los correos, los mande el paso que los mande.
+//   2. mapeo del PASO         -> contextoDelPaso(): como se llama ese paso, que pasó en el
+//      y que quedó pendiente. UN case por paso, y cubre los SIETE de PasoCadena.
+//
+//   3. las PLANTILLAS         -> plantillaCorreo(): tono y forma del mensaje. Leen
+//      ContextoPaso de forma generica (titulo/resumen/detalles/pendientes) y nunca
+//      preguntan "¿sos el de checklist?".
+//
+// Consecuencia practica: para mover el correo a otro paso alcanza con tocar
+// PASOS_CON_CORREO; para que un paso nuevo tenga buen texto, se agrega su case en
+// contextoDelPaso(). Las tres plantillas quedan intactas en los dos casos.
+
+// 📌 PASOS DINAMICOS + 📧 CORREOS: en que pasos se ofrece preparar un correo. ESTA lista es
+// lo unico que hay que tocar para mover el correo de paso.
+export const PASOS_CON_CORREO: PasoCadena[] = ["checklist", "pruebas", "vobo"]
+
+// =============================================================================
+// 1. Mapeo de la SOLICITUD -- el contexto basico, igual para todos los correos
+// =============================================================================
+
+export interface ContextoSolicitud {
+  // null mientras la solicitud no existe todavia (alta sin confirmar).
+  solicitudId: number | null
+  proyecto: string
+  version: string
+  sistema: string
+  ambiente: string
+  estado: string
+  descripcion: string
+  fechaPlanteada: string
+  fechaReal: string
+  responsableProyecto: string
+  responsableDesarrollo: string
+  responsableImplantacion: string
+}
+
+export function referenciaSolicitud(s: ContextoSolicitud): string {
+  return s.solicitudId === null ? "(sin número todavía)" : `#${s.solicitudId}`
+}
+
+function tituloProyecto(s: ContextoSolicitud): string {
+  return `${s.proyecto} ${s.version}`.trim()
+}
+
+// Las lineas de identificacion de la solicitud. Texto plano, sin HTML: el dia que haya
+// servicio de correo, que el servicio decida como se ve.
+function bloqueSolicitud(s: ContextoSolicitud): string[] {
+  const lineas = [
+    `Solicitud de implantación: ${referenciaSolicitud(s)}`,
+    `Proyecto: ${tituloProyecto(s)}`,
+    `Sistema: ${s.sistema}`,
+    `Ambiente: ${s.ambiente}`,
+  ]
+  if (s.estado !== "") lineas.push(`Estado: ${s.estado}`)
+  if (s.fechaPlanteada !== "") lineas.push(`Fecha planteada: ${s.fechaPlanteada}`)
+  if (s.fechaReal !== "") lineas.push(`Fecha real: ${s.fechaReal}`)
+  return lineas
+}
+
+function bloqueResponsables(s: ContextoSolicitud): string[] {
+  return [
+    `Responsable de proyecto: ${s.responsableProyecto}`,
+    `Responsable de desarrollo: ${s.responsableDesarrollo}`,
+    `Responsable de implantación: ${s.responsableImplantacion}`,
+  ]
+}
+
+// =============================================================================
+// 2. Mapeo del PASO -- que es ese paso y que hay cargado en el
+// =============================================================================
+
+// Lo que las plantillas ven del paso. Nada de esto nombra un paso concreto: es la forma
+// generica que las tres saben leer.
+export interface ContextoPaso {
+  paso: PasoCadena
+  // Como se llama el paso DENTRO del correo (no es la etiqueta del stepper).
+  titulo: string
+  // Una sola linea: que fue lo que pasó en este paso.
+  resumen: string
+  // El detalle completo, un renglon por cosa. Puede venir vacio.
+  detalles: string[]
+  // Lo que falta. Si hay algo aca, la plantilla "accion" lo pide explicitamente.
+  pendientes: string[]
+}
+
+// Todo lo que los pasos pueden necesitar contar. Las funciones nombreX resuelven ids de
+// catalogo a texto: el correo tiene que decir "Producción", no "4".
+export interface DatosPasos {
+  componentes: ComponenteEditable[]
+  checklist: ChecklistItemEditable[]
+  pruebas: PruebaItemEditable[]
+  documento: DocumentoEditable
+  aviso: AvisoVersionEditable
+  voBo: VoBoDTO | null
+  nombreEstado: (id: string) => string
+  nombreResponsable: (id: string) => string
+  nombreTipoPrueba: (id: string) => string
+}
+
+function oSinDato(texto: string, sinDato = "sin definir"): string {
+  return texto.trim() === "" ? sinDato : texto.trim()
+}
+
+function plural(n: number, singular: string, plural_: string): string {
+  return `${n} ${n === 1 ? singular : plural_}`
+}
+
+// UN case por paso: los SIETE de PasoCadena. Agregar un paso al flujo y olvidarse de este
+// switch es un error de compilacion, no un correo vacio en produccion.
+export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
+  switch (paso) {
+    case "elegir-solicitud":
+      return {
+        paso,
+        titulo: "Selección de la solicitud",
+        resumen: "Se abrió la solicitud para trabajar sobre ella.",
+        detalles: [],
+        pendientes: [],
+      }
+
+    case "registro": {
+      const detalles = d.componentes
+        .filter((c) => c.nombre.trim() !== "")
+        .map((c) => `  - ${c.nombre} ${c.version}`.trimEnd() + (c.descripcion.trim() === "" ? "" : ` — ${c.descripcion}`))
+      return {
+        paso,
+        titulo: "Registro de la solicitud",
+        resumen: `Se registraron los datos de la solicitud y ${plural(detalles.length, "componente", "componentes")}.`,
+        detalles: detalles.length === 0 ? [] : ["Componentes:", ...detalles],
+        pendientes: detalles.length === 0 ? ["Cargar al menos un componente."] : [],
+      }
+    }
+
+    case "confirmacion":
+      return {
+        paso,
+        titulo: "Alta de la solicitud",
+        resumen: "La solicitud quedó dada de alta.",
+        detalles: [],
+        pendientes: [],
+      }
+
+    case "checklist": {
+      const detalles = d.checklist.map((i) => {
+        const estado = oSinDato(d.nombreEstado(i.estadoId), "sin estado")
+        const responsable = oSinDato(d.nombreResponsable(i.responsableId), "sin responsable")
+        const seccion = oSinDato(i.seccion, "sin sección")
+        return `  - [${estado}] ${seccion} · ${oSinDato(i.actividad, "sin actividad")} (${responsable})`
+      })
+      const pendientes = d.checklist
+        .filter((i) => i.estadoId === "" || i.responsableId === "")
+        .map((i) => `  - ${oSinDato(i.actividad, "actividad sin nombre")}: falta estado o responsable.`)
+      return {
+        paso,
+        titulo: "Checklist de actividades",
+        resumen: `Se registraron ${plural(d.checklist.length, "actividad", "actividades")} en el checklist.`,
+        detalles: detalles.length === 0 ? [] : ["Actividades:", ...detalles],
+        pendientes,
+      }
+    }
+
+    case "pruebas": {
+      const detalles = d.pruebas.map((p) => {
+        const tipo = oSinDato(d.nombreTipoPrueba(p.tipoPruebaId), "sin tipo")
+        const estado = oSinDato(d.nombreEstado(p.estadoId), "sin estado")
+        const resultado = oSinDato(p.resultado, "sin resultado")
+        return `  - [${tipo}] ${oSinDato(p.alcance, "sin alcance")} → ${resultado} (${estado})`
+      })
+      const pendientes = d.pruebas
+        .filter((p) => p.resultado.trim() === "")
+        .map((p) => `  - ${oSinDato(p.alcance, "prueba sin alcance")}: falta el resultado.`)
+      return {
+        paso,
+        titulo: "Pruebas",
+        resumen: `Se registraron ${plural(d.pruebas.length, "prueba", "pruebas")}.`,
+        detalles: detalles.length === 0 ? [] : ["Pruebas:", ...detalles],
+        pendientes,
+      }
+    }
+
+    case "documentacion": {
+      const detalles = [`  - Documentación: ${d.documento.completo ? "completa" : "incompleta"}`]
+      if (d.documento.comentario.trim() !== "") {
+        detalles.push(`  - Comentario: ${d.documento.comentario.trim()}`)
+      }
+      if (d.aviso.reporte.trim() !== "") {
+        detalles.push(`  - Aviso de versiones: ${d.aviso.reporte.trim()}`)
+      }
+      return {
+        paso,
+        titulo: "Documentación y aviso de versiones",
+        resumen: d.documento.completo
+          ? "La documentación quedó completa."
+          : "La documentación todavía no está completa.",
+        detalles,
+        pendientes: d.documento.completo ? [] : ["  - Cerrar la documentación."],
+      }
+    }
+
+    case "vobo": {
+      const v = d.voBo
+      const marca = (listo: boolean): string => (listo ? "completo" : "pendiente")
+      const completo = v !== null && v.checklist && v.pruebas && v.documentacion
+      const pendientes: string[] = []
+      if (v?.checklist !== true) pendientes.push("  - Checklist.")
+      if (v?.pruebas !== true) pendientes.push("  - Pruebas.")
+      if (v?.documentacion !== true) pendientes.push("  - Documentación.")
+      return {
+        paso,
+        titulo: "Visto bueno (Vo.Bo.)",
+        resumen: completo
+          ? "El Vo.Bo. quedó completo: la implantación puede programarse."
+          : "El Vo.Bo. todavía tiene puntos pendientes.",
+        detalles: [
+          "Estado del Vo.Bo.:",
+          `  - Checklist: ${marca(v?.checklist === true)}`,
+          `  - Pruebas: ${marca(v?.pruebas === true)}`,
+          `  - Documentación: ${marca(v?.documentacion === true)}`,
+        ],
+        pendientes,
+      }
+    }
+  }
+}
+
+// =============================================================================
+// 3. Las TRES plantillas -- tono y forma, sin saber de que paso vienen
+// =============================================================================
+
+export type PlantillaId = "aviso" | "detalle" | "accion"
+
+export const PLANTILLAS: { id: PlantillaId; nombre: string; descripcion: string }[] = [
+  { id: "aviso", nombre: "Aviso breve", descripcion: "Dos líneas: qué pasó y en qué solicitud." },
+  { id: "detalle", nombre: "Informe detallado", descripcion: "Todo lo cargado en el paso, renglón por renglón." },
+  { id: "accion", nombre: "Pedido de revisión", descripcion: "Pide respuesta y enumera lo que falta." },
+]
+
+export const PLANTILLA_POR_DEFECTO: PlantillaId = "aviso"
+
+// Junta renglones y colapsa los saltos de linea de más que dejan los bloques vacios, para
+// que un paso sin detalles no mande un correo lleno de huecos.
+function texto(lineas: (string | null)[]): string {
+  return lineas
+    .filter((l): l is string => l !== null)
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+}
+
+function bloque(lineas: string[]): string | null {
+  return lineas.length === 0 ? null : lineas.join("\n")
+}
+
+export function plantillaCorreo(
+  plantilla: PlantillaId,
+  s: ContextoSolicitud,
+  p: ContextoPaso,
+): CorreoBorrador {
+  const ref = referenciaSolicitud(s)
+  const proyecto = tituloProyecto(s)
+
+  switch (plantilla) {
+    case "aviso":
+      return {
+        para: "",
+        asunto: `[Implantación ${ref}] ${p.titulo} · ${proyecto}`,
+        cuerpo: texto([
+          "Buen día:",
+          "",
+          p.resumen,
+          "",
+          bloque(bloqueSolicitud(s)),
+          "",
+          "Quedamos atentos a cualquier observación.",
+        ]),
+      }
+
+    case "detalle":
+      return {
+        para: "",
+        asunto: `[Implantación ${ref}] ${p.titulo} — detalle · ${proyecto}`,
+        cuerpo: texto([
+          "Buen día:",
+          "",
+          p.resumen,
+          "",
+          bloque(bloqueSolicitud(s)),
+          "",
+          bloque(p.detalles),
+          "",
+          bloque(bloqueResponsables(s)),
+          "",
+          "Cualquier corrección sobre lo anterior, nos avisan.",
+        ]),
+      }
+
+    case "accion": {
+      const hayPendientes = p.pendientes.length > 0
+      return {
+        para: "",
+        asunto: `[Implantación ${ref}] ${p.titulo}: se requiere su revisión · ${proyecto}`,
+        cuerpo: texto([
+          "Buen día:",
+          "",
+          `${p.resumen} Les pedimos su revisión para poder continuar.`,
+          "",
+          bloque(bloqueSolicitud(s)),
+          "",
+          hayPendientes ? bloque(["Puntos pendientes:", ...p.pendientes]) : "No quedan puntos pendientes de nuestro lado.",
+          "",
+          bloque(bloqueResponsables(s)),
+          "",
+          "Quedamos a la espera de su respuesta.",
+        ]),
+      }
+    }
+  }
+}

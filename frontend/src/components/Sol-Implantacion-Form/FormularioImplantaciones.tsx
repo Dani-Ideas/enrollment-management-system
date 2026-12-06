@@ -20,6 +20,11 @@ import {
   CampoRegistroPruebas,
   ResumenImplantacionCadena,
   CampoVoBo,
+  CampoCorreoAviso,
+  contextoDelPaso,
+  PASOS_CON_CORREO,
+  type ContextoSolicitud,
+  type DatosPasos,
   useSolImplantacionForm,
 } from "@/components/Sol-Implantacion-Form"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -37,6 +42,12 @@ import {
 } from "lucide-react"
 
 const DURACION_TRANSFORMACION_MS = 500
+
+// 📧 CORREOS DE AVISO: PASOS_CON_CORREO sale de plantillasCorreo.ts -- cambiar ESA lista
+// mueve el correo de paso sin tocar nada de aca.
+function esNotificable(paso: PasoCadena): boolean {
+  return PASOS_CON_CORREO.includes(paso)
+}
 
 // ◽ RESUMEN -- LA ANIMACION (opcional): el fantasma que vuela del paso a su fila del resumen.
 //
@@ -221,6 +232,7 @@ export function FormularioImplantaciones({
     buscarPorIdInput,
     elegirSolicitud,
     buscarSolicitudMutation,
+    solicitudIdActual,
     baseline,
     componentesEditables,
     agregarComponenteEditable,
@@ -240,6 +252,79 @@ export function FormularioImplantaciones({
   const soloLectura = accion === "consultar"
   const salir = accion === "consultar" ? consultarOtra : actualizarOtra
   const etiquetaSalir = accion === "consultar" ? "Consultar otra solicitud" : "Actualizar otra solicitud"
+
+  // 📧 CORREOS DE AVISO -- MAPEO 1, la solicitud. camposAVistaPrevia() ya resuelve los ids
+  // de catalogo a su texto, que es justo lo que un correo tiene que decir ("Producción",
+  // no "4").
+  const vistaCorreo = camposAVistaPrevia(campos)
+  const contextoSolicitud: ContextoSolicitud = {
+    // En "crear", hasta que el alta no vuelve del backend no hay numero que citar.
+    solicitudId: solicitudIdActual ?? crearImplantacionMutation.data?.solicitud.id ?? null,
+    proyecto: vistaCorreo.proyecto,
+    version: vistaCorreo.version,
+    sistema: vistaCorreo.sistema,
+    ambiente: vistaCorreo.ambiente,
+    estado: vistaCorreo.estado,
+    descripcion: vistaCorreo.descripcion ?? "",
+    fechaPlanteada: vistaCorreo.fechaImplantacionPlanteada,
+    fechaReal: vistaCorreo.fechaImplantacionReal ?? "",
+    responsableProyecto: vistaCorreo.responsableProyecto,
+    responsableDesarrollo: vistaCorreo.responsableDesarrollo,
+    responsableImplantacion: vistaCorreo.responsableImplantacion,
+  }
+
+  // 📧 CORREOS DE AVISO -- MAPEO 2, lo que cada paso tiene para contar. contextoDelPaso()
+  // elige que mirar segun el paso; aca solo se junta TODO lo que podria necesitar, mas los
+  // tres buscadores que convierten un id de catalogo en su nombre.
+  const datosPasos: DatosPasos = {
+    componentes: accion === "crear" ? componentesNuevos : componentesEditables,
+    checklist,
+    pruebas,
+    documento,
+    aviso,
+    voBo,
+    nombreEstado: (id) => estadosQuery.data?.find((e) => String(e.id) === id)?.estado ?? "",
+    nombreResponsable: (id) => responsablesQuery.data?.find((r) => String(r.id) === id)?.nombreLargo ?? "",
+    nombreTipoPrueba: (id) => tiposPruebaQuery.data?.find((t) => String(t.id) === id)?.nombre ?? "",
+  }
+
+  // 📧 CORREOS DE AVISO -- QUE correo se prepara en QUE paso:
+  //   - actualizar: el del propio paso, antes de pasar al siguiente. La solicitud ya
+  //     existe y cada panel que se toca es algo que avisar en el momento.
+  //   - crear: NINGUNO hasta el final. Durante el alta todavia no hay numero de solicitud
+  //     ni paneles cargados, asi que los correos que correspondan se preparan juntos en el
+  //     ULTIMO paso del flujo (pruebas fuera de produccion, Vo.Bo. en produccion).
+  //   - consultar: ninguno, es de solo lectura.
+  function correosDelPaso(paso: PasoCadena): PasoCadena[] {
+    if (soloLectura || accion === null) return []
+    if (accion === "crear") {
+      return paso === pasos[pasos.length - 1] ? pasos.filter(esNotificable) : []
+    }
+    return esNotificable(paso) ? [paso] : []
+  }
+
+  function bloqueCorreos(paso: PasoCadena): ReactNode {
+    const correos = correosDelPaso(paso)
+    if (correos.length === 0) return null
+    return (
+      <div className="space-y-3 border-t pt-3">
+        {correos.length > 1 && (
+          <p className="text-xs text-muted-foreground">
+            Avisos de la solicitud. Se preparan recién acá porque hasta ahora no había nada
+            que contar.
+          </p>
+        )}
+        {correos.map((correo) => (
+          <CampoCorreoAviso
+            key={correo}
+            solicitud={contextoSolicitud}
+            contextoPaso={contextoDelPaso(correo, datosPasos)}
+            idPrefix={`correo-${correo}`}
+          />
+        ))}
+      </div>
+    )
+  }
 
   // ⭐ Mientras vuela el HTTP 2, la navegacion entera queda bloqueada (cadenaMutation.isPending).
   const pasosNavegacion = (
@@ -552,6 +637,7 @@ export function FormularioImplantaciones({
               plantillas={soloLectura ? undefined : plantillasChecklist}
               onAgregarVarias={soloLectura ? undefined : checklistAcciones.agregarVarias}
             />
+            {bloqueCorreos("checklist")}
             <PieNivel
               hayPasoSiguiente
               etiquetaSalir={etiquetaSalir}
@@ -575,6 +661,7 @@ export function FormularioImplantaciones({
               tiposPruebaQuery={tiposPruebaQuery}
               disabled={soloLectura}
             />
+            {bloqueCorreos("pruebas")}
             <PieNivel
               hayPasoSiguiente
               etiquetaSalir={etiquetaSalir}
@@ -623,6 +710,7 @@ export function FormularioImplantaciones({
                 onEnviar={enviarCadena}
               />
             )}
+            {bloqueCorreos("vobo")}
             <Button variant="outline" onClick={accion === "crear" ? crearOtra : salir} className="w-fit">
               {accion === "crear" ? "Crear otra solicitud" : etiquetaSalir}
             </Button>
