@@ -8,3 +8,8 @@ export { PanelVerificacion } from "./PanelVerificacion"
 export { PipelineImplantacion } from "./PipelineImplantacion"
 export { TableroImplantaciones } from "./TableroImplantaciones"
 export { usePanelImplantacion, type PanelImplantacionApi } from "./usePanelImplantacion"
+export { HistorialCorreosEnvio } from "./HistorialCorreosEnvio"
+export { DiffVersiones } from "./DiffVersiones"
+export { VincularImplantacionAnterior } from "./VincularImplantacionAnterior"
+// 🧪 DATOS FICTICIOS: borrar junto con datosFicticios.ts cuando existan los endpoints.
+export { solicitudAnteriorDemo } from "./datosFicticios"

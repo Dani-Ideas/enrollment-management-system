@@ -84,25 +84,72 @@
   /* 📊 PANEL/TABLERO: estados del ciclo de vida de una solicitud (los usa el Panel). UN color por estado:
      el fondo y el borde del badge salen del mismo token con opacidad (bg-ciclo-x/10,
      border-ciclo-x/25), asi no hay 3 tokens por estado que se puedan desincronizar. */
-  --ciclo-aprobado: oklch(0.6 0.13 163);
-  --ciclo-revision: oklch(0.67 0.15 70);
-  --ciclo-borrador: oklch(0.55 0.03 257);
+  --ciclo-aprobado: var(--paleta-2); /* teal: cerrado        */
+  --ciclo-revision: var(--paleta-5); /* tierra: en curso     */
+  --ciclo-borrador: var(--paleta-4); /* acero: sin empezar   */
+  /* CONFLICTO se queda ROJO a proposito: ninguno de los seis colores significa "esto
+     salio mal", y es el unico estado donde el color tiene que avisar por si solo. */
   --ciclo-conflicto: oklch(0.59 0.22 13);
 
-  /* 🎨 PALETA DE COLORES -- la unica fuente de los colores propios del sistema (los de
-     shadcn estan mas arriba). Si un color se usa en mas de un lugar, su valor va ACA y
-     nunca dentro de un .tsx: estos cuatro vivian como hex sueltos en PasosNavegacion.tsx,
-     donde no habia forma de reusarlos ni de cambiarlos en un solo lugar. */
-  --paleta-1: #f59e0b; /* ambar   */
-  --paleta-2: #3b82f6; /* azul    */
-  --paleta-3: #10b981; /* verde   */
-  --paleta-4: #8b5cf6; /* violeta */
+  /* 🎨 PALETA DE COLORES -- LAS SEIS, y la unica fuente de color del sistema. Todo lo
+     demas (primary, superficies, bordes, estados del ciclo, pasos del wizard) se deriva
+     de aca con var() o color-mix(); un hex suelto no va en ningun otro lado, y menos
+     dentro de un .tsx.
+
+     --marca-N son las seis TAL CUAL, y no cambian nunca. --paleta-N es lo que el tema usa:
+     en claro son las seis sin tocar, y en .dark son estas mismas adaptadas. Estan
+     separadas para que el modo oscuro pueda derivar de los valores originales sin
+     referenciarse a si mismo. */
+  --marca-1: #f7b538; /* ambar      -- PRINCIPAL */
+  --marca-2: #1d5c63; /* teal       -- PRINCIPAL */
+  --marca-3: #e3eff4; /* hielo      -- PRINCIPAL */
+  --marca-4: #5280a2; /* azul acero */
+  --marca-5: #786850; /* tierra     */
+  --marca-6: #497478; /* verdemar   */
+
+  --paleta-1: var(--marca-1);
+  --paleta-2: var(--marca-2);
+  --paleta-3: var(--marca-3);
+  --paleta-4: var(--marca-4);
+  --paleta-5: var(--marca-5);
+  --paleta-6: var(--marca-6);
+
+  /* Las tres PRINCIPALES se reparten el trabajo pesado: el teal manda (botones, acentos,
+     lo accionable), el hielo es la superficie de todo lo secundario, y el ambar queda
+     RESERVADO para pedir atencion -- por eso no se usa de relleno en ningun lado. */
+  --primary: var(--paleta-2);
+  --primary-foreground: var(--paleta-3);
+  --secondary: var(--paleta-3);
+  --secondary-foreground: var(--paleta-2);
+  --muted: var(--paleta-3);
+  --accent: var(--paleta-3);
+  --accent-foreground: var(--paleta-2);
+
+  /* El gris de shadcn para el texto secundario daba 3.1:1 sobre blanco, por debajo del
+     minimo legible. El verdemar da ~4.6:1 y ademas es de la paleta. */
+  --muted-foreground: var(--paleta-6);
+
+  /* Bordes y campos: el teal rebajado contra blanco. Derivados y no escritos a mano para
+     que mover --marca-2 los mueva a los dos. El borde queda mas suave que el campo, que
+     tiene que verse como algo donde se escribe. */
+  --border: color-mix(in oklab, var(--paleta-2) 14%, white);
+  --input: color-mix(in oklab, var(--paleta-2) 22%, white);
+  --ring: var(--paleta-4);
+
+  --sidebar: color-mix(in oklab, var(--paleta-3) 60%, white);
+  --sidebar-primary: var(--paleta-2);
+  --sidebar-primary-foreground: var(--paleta-3);
+  --sidebar-accent: var(--paleta-3);
+  --sidebar-accent-foreground: var(--paleta-2);
+  --sidebar-border: color-mix(in oklab, var(--paleta-2) 14%, white);
+  --sidebar-ring: var(--paleta-4);
 
   /* ALERTA: lo que falta llenar. Es el ambar de la paleta, NO el rojo --destructive: al
      usuario todavia no le fallo nada, nomas le falta completar algo. El borde usa el
-     color tal cual y el texto una version mas oscura, que sobre blanco si se lee. */
+     ambar tal cual; el TEXTO usa el tierra, porque el ambar sobre blanco da 1.9:1 y no se
+     lee -- el tierra da ~5.4:1 y es de la misma familia calida. */
   --alerta: var(--paleta-1);
-  --alerta-texto: #b45309;
+  --alerta-texto: var(--paleta-5);
 
   --alto-pasos-wizard: min(70vh, 36rem);
   /* ◽ RESUMEN: alto del marco de escritorio (el ResizablePanelGroup resumen|formulario). */
@@ -123,6 +170,8 @@
   --color-paleta-2: var(--paleta-2);
   --color-paleta-3: var(--paleta-3);
   --color-paleta-4: var(--paleta-4);
+  --color-paleta-5: var(--paleta-5);
+  --color-paleta-6: var(--paleta-6);
   --color-alerta: var(--alerta);
   --color-alerta-texto: var(--alerta-texto);
   --color-ciclo-aprobado: var(--ciclo-aprobado);
@@ -172,51 +221,64 @@
 }
 
 .dark {
-  /* Misma paleta, un paso mas clara para que lea sobre fondo oscuro. */
-  --paleta-1: #fbbf24;
-  --paleta-2: #60a5fa;
-  --paleta-3: #34d399;
-  --paleta-4: #a78bfa;
-  --alerta: var(--paleta-1);
-  --alerta-texto: #fcd34d;
+  /* Las mismas seis, adaptadas al fondo oscuro -- derivadas de --marca-N, que nunca
+     cambia, no de --paleta-N, que es lo que estamos redefiniendo aca.
 
-  /* Mismos estados, subidos de luminosidad para que lean sobre fondo oscuro. */
-  --ciclo-aprobado: oklch(0.75 0.14 163);
-  --ciclo-revision: oklch(0.79 0.14 70);
-  --ciclo-borrador: oklch(0.72 0.03 257);
+     Los cinco colores "de tinta" suben de luminosidad para leerse. El HIELO va al reves y
+     baja hasta volverse un teal profundo: en claro es una SUPERFICIE, y una superficie
+     clara sobre fondo oscuro no es "la misma un poco mas clara", es otra superficie. */
+  --paleta-1: color-mix(in oklab, var(--marca-1) 88%, white);
+  --paleta-2: color-mix(in oklab, var(--marca-2) 50%, white);
+  --paleta-3: color-mix(in oklab, var(--marca-2) 32%, black);
+  --paleta-4: color-mix(in oklab, var(--marca-4) 70%, white);
+  --paleta-5: color-mix(in oklab, var(--marca-5) 58%, white);
+  --paleta-6: color-mix(in oklab, var(--marca-6) 62%, white);
+
+  --alerta: var(--paleta-1);
+  /* Sobre fondo oscuro el ambar SI se lee, asi que el texto de alerta vuelve a ser ambar
+     en vez del tierra que usa el modo claro. */
+  --alerta-texto: var(--paleta-1);
+
+  --ciclo-aprobado: var(--paleta-2);
+  --ciclo-revision: var(--paleta-5);
+  --ciclo-borrador: var(--paleta-4);
+  /* Igual que en claro: el rojo de conflicto no sale de la paleta. */
   --ciclo-conflicto: oklch(0.71 0.18 13);
 
-  --background: oklch(0.145 0 0);
+  /* El fondo y las tarjetas no son gris neutro: son el teal llevado casi a negro, para que
+     el modo oscuro pertenezca a la misma paleta y no parezca otra app. */
+  --background: color-mix(in oklab, var(--marca-2) 14%, black);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: color-mix(in oklab, var(--marca-2) 24%, black);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: color-mix(in oklab, var(--marca-2) 24%, black);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
+  --primary: var(--paleta-2);
+  --primary-foreground: color-mix(in oklab, var(--marca-2) 16%, black);
+  --secondary: var(--paleta-3);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --muted: var(--paleta-3);
+  --muted-foreground: var(--paleta-6);
+  --accent: var(--paleta-3);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: color-mix(in oklab, var(--marca-2) 55%, transparent);
+  --input: color-mix(in oklab, var(--marca-2) 70%, transparent);
+  --ring: var(--paleta-4);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: color-mix(in oklab, var(--marca-2) 24%, black);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
+  /* Era un violeta que no salia de ningun lado de este sistema. */
+  --sidebar-primary: var(--paleta-2);
+  --sidebar-primary-foreground: color-mix(in oklab, var(--marca-2) 16%, black);
+  --sidebar-accent: var(--paleta-3);
   --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-border: color-mix(in oklab, var(--marca-2) 55%, transparent);
+  --sidebar-ring: var(--paleta-4);
 }
 
 @layer base {

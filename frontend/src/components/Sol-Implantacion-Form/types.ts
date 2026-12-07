@@ -340,11 +340,14 @@ export const AVISO_VERSION_VACIO: AvisoVersionEditable = { reporte: "" }
 // clases del estado "falta esto" viven en UN solo lugar y no repetidas en cada Campo*,
 // para que marcar un campo vacio se vea siempre igual.
 
+// Los CUATRO colores del stepper, uno por paso, ciclando. No son --paleta-1..4 en orden:
+// la 3 es el hielo, que en claro es una superficie y como color de paso sobre blanco no se
+// veria. Estos cuatro son los que tienen tinta suficiente para leerse solos.
 export const PALETA_PASOS = [
-  "var(--paleta-1)",
-  "var(--paleta-2)",
-  "var(--paleta-3)",
-  "var(--paleta-4)",
+  "var(--paleta-2)", // teal       -- el principal abre
+  "var(--paleta-1)", // ambar
+  "var(--paleta-4)", // azul acero
+  "var(--paleta-5)", // tierra
 ] as const
 
 // Ambar, no rojo: al usuario no le fallo nada todavia, le falta completar.

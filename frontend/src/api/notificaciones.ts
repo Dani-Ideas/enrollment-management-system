@@ -33,14 +33,43 @@ export interface CorreoPayload extends CorreoBorrador {
 // llamada real. Cuando exista el endpoint, se va junto con el console.log.
 const LATENCIA_FINGIDA_MS = 300
 
-export async function enviarCorreo(payload: CorreoPayload): Promise<void> {
+// Un correo ya mandado, tal como lo devolveria el backend al listarlos.
+export interface CorreoEnviado extends CorreoPayload {
+  id: string
+  // ISO. Hoy la pone el navegador; con backend la pondria el servidor.
+  fecha: string
+}
+
+// 🗃️ EL "HISTORIAL": una lista EN MEMORIA, y nada mas. Se vacia al recargar la pagina,
+// porque no hay donde guardarla -- a proposito: un localStorage daria la impresion de que
+// los correos quedaron registrados en algun lado, y no es asi.
+const ENVIADOS: CorreoEnviado[] = []
+
+export async function enviarCorreo(payload: CorreoPayload): Promise<CorreoEnviado> {
   // TODO(backend): cuando el endpoint exista, esto se muda a api/client.ts como una
   // constante de path mas (NOTIFICACIONES = "/notificaciones") y una llamada por el helper
   // request(), que ya trae el manejo de ProblemDetails:
   //
-  //     await request<void>("post", NOTIFICACIONES, payload)
+  //     return await request<CorreoEnviado>("post", NOTIFICACIONES, payload)
   //
   // y este archivo se queda solo con los tipos.
   console.log("[correo simulado] POST /api/notificaciones", payload)
   await new Promise((listo) => setTimeout(listo, LATENCIA_FINGIDA_MS))
+
+  const enviado: CorreoEnviado = {
+    ...payload,
+    id: `local-${ENVIADOS.length + 1}`,
+    fecha: new Date().toISOString(),
+  }
+  ENVIADOS.unshift(enviado)
+  return enviado
+}
+
+// Los correos mandados para una solicitud, del mas nuevo al mas viejo.
+export async function historialCorreos(solicitudId: number | null): Promise<CorreoEnviado[]> {
+  // TODO(backend): GET /api/solicitudes/{id}/notificaciones. Mientras tanto, lo que se
+  // mando en esta misma pestaña.
+  await new Promise((listo) => setTimeout(listo, LATENCIA_FINGIDA_MS))
+  if (solicitudId === null) return []
+  return ENVIADOS.filter((c) => c.solicitudId === solicitudId)
 }
