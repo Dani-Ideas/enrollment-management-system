@@ -43,14 +43,6 @@ export function DetalleImplantacion({
           <dd>{implantacion.descripcion}</dd>
         </>
       )}
-      {/* SOL_N_IMPLANTACION.ID_SOLICITUD_ANTERIOR: casi siempre null. Cuando no lo es,
-          decirlo importa -- es la unica relacion entre dos solicitudes que hay. */}
-      {implantacion.solicitudAnteriorId !== null && (
-        <>
-          <dt className="text-muted-foreground">Solicitud anterior</dt>
-          <dd>#{implantacion.solicitudAnteriorId}</dd>
-        </>
-      )}
     </dl>
   )
 }

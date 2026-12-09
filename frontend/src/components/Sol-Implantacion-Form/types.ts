@@ -437,9 +437,6 @@ export interface PlantillasChecklistApi {
 // donde todavia no hay DTO ninguno). Antes esa vista previa se casteaba al DTO y mentia.
 export interface VistaImplantacion {
   id: number
-  // SOL_N_IMPLANTACION.ID_SOLICITUD_ANTERIOR: nullable y UNIQUE (una solicitud puede ser la
-  // anterior de UNA sola). No hay cadena ni orden, solo la referencia.
-  solicitudAnteriorId: number | null
   proyecto: string
   version: string
   estado: string
@@ -456,7 +453,6 @@ export interface VistaImplantacion {
 export function vistaDesdeDto(s: SolNImplantacionDto): VistaImplantacion {
   return {
     id: s.idImplantacion,
-    solicitudAnteriorId: s.solicitudAnteriorId,
     proyecto: s.proyecto,
     version: s.version,
     estado: s.estado.estado,
@@ -488,8 +484,6 @@ export function vistaDesdeCampos(
       ?.nombreLargo ?? ''
   return {
     id: 0,
-    // Una solicitud nueva no tiene anterior: la vista previa es de algo que todavia no existe.
-    solicitudAnteriorId: null,
     proyecto: c.proyecto,
     version: c.version,
     estado:

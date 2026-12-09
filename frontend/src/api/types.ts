@@ -138,7 +138,6 @@ export interface CatTipoSistemaUsoDto {
 // Forma de SALIDA: los catalogos vienen ANIDADOS (objeto), no aplanados a texto.
 export interface SolNImplantacionDto {
   idImplantacion: number // ID_IMPLANTACION
-  solicitudAnteriorId: number | null // ID_SOLICITUD_ANTERIOR (NULL, UNIQUE)
   estado: CatEstadoDto // ID_MINIFORMEST
   sistema: CatSistemaDto // ID_MINIFORMSIS
   responsableProyecto: CatResponsableDto // ID_MINIFORMRESP_PROYECTO
@@ -155,8 +154,12 @@ export interface SolNImplantacionDto {
   // por que. Es el error mas silencioso de toda la lista: conviene mirarlo primero.
   fechaImplantacionPlaneada: string | null // FECHA_IMPLANTACION_PLANTEADA
   fechaImplantacionReal: string | null // FECHA_IMPLANTACION_REAL NULL
-  // 👀 Lo deduje de tu `Omit<SolNImplantacionDto, 'etapa' | 'solicitudAnteriorId'>`: si
-  // ese Omit nombra 'etapa', el DTO la trae. Sin columna en el DDL de referencia.
+  // 👀 SIN CONFIRMAR. Lo unico que lo respalda es tu
+  // `Omit<SolNImplantacionDto, 'etapa' | 'solicitudAnteriorId'>`, y eso no prueba nada:
+  // en TypeScript `Omit<T, K>` NO exige que K sea clave de T, asi que ese Omit dice lo que
+  // creia quien lo escribio, no lo que el DTO tiene. (De hecho el otro nombre que cita,
+  // solicitudAnteriorId, resulto no existir en la base real y se quito del contrato.)
+  // Sigue aca porque tu checklist manda idEtapaImplantacion; hay que verificarlo.
   etapa: CatEtapaImplantacionDto | null
 }
 

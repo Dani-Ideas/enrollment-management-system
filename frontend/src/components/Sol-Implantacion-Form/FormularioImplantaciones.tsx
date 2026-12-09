@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import {
@@ -15,7 +14,6 @@ import {
   DetalleImplantacion,
   CampoDocumentacion,
   type PasoCadena,
-  PANEL_RESUMEN,
   PasosNavegacion,
   CampoRegistroPruebas,
   ResumenImplantacionCadena,
@@ -37,74 +35,12 @@ import {
   CarouselContent,
   CarouselItem,
 } from '@/components/ui/carousel'
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from '@/components/ui/resizable'
 import { Spinner } from '@/components/ui/spinner'
 import {
   CheckCircle2Icon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
   RotateCcwIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
-
-const DURACION_TRANSFORMACION_MS = 500
-
-// ◽ RESUMEN -- LA ANIMACION (opcional): el fantasma que vuela del paso a su fila del resumen.
-//
-// BLINDADO a proposito, porque este componente se saca SOLO: mientras "transformacion" no
-// vuelva a null queda un div position:fixed z-50 del tamaño del formulario encima de TODA
-// la app. Dos candados: un temporizador que lo saca aunque la transicion nunca arranque, y
-// "pointer-events-none" (NO es cosmetico: sin eso un fantasma pegado se come los clicks).
-function TransformacionPaso({
-  desde,
-  hasta,
-  onTerminar,
-}: {
-  desde: DOMRect
-  hasta: DOMRect
-  onTerminar: () => void
-}) {
-  const [rect, setRect] = useState(desde)
-  const terminadoRef = useRef(false)
-
-  // onTransitionEnd dispara UNA VEZ POR PROPIEDAD y el temporizador puede ganarles.
-  function terminar() {
-    if (terminadoRef.current) return
-    terminadoRef.current = true
-    onTerminar()
-  }
-
-  useEffect(() => {
-    terminadoRef.current = false
-    const cuadro = requestAnimationFrame(() => setRect(hasta))
-    const limite = setTimeout(terminar, DURACION_TRANSFORMACION_MS + 150)
-    return () => {
-      cancelAnimationFrame(cuadro)
-      clearTimeout(limite)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasta])
-
-  return (
-    <div
-      aria-hidden
-      onTransitionEnd={terminar}
-      className="pointer-events-none fixed z-50 rounded-xl border bg-card shadow-2xl ring-foreground/20 ease-in-out"
-      style={{
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height,
-        transitionProperty: 'top, left, width, height',
-        transitionDuration: `${DURACION_TRANSFORMACION_MS}ms`,
-      }}
-    />
-  )
-}
 
 // Pie de cada paso: seguir al siguiente, o salir cuando no hay siguiente.
 function PieNivel({
@@ -167,16 +103,6 @@ export function FormularioImplantaciones({
   const {
     accion,
     empezarDeNuevo,
-    esEscritorio,
-    resumenPanelRef,
-    resumenColapsado,
-    setResumenColapsado,
-    alternarResumen,
-    // cardRef: lo sigue exportando el hook, pero aca NO se desestructura porque la
-    // animacion esta apagada y tsconfig tiene noUnusedLocals.
-    resumenRef,
-    transformacion,
-    limpiarTransformacion,
     setApi,
     current,
     maxStep,
@@ -813,10 +739,10 @@ export function FormularioImplantaciones({
     }
   }
 
-  // ◽ RESUMEN: cardRef lo usaba la animacion para medir desde donde sale el fantasma.
-  // "h-full" hace falta: el Card llena el ResizablePanel de escritorio.
+  // Sin el ResizablePanel ya nadie le da altura al Card, asi que "h-full" no estira
+  // nada: el Card crece con su contenido y el que scrollea es el carrusel de adentro.
   const tarjetaFormulario = (
-    <Card className="h-full min-w-0">
+    <Card className="min-w-0">
       <CardContent>
         <Carousel
           setApi={setApi}
@@ -849,68 +775,32 @@ export function FormularioImplantaciones({
 
   return (
     <section className="mb-12 w-full">
-      {/* ◽ RESUMEN -- EL LAYOUT: en escritorio, ResizablePanelGroup (resumen | formulario). */}
-      {esEscritorio ? (
-        <div className="h-(--alto-wizard-escritorio)">
-          <ResizablePanelGroup orientation="horizontal">
-            <ResizablePanel
-              panelRef={resumenPanelRef}
-              collapsible
-              collapsedSize={PANEL_RESUMEN.colapsado}
-              defaultSize={PANEL_RESUMEN.defecto}
-              minSize={PANEL_RESUMEN.minimo}
-              maxSize={PANEL_RESUMEN.maximo}
-              onResize={(tamano) => setResumenColapsado(tamano.inPixels <= 0)}
-            >
-              {/* ◽ RESUMEN -- EL PANEL EN SI */}
-              <ResumenImplantacionCadena
-                ref={resumenRef}
-                secciones={seccionesResumen}
-              />
-            </ResizablePanel>
-            <ResizableHandle withHandle />
-            <ResizablePanel>
-              {/* min-h-0: sin el, un hijo flex no se deja encoger y el overflow-y-auto
-                  no scrollea nunca -- crece y desborda la tarjeta. */}
-              <div className="flex h-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto">
-                <div className="flex items-start gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    className="shrink-0"
-                    onClick={alternarResumen}
-                    title={
-                      resumenColapsado ? 'Mostrar resumen' : 'Ocultar resumen'
-                    }
-                  >
-                    {resumenColapsado ? (
-                      <PanelLeftOpenIcon />
-                    ) : (
-                      <PanelLeftCloseIcon />
-                    )}
-                  </Button>
-                  <div className="min-w-0 flex-1">{pasosNavegacion}</div>
-                </div>
-                {tarjetaFormulario}
-              </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
+      {/* ◽ RESUMEN -- EL LAYOUT: dos columnas en escritorio, apilado en movil. Es CSS
+          puro, por eso ya no hace falta medir el viewport con useMediaQuery.
+
+          Antes esto era un ResizablePanelGroup (resumen | formulario) con arrastre y boton
+          de colapsar. Se cambio por un flex porque esos tres primitivos existen en dos
+          sabores incompatibles: la version Base UI acepta panelRef/collapsedSize y la de
+          shadcn clasico (react-resizable-panels) no, y el formulario explotaba con
+          "Cannot read properties of null (reading 'useRef')" al entrar a crear.
+
+          El arrastre y el colapsado se perdieron a cambio. El hook sigue exportando
+          resumenPanelRef, resumenColapsado y alternarResumen, asi que volver atras no
+          cuesta nada. */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        {/* Sticky para que el resumen acompañe el scroll del formulario. No hace falta
+            esconderlo a mano: ResumenImplantacionCadena devuelve null mientras no haya
+            secciones. Los 280px son el PANEL_RESUMEN.defecto que usaba el panel. */}
+        <div className="lg:sticky lg:top-4 lg:w-[280px] lg:shrink-0">
+          <ResumenImplantacionCadena secciones={seccionesResumen} />
         </div>
-      ) : (
-        <div className="w-full">
+
+        {/* min-w-0: sin el, el overflow-y-auto del carrusel no se deja encoger y desborda. */}
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
           {pasosNavegacion}
           {tarjetaFormulario}
         </div>
-      )}
-
-      {/* ◽ RESUMEN -- LA ANIMACION */}
-      {transformacion && (
-        <TransformacionPaso
-          desde={transformacion.desde}
-          hasta={transformacion.hasta}
-          onTerminar={limpiarTransformacion}
-        />
-      )}
+      </div>
     </section>
   )
 }

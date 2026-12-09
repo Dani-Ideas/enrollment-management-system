@@ -9,14 +9,11 @@ import {
 // 📊 PANEL/TABLERO -- ARCHIVO COMPLETO: la pagina del panel (ruta /solicitud/$id).
   BannerImplantacion,
   CabeceraImplantacion,
-  DiffVersiones,
   HistorialCorreosEnvio,
   MetricasImplantacion,
   PanelVerificacion,
   PipelineImplantacion,
-  solicitudAnteriorDemo,
   usePanelImplantacion,
-  VincularImplantacionAnterior,
 } from "@/components/Sol-Implantacion-Panel"
 
 // Panel de UNA solicitud: todo de lectura. Lo editable sigue viviendo en el wizard
@@ -79,16 +76,6 @@ export function PanelImplantacionPage({ id: idPorProp }: { id?: number } = {}) {
     )
   }
 
-  // La solicitud anterior REAL, si la hay: solicitudAnteriorId existe en el DTO, pero
-  // desde que se sacó la cadena de etapas viene siempre null.
-  const actual = panel.actual
-  const anteriorReal =
-    actual.solicitudAnteriorId === null
-      ? null
-      : ((panel.solicitudesQuery.data ?? []).find(
-          (s) => s.idImplantacion === actual.solicitudAnteriorId,
-        ) ?? null)
-
   return (
     <section className="w-full space-y-4">
       <CabeceraImplantacion panel={panel} />
@@ -105,18 +92,6 @@ export function PanelImplantacionPage({ id: idPorProp }: { id?: number } = {}) {
         <div className="space-y-4 xl:col-span-4">
           <MetricasImplantacion panel={panel} />
           <HistorialCorreosEnvio panel={panel} />
-        </div>
-
-        {/* A lo ancho: un diff de dos columnas no entra en un tercio de pantalla.
-            Sin anterior de verdad se ofrece relacionarla, y el diff igual se muestra
-            contra la versión de ejemplo para que el bloque no quede vacío. */}
-        <div className="space-y-4 xl:col-span-12">
-          {anteriorReal === null && <VincularImplantacionAnterior panel={panel} />}
-          <DiffVersiones
-            panel={panel}
-            anterior={anteriorReal ?? solicitudAnteriorDemo(actual)}
-            demo={anteriorReal === null}
-          />
         </div>
       </div>
     </section>

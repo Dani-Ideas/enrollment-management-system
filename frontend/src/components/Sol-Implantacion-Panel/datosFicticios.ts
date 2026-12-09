@@ -1,13 +1,14 @@
 import type { CorreoEnviado } from "@/api/notificaciones"
-import type { SolNImplantacionDto } from "@/api/types"
 
 // 🧪 DATOS FICTICIOS -- ARCHIVO COMPLETO: TODO lo de aca es inventado y esta hardcodeado a
 // proposito.
 //
-// Sin backend, los dos bloques nuevos del panel (correos enviados y diff de versiones) no
-// tendrian nada que mostrar nunca: no hay endpoint de notificaciones, y solicitudAnteriorId
-// viene siempre null desde que se saco la cadena de etapas. Estos datos existen para poder
-// VER los dos bloques funcionando.
+// Sin backend, el historial de correos del panel no tendria nada que mostrar nunca: no hay
+// endpoint de notificaciones. Estos datos existen para poder VER el bloque funcionando.
+//
+// Aca vivia tambien solicitudAnteriorDemo(), que fabricaba una "version anterior" para el
+// diff. Se fue con el campo solicitudAnteriorId: esa columna no existe en la base real, asi
+// que no hay forma de saber cual es la solicitud anterior de otra.
 //
 // BORRAR ESTE ARCHIVO ENTERO el dia que existan los endpoints, y con el los dos imports
 // que lo usan (HistorialCorreosEnvio y PanelImplantacionPage). No hay nada mas que limpiar.
@@ -49,20 +50,3 @@ export function correosDemo(solicitudId: number): CorreoEnviado[] {
   ]
 }
 
-// La "version anterior" contra la que se compara cuando la solicitud no tiene ninguna de
-// verdad. Se arma a partir de la ACTUAL y se le cambian unos campos, para que el diff
-// muestre diferencias creibles en vez de un proyecto que no existe.
-export function solicitudAnteriorDemo(actual: SolNImplantacionDto): SolNImplantacionDto {
-  return {
-    ...actual,
-    idImplantacion: Math.max(actual.idImplantacion - 1, 0),
-    version: "1.0.0",
-    // El estado llega ANIDADO (CatEstadoDto), no aplanado a texto: para los datos de
-    // demostracion se arma el objeto entero en vez de poner "Completada" a secas.
-    estado: { idEstado: 0, estado: "Completada", categoria: "IMPLANTACION" },
-    fechaImplantacionPlaneada: "2026-10-15",
-    fechaImplantacionReal: "2026-10-17",
-    descripcion: "Versión anterior del mismo proyecto.",
-    solicitudAnteriorId: null,
-  }
-}
