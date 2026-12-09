@@ -85,7 +85,9 @@ export function PanelImplantacionPage({ id: idPorProp }: { id?: number } = {}) {
   const anteriorReal =
     actual.solicitudAnteriorId === null
       ? null
-      : ((panel.solicitudesQuery.data ?? []).find((s) => s.id === actual.solicitudAnteriorId) ?? null)
+      : ((panel.solicitudesQuery.data ?? []).find(
+          (s) => s.idImplantacion === actual.solicitudAnteriorId,
+        ) ?? null)
 
   return (
     <section className="w-full space-y-4">

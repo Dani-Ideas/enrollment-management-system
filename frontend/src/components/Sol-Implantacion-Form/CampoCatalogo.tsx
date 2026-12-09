@@ -1,12 +1,16 @@
-import { Field, FieldLabel } from "@/components/ui/field"
-import { NativeSelect } from "@/components/ui/native-select"
-import { claseFaltante, type FormImplantacion } from "./types"
+import { Field, FieldLabel } from '@/components/ui/field'
+import { NativeSelect } from '@/components/ui/native-select'
+import {
+  claseFaltante,
+  type ConsultaAmbientes,
+  type ConsultaEstados,
+  type ConsultaSistemas,
+  type FormImplantacion,
+} from './types'
 
-interface Catalogo {
-  data: { id: number; estado?: string; nombre?: string }[] | undefined
-  isLoading: boolean
-}
-
+// Los tres catalogos que identifican la solicitud. Cada select pide su propio tipo de
+// consulta (ver ConsultaCatalogo en types.ts): asi la PK de cada catalogo la sabe
+// TypeScript -- idEstado, idSistema, id -- y no un `{ id: number }` inventado aca.
 export function CampoCatalogo({
   form,
   idPrefix,
@@ -19,9 +23,9 @@ export function CampoCatalogo({
 }: {
   form: FormImplantacion
   idPrefix: string
-  estadosQuery: Catalogo
-  sistemasQuery: Catalogo
-  ambientesQuery: Catalogo
+  estadosQuery: ConsultaEstados
+  sistemasQuery: ConsultaSistemas
+  ambientesQuery: ConsultaAmbientes
   mostrarPlaceholder?: boolean
   disabled?: boolean
   // 🎨 PALETA: prende el ambar de --alerta en los campos que siguen vacios.
@@ -41,14 +45,21 @@ export function CampoCatalogo({
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
-                className={claseFaltante(field.state.value === "", marcarFaltantes)}
+                className={claseFaltante(
+                  field.state.value === '',
+                  marcarFaltantes,
+                )}
                 disabled={disabled}
               >
                 {mostrarPlaceholder && (
-                  <option value="">{estadosQuery.isLoading ? "Cargando…" : "Seleccioná un estado…"}</option>
+                  <option value="">
+                    {estadosQuery.isLoading
+                      ? 'Cargando…'
+                      : 'Seleccioná un estado…'}
+                  </option>
                 )}
                 {estadosQuery.data?.map((e) => (
-                  <option key={e.id} value={e.id}>
+                  <option key={e.idEstado} value={e.idEstado}>
                     {e.estado}
                   </option>
                 ))}
@@ -65,14 +76,21 @@ export function CampoCatalogo({
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
-                className={claseFaltante(field.state.value === "", marcarFaltantes)}
+                className={claseFaltante(
+                  field.state.value === '',
+                  marcarFaltantes,
+                )}
                 disabled={disabled}
               >
                 {mostrarPlaceholder && (
-                  <option value="">{sistemasQuery.isLoading ? "Cargando…" : "Seleccioná un sistema…"}</option>
+                  <option value="">
+                    {sistemasQuery.isLoading
+                      ? 'Cargando…'
+                      : 'Seleccioná un sistema…'}
+                  </option>
                 )}
                 {sistemasQuery.data?.map((s) => (
-                  <option key={s.id} value={s.id}>
+                  <option key={s.idSistema} value={s.idSistema}>
                     {s.nombre}
                   </option>
                 ))}
@@ -89,11 +107,18 @@ export function CampoCatalogo({
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
-                className={claseFaltante(field.state.value === "", marcarFaltantes)}
+                className={claseFaltante(
+                  field.state.value === '',
+                  marcarFaltantes,
+                )}
                 disabled={disabled}
               >
                 {mostrarPlaceholder && (
-                  <option value="">{ambientesQuery.isLoading ? "Cargando…" : "Seleccioná un ambiente…"}</option>
+                  <option value="">
+                    {ambientesQuery.isLoading
+                      ? 'Cargando…'
+                      : 'Seleccioná un ambiente…'}
+                  </option>
                 )}
                 {ambientesQuery.data?.map((a) => (
                   <option key={a.id} value={a.id}>

@@ -1,5 +1,5 @@
 import type { CorreoEnviado } from "@/api/notificaciones"
-import type { ImplantacionDTO } from "@/api/types"
+import type { SolNImplantacionDto } from "@/api/types"
 
 // 🧪 DATOS FICTICIOS -- ARCHIVO COMPLETO: TODO lo de aca es inventado y esta hardcodeado a
 // proposito.
@@ -52,13 +52,15 @@ export function correosDemo(solicitudId: number): CorreoEnviado[] {
 // La "version anterior" contra la que se compara cuando la solicitud no tiene ninguna de
 // verdad. Se arma a partir de la ACTUAL y se le cambian unos campos, para que el diff
 // muestre diferencias creibles en vez de un proyecto que no existe.
-export function solicitudAnteriorDemo(actual: ImplantacionDTO): ImplantacionDTO {
+export function solicitudAnteriorDemo(actual: SolNImplantacionDto): SolNImplantacionDto {
   return {
     ...actual,
-    id: Math.max(actual.id - 1, 0),
+    idImplantacion: Math.max(actual.idImplantacion - 1, 0),
     version: "1.0.0",
-    estado: "Completada",
-    fechaImplantacionPlanteada: "2026-10-15",
+    // El estado llega ANIDADO (CatEstadoDto), no aplanado a texto: para los datos de
+    // demostracion se arma el objeto entero en vez de poner "Completada" a secas.
+    estado: { idEstado: 0, estado: "Completada", categoria: "IMPLANTACION" },
+    fechaImplantacionPlaneada: "2026-10-15",
     fechaImplantacionReal: "2026-10-17",
     descripcion: "Versión anterior del mismo proyecto.",
     solicitudAnteriorId: null,

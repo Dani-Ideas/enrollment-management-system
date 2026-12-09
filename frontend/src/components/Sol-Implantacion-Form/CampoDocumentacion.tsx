@@ -1,7 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import type { DocumentoEditable } from "./types"
+import { COLUMNAS, type DocumentoEditable } from "./types"
 
 export function CampoDocumentacion({
   idPrefix,
@@ -27,11 +27,15 @@ export function CampoDocumentacion({
         <FieldLabel htmlFor={idCompleto}>Documentación completa</FieldLabel>
       </Field>
       <Field>
+        {/* IMPL_DOCUMENTO.COMENTARIO es VARCHAR(100) NOT NULL: no alcanza con tildar
+            "completa". */}
         <FieldLabel htmlFor={`${idPrefix}-doc-comentario`}>Comentario</FieldLabel>
         <Input
           id={`${idPrefix}-doc-comentario`}
           value={valor.comentario}
           onChange={(e) => onCambiar({ ...valor, comentario: e.target.value })}
+          maxLength={COLUMNAS.documento.comentario}
+          required
           disabled={disabled}
         />
       </Field>

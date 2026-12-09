@@ -29,22 +29,22 @@ export function BannerImplantacion({ panel }: { panel: PanelImplantacionApi }) {
             <GraduationCapIcon className="size-5" />
           </div>
           <div className="min-w-0 space-y-1">
-            <p className="truncate text-sm font-medium">{actual.responsableProyecto}</p>
+            <p className="truncate text-sm font-medium">{actual.responsableProyecto.nombreLargo}</p>
             <p className="text-xs text-muted-foreground">Responsable de proyecto</p>
             <p className="truncate text-xs text-muted-foreground">
-              Desarrollo: <span className="text-foreground">{actual.responsableDesarrollo}</span>
+              Desarrollo: <span className="text-foreground">{actual.responsableDesarrollo.nombreLargo}</span>
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              Implantación: <span className="text-foreground">{actual.responsableImplantacion}</span>
+              Implantación: <span className="text-foreground">{actual.responsableImplantacion.nombreLargo}</span>
             </p>
           </div>
         </div>
 
         <div className="space-y-1.5 pt-4 md:pt-0 md:pl-4 xl:pr-4">
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Identificación</p>
-          <Dato etiqueta="Solicitud" valor={`#${actual.id}`} />
+          <Dato etiqueta="Solicitud" valor={`#${actual.idImplantacion}`} />
           <Dato etiqueta="Versión" valor={actual.version} />
-          <Dato etiqueta="Ambiente" valor={actual.ambiente} />
+          <Dato etiqueta="Ambiente" valor={actual.ambiente.nombre} />
         </div>
 
         <div className="space-y-1.5 pt-4 md:pt-0 md:pr-4 md:pl-4 xl:pl-4">
@@ -55,7 +55,7 @@ export function BannerImplantacion({ panel }: { panel: PanelImplantacionApi }) {
           </div>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <CalendarIcon className="size-3.5" />
-            Planteada: {actual.fechaImplantacionPlanteada}
+            Planteada: {actual.fechaImplantacionPlaneada}
           </p>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <HashIcon className="size-3.5" />

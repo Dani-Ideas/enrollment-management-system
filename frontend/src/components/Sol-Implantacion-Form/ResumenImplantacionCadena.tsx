@@ -1,19 +1,7 @@
 import type { Ref } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-
-export interface FilaResumen {
-  etiqueta: string
-  valor: string
-}
-
-export interface SeccionResumen {
-  titulo: string
-  filas: FilaResumen[]
-  // Hay datos escritos que TODAVIA no se enviaron. El resumen siempre mostro solo lo
-  // guardado de verdad; esto permite mostrar tambien lo que falta mandar, sin que se
-  // confunda con lo otro.
-  pendiente?: boolean
-}
+// Los tipos del resumen viven en types.ts, con el resto de los tipos del wizard.
+import type { SeccionResumen } from "./types"
 
 // ◽ RESUMEN -- ARCHIVO COMPLETO: este componente ES el panel de resumen.
 export function ResumenImplantacionCadena({

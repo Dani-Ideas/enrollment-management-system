@@ -39,6 +39,9 @@ export function TableroImplantaciones() {
   // TableroConPanel (menuSolicitudes.tsx) debajo de este tablero.
   const { q, sel } = useSearch({ strict: false }) as { q?: string; sel?: number }
   const [texto, setTexto] = useState(q ?? "")
+  // Los filtros guardan el ID, no el nombre: el DTO trae los catalogos anidados, asi que
+  // comparar por texto obliga a bajar dos niveles y se rompe en cuanto alguien renombra
+  // un estado en la base.
   const [estado, setEstado] = useState("")
   const [ambiente, setAmbiente] = useState("")
 
@@ -46,12 +49,12 @@ export function TableroImplantaciones() {
   const busqueda = texto.trim().toLowerCase()
   const visibles = todas.filter(
     (s) =>
-      (estado === "" || s.estado === estado) &&
-      (ambiente === "" || s.ambiente === ambiente) &&
+      (estado === "" || s.estado.idEstado === Number(estado)) &&
+      (ambiente === "" || s.ambiente.id === Number(ambiente)) &&
       (busqueda === "" ||
         s.proyecto.toLowerCase().includes(busqueda) ||
         s.version.toLowerCase().includes(busqueda) ||
-        String(s.id) === busqueda),
+        String(s.idImplantacion) === busqueda),
   )
 
   return (
@@ -80,16 +83,16 @@ export function TableroImplantaciones() {
           </div>
           <NativeSelect value={estado} onChange={(e) => setEstado(e.target.value)}>
             <option value="">Todos los estados</option>
-            {catalogosQuery.data?.estados.map((e) => (
-              <option key={e.id} value={e.estado}>
+            {catalogosQuery.data?.lstCatEstado.map((e) => (
+              <option key={e.idEstado} value={e.idEstado}>
                 {e.estado}
               </option>
             ))}
           </NativeSelect>
           <NativeSelect value={ambiente} onChange={(e) => setAmbiente(e.target.value)}>
             <option value="">Todos los ambientes</option>
-            {catalogosQuery.data?.ambientes.map((a) => (
-              <option key={a.id} value={a.nombre}>
+            {catalogosQuery.data?.lstCatAmbiente.map((a) => (
+              <option key={a.id} value={a.id}>
                 {a.nombre}
               </option>
             ))}
@@ -112,7 +115,7 @@ export function TableroImplantaciones() {
 
         <ul className="divide-y rounded-lg border">
           {visibles.map((s) => (
-            <li key={s.id}>
+            <li key={s.idImplantacion}>
               {/* Abrir una solicitud NO cambia de pantalla: deja ?sel= en la URL y el panel
                   aparece ABAJO, como toda hoja de este menu. Sigue siendo un <Link> real, asi
                   que ctrl+clic, "abrir en pestaña nueva" y el boton atras funcionan. El
@@ -120,20 +123,22 @@ export function TableroImplantaciones() {
                   La ruta /solicitud/$id sigue viva para entrar directo por URL. */}
               <Link
                 to="/solicitudes"
-                search={(anterior) => ({ ...anterior, sel: s.id })}
+                search={(anterior) => ({ ...anterior, sel: s.idImplantacion })}
                 className={cn(
                   "flex items-center gap-3 p-3 transition-colors hover:bg-muted/50",
-                  sel === s.id && "bg-primary/5",
+                  sel === s.idImplantacion && "bg-primary/5",
                 )}
               >
-                <span className="w-12 shrink-0 text-xs font-medium text-muted-foreground">#{s.id}</span>
+                <span className="w-12 shrink-0 text-xs font-medium text-muted-foreground">
+                  #{s.idImplantacion}
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{s.proyecto}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {s.version} · {s.sistema} · {s.ambiente}
+                    {s.version} · {s.sistema.nombre} · {s.ambiente.nombre}
                   </p>
                 </div>
-                <BadgeCiclo tono={tonoDeEstado(s.estado)}>{s.estado}</BadgeCiclo>
+                <BadgeCiclo tono={tonoDeEstado(s.estado.estado)}>{s.estado.estado}</BadgeCiclo>
                 <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
               </Link>
             </li>

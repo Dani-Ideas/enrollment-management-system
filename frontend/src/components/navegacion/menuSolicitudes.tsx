@@ -12,7 +12,7 @@ import { TableroConPanel } from "./TableroConPanel"
 // otra opción arriba lo reemplaza sin navegar a ningún lado.
 export function useMenuSolicitudes(): DrillMenu2Item[] {
   const catalogosQuery = useQuery(CATALOGOS_GENERALES_QUERY)
-  const ambientes = catalogosQuery.data?.ambientes ?? []
+  const ambientes = catalogosQuery.data?.lstCatAmbiente ?? []
 
   // Cada ambiente es una hoja que inyecta el formulario ya configurado. Si los catálogos
   // todavía no llegaron, la opción queda sin submenu y entra con el ambiente por defecto

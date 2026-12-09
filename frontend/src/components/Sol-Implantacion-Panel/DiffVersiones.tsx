@@ -1,5 +1,5 @@
 import { ArrowRightIcon, GitCompareIcon } from "lucide-react"
-import type { ImplantacionDTO } from "@/api/types"
+import type { SolNImplantacionDto } from "@/api/types"
 import { Card } from "@/components/ui/card"
 import { cn } from "cn"
 import type { PanelImplantacionApi } from "./usePanelImplantacion"
@@ -15,16 +15,21 @@ import type { PanelImplantacionApi } from "./usePanelImplantacion"
 // Agregar un campo al DTO y quererlo en el diff es agregar UN renglon aca, no tocar el
 // render.
 
-const CAMPOS: { etiqueta: string; leer: (s: ImplantacionDTO) => string }[] = [
+const CAMPOS: { etiqueta: string; leer: (s: SolNImplantacionDto) => string }[] = [
   { etiqueta: "Proyecto", leer: (s) => s.proyecto },
   { etiqueta: "Versión", leer: (s) => s.version },
-  { etiqueta: "Sistema", leer: (s) => s.sistema },
-  { etiqueta: "Ambiente", leer: (s) => s.ambiente },
-  { etiqueta: "Estado", leer: (s) => s.estado },
-  { etiqueta: "Resp. de proyecto", leer: (s) => s.responsableProyecto },
-  { etiqueta: "Resp. de desarrollo", leer: (s) => s.responsableDesarrollo },
-  { etiqueta: "Resp. de implantación", leer: (s) => s.responsableImplantacion },
-  { etiqueta: "Fecha planteada", leer: (s) => s.fechaImplantacionPlanteada },
+  // Los catalogos llegan ANIDADOS, no aplanados a texto: cada `leer` baja al campo que se
+  // muestra. Eso es justamente lo que esta lista existe para absorber.
+  { etiqueta: "Sistema", leer: (s) => s.sistema.nombre },
+  { etiqueta: "Ambiente", leer: (s) => s.ambiente.nombre },
+  { etiqueta: "Estado", leer: (s) => s.estado.estado },
+  { etiqueta: "Resp. de proyecto", leer: (s) => s.responsableProyecto.nombreLargo },
+  { etiqueta: "Resp. de desarrollo", leer: (s) => s.responsableDesarrollo.nombreLargo },
+  {
+    etiqueta: "Resp. de implantación",
+    leer: (s) => s.responsableImplantacion.nombreLargo,
+  },
+  { etiqueta: "Fecha planteada", leer: (s) => s.fechaImplantacionPlaneada ?? "" },
   { etiqueta: "Fecha real", leer: (s) => s.fechaImplantacionReal ?? "" },
   { etiqueta: "Descripción", leer: (s) => s.descripcion ?? "" },
 ]
@@ -42,7 +47,7 @@ export function DiffVersiones({
   demo = false,
 }: {
   panel: PanelImplantacionApi
-  anterior: ImplantacionDTO
+  anterior: SolNImplantacionDto
   // true cuando "anterior" es la version HARDCODEADA de datosFicticios.ts, no una
   // solicitud real. Se avisa en pantalla para no hacer pasar datos inventados por buenos.
   demo?: boolean
@@ -62,7 +67,7 @@ export function DiffVersiones({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-sm font-semibold">
           <GitCompareIcon className="size-4" />
-          Cambios respecto de la #{anterior.id}
+          Cambios respecto de la #{anterior.idImplantacion}
         </h3>
         <span className="text-xs text-muted-foreground">
           {cambiados.length} de {filas.length} campos

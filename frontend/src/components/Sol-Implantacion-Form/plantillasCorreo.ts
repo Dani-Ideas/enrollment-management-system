@@ -1,4 +1,4 @@
-import type { VoBoDTO } from "@/api/types"
+import type { SolNImplantacionVOBODto } from "@/api/types"
 import type { CorreoBorrador } from "@/api/notificaciones"
 import type {
   AvisoVersionEditable,
@@ -109,10 +109,12 @@ export interface DatosPasos {
   pruebas: PruebaItemEditable[]
   documento: DocumentoEditable
   aviso: AvisoVersionEditable
-  voBo: VoBoDTO | null
-  nombreEstado: (id: string) => string
-  nombreResponsable: (id: string) => string
-  nombreTipoPrueba: (id: string) => string
+  voBo: SolNImplantacionVOBODto | null
+  // Solo las pruebas necesitan estos buscadores: ahi los catalogos viajan como id
+  // plano. En el checklist la fila ya trae el objeto entero, asi que el nombre se lee
+  // directo y no hay nada que resolver.
+  nombreEstado: (id: number | null) => string
+  nombreTipoPrueba: (id: number | null) => string
 }
 
 function oSinDato(texto: string, sinDato = "sin definir"): string {
@@ -123,8 +125,9 @@ function plural(n: number, singular: string, plural_: string): string {
   return `${n} ${n === 1 ? singular : plural_}`
 }
 
-// UN case por paso: los SIETE de PasoCadena. Agregar un paso al flujo y olvidarse de este
-// switch es un error de compilacion, no un correo vacio en produccion.
+// UN case por paso: TODOS los de PasoCadena. Agregar un paso al flujo y olvidarse de este
+// switch es un error de compilacion, no un correo vacio en produccion -- que es justo lo
+// que pasaba con "implantacion" y "aviso-versiones", declarados en el tipo y sin case.
 export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
   switch (paso) {
     case "elegir-solicitud":
@@ -138,8 +141,12 @@ export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
 
     case "registro": {
       const detalles = d.componentes
-        .filter((c) => c.nombre.trim() !== "")
-        .map((c) => `  - ${c.nombre} ${c.version}`.trimEnd() + (c.descripcion.trim() === "" ? "" : ` — ${c.descripcion}`))
+        .filter((c) => c.componente.trim() !== "")
+        .map(
+          (c) =>
+            `  - ${c.componente} ${c.version}`.trimEnd() +
+            (c.ubicacion.trim() === "" ? "" : ` — ${c.ubicacion}`),
+        )
       return {
         paso,
         titulo: "Registro de la solicitud",
@@ -149,7 +156,7 @@ export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
       }
     }
 
-    case "confirmacion":
+    case "confirmar-creacion":
       return {
         paso,
         titulo: "Alta de la solicitud",
@@ -158,15 +165,39 @@ export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
         pendientes: [],
       }
 
+    case "implantacion":
+      return {
+        paso,
+        titulo: "Implantación",
+        resumen: "Se registró la implantación de la solicitud.",
+        detalles: [],
+        pendientes: [],
+      }
+
+    case "aviso-versiones":
+      return {
+        paso,
+        titulo: "Aviso de versiones",
+        resumen: oSinDato(d.aviso.reporte, "Sin reporte cargado."),
+        detalles: [],
+        pendientes:
+          d.aviso.reporte.trim() === ""
+            ? ["Cargar el reporte del aviso de versiones."]
+            : [],
+      }
+
     case "checklist": {
       const detalles = d.checklist.map((i) => {
-        const estado = oSinDato(d.nombreEstado(i.estadoId), "sin estado")
-        const responsable = oSinDato(d.nombreResponsable(i.responsableId), "sin responsable")
+        const estado = oSinDato(i.idEstado?.estado ?? "", "sin estado")
+        const responsable = oSinDato(
+          i.idResponsable?.nombreLargo ?? "",
+          "sin responsable",
+        )
         const seccion = oSinDato(i.seccion, "sin sección")
         return `  - [${estado}] ${seccion} · ${oSinDato(i.actividad, "sin actividad")} (${responsable})`
       })
       const pendientes = d.checklist
-        .filter((i) => i.estadoId === "" || i.responsableId === "")
+        .filter((i) => i.idEstado === null || i.idResponsable === null)
         .map((i) => `  - ${oSinDato(i.actividad, "actividad sin nombre")}: falta estado o responsable.`)
       return {
         paso,
@@ -179,8 +210,8 @@ export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
 
     case "pruebas": {
       const detalles = d.pruebas.map((p) => {
-        const tipo = oSinDato(d.nombreTipoPrueba(p.tipoPruebaId), "sin tipo")
-        const estado = oSinDato(d.nombreEstado(p.estadoId), "sin estado")
+        const tipo = oSinDato(d.nombreTipoPrueba(p.idTipoPrueba), "sin tipo")
+        const estado = oSinDato(d.nombreEstado(p.idEstado), "sin estado")
         const resultado = oSinDato(p.resultado, "sin resultado")
         return `  - [${tipo}] ${oSinDato(p.alcance, "sin alcance")} → ${resultado} (${estado})`
       })

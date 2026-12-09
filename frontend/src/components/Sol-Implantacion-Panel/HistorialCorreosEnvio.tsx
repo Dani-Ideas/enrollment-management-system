@@ -25,7 +25,7 @@ function fechaLegible(iso: string): string {
 }
 
 export function HistorialCorreosEnvio({ panel }: { panel: PanelImplantacionApi }) {
-  const solicitudId = panel.actual?.id ?? null
+  const solicitudId = panel.actual?.idImplantacion ?? null
   const correosQuery = useQuery({
     queryKey: ["correos", solicitudId] as const,
     queryFn: () => historialCorreos(solicitudId),
@@ -37,7 +37,7 @@ export function HistorialCorreosEnvio({ panel }: { panel: PanelImplantacionApi }
   // Lo realmente mandado en esta sesion arriba, los hardcodeados abajo.
   const correos = [
     ...(correosQuery.data ?? []),
-    ...(solicitud === null ? [] : correosDemo(solicitud.id)),
+    ...(solicitud === null ? [] : correosDemo(solicitud.idImplantacion)),
   ]
 
   return (

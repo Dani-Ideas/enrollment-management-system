@@ -1,15 +1,24 @@
-import { CheckCircle2Icon, CircleIcon } from "lucide-react"
-import type { VoBoDTO } from "@/api/types"
+import { CheckCircle2Icon, CircleIcon } from 'lucide-react'
+import type { SolNImplantacionVOBODto } from '@/api/types'
 
-export function CampoVoBo({ voBo }: { voBo: VoBoDTO | null }) {
-  if (!voBo) {
-    return <p className="text-sm text-muted-foreground">Todavía no se guardó ningún panel para este nivel.</p>
+// IMPL_VOBO: lo calcula el backend al guardar, aca solo se lee.
+export function CampoVoBo({
+  voBo,
+}: {
+  voBo: SolNImplantacionVOBODto | null
+}) {
+  if (voBo === null) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Todavía no se guardó ningún panel de esta solicitud.
+      </p>
+    )
   }
 
   const filas: { etiqueta: string; completo: boolean }[] = [
-    { etiqueta: "Pruebas", completo: voBo.pruebas },
-    { etiqueta: "Checklist", completo: voBo.checklist },
-    { etiqueta: "Documentación", completo: voBo.documentacion },
+    { etiqueta: 'Checklist', completo: voBo.checklist },
+    { etiqueta: 'Pruebas', completo: voBo.pruebas },
+    { etiqueta: 'Documentación', completo: voBo.documentacion },
   ]
 
   return (

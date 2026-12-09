@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { CATALOGOS_GENERALES_QUERY, fetchImplantacion, fetchImplantaciones } from "@/api/client"
-import type { ImplantacionCompletaDTO, ImplantacionDTO } from "@/api/types"
+import type { ImplantacionCompletaDTO, SolNImplantacionDto } from "@/api/types"
 import { esAmbienteProduccion, pasosDe, type PasoCadena } from "@/components/Sol-Implantacion-Form/types"
 
 // 📊 PANEL/TABLERO -- ARCHIVO COMPLETO: los datos del panel de UNA solicitud.
@@ -44,16 +44,36 @@ export function usePanelImplantacion(solicitudId: number) {
   })
 
   const lista = solicitudesQuery.data ?? []
-  const actual: ImplantacionDTO | null = lista.find((s) => s.id === solicitudId) ?? null
-  const detalle: ImplantacionCompletaDTO | undefined = detalleQuery.data
+  const actual: SolNImplantacionDto | null =
+    lista.find((s) => s.idImplantacion === solicitudId) ?? null
+  // 👀 ImplantacionCompletaDTO se ARMA aca: no hay un GET que traiga la solicitud con su
+  // checklist, pruebas, documento, aviso y Vo.Bo. de una sola vez. fetchImplantacion
+  // devuelve solo la solicitud, asi que los paneles entran vacios hasta que se enganchen
+  // sus consultas (las de checklist y pruebas ya existen en client.ts).
+  const detalle: ImplantacionCompletaDTO | undefined =
+    detalleQuery.data === undefined
+      ? undefined
+      : {
+          solicitud: detalleQuery.data,
+          componentes: [],
+          checklist: [],
+          pruebas: [],
+          documento: null,
+          avisoVersiones: null,
+          voBo: null,
+        }
   const voBo = detalle?.voBo ?? null
 
   // El ambiente decide hasta donde llega el flujo, igual que en el formulario: solo
-  // produccion lleva documentacion y Vo.Bo. Se resuelve por NOMBRE (el DTO ya trae el
-  // ambiente aplanado a texto), no por id.
-  const ambientes = catalogosQuery.data?.ambientes ?? []
+  // produccion lleva documentacion y Vo.Bo. Se resuelve por NOMBRE, no por id.
+  //
+  // El ambiente llega ANIDADO (CatAmbienteDto), no aplanado a texto: de ahi el .nombre.
+  // Antes esta linea pasaba el objeto entero a esAmbienteProduccion(), que espera un
+  // string -- comparaba contra "[object Object]" y daba false siempre, asi que el panel
+  // nunca mostraba los pasos de produccion.
+  const ambientes = catalogosQuery.data?.lstCatAmbiente ?? []
   const ambienteProduccion = ambientes.find((a) => esAmbienteProduccion(a.nombre)) ?? null
-  const esProduccion = actual === null || esAmbienteProduccion(actual.ambiente)
+  const esProduccion = actual === null || esAmbienteProduccion(actual.ambiente.nombre)
 
   // 📌 PASOS DINAMICOS: el pipeline sale de la MISMA tabla de pasos que el wizard, sin el
   // paso de elegir (aca la solicitud ya esta elegida: es la de la URL).
@@ -80,7 +100,7 @@ export function usePanelImplantacion(solicitudId: number) {
   function detalleDe(paso: PasoCadena): string {
     switch (paso) {
       case "registro":
-        return actual === null ? "Sin datos" : `#${actual.id}`
+        return actual === null ? "Sin datos" : `#${actual.idImplantacion}`
       case "checklist":
         return `${detalle?.checklist.length ?? 0} fila${(detalle?.checklist.length ?? 0) === 1 ? "" : "s"}`
       case "pruebas":

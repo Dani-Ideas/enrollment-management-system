@@ -21,13 +21,15 @@ export function VincularImplantacionAnterior({ panel }: { panel: PanelImplantaci
   const actual = panel.actual
 
   // Todas menos ella misma: una solicitud no puede ser su propia anterior.
-  const candidatas = (panel.solicitudesQuery.data ?? []).filter((s) => s.id !== actual?.id)
+  const candidatas = (panel.solicitudesQuery.data ?? []).filter(
+    (s) => s.idImplantacion !== actual?.idImplantacion,
+  )
 
   function vincular() {
     const id = Number(elegida)
     if (!Number.isInteger(id) || id <= 0 || actual === null) return
     // TODO(backend): PUT /api/solicitudes/{id} con solicitudAnteriorId en el cuerpo.
-    console.log("[vínculo simulado] PUT /api/solicitudes/" + actual.id, {
+    console.log("[vínculo simulado] PUT /api/solicitudes/" + actual.idImplantacion, {
       solicitudAnteriorId: id,
     })
     toast.add({
@@ -60,8 +62,8 @@ export function VincularImplantacionAnterior({ panel }: { panel: PanelImplantaci
             {candidatas.length === 0 ? "No hay otras solicitudes" : "Elegí una…"}
           </option>
           {candidatas.map((s) => (
-            <option key={s.id} value={s.id}>
-              #{s.id} · {s.proyecto} {s.version}
+            <option key={s.idImplantacion} value={s.idImplantacion}>
+              #{s.idImplantacion} · {s.proyecto} {s.version}
             </option>
           ))}
         </NativeSelect>

@@ -36,9 +36,12 @@ export function PanelVerificacion({ panel }: { panel: PanelImplantacionApi }) {
   const pasoActual = panel.pipeline.find((p) => p.estadoPaso !== "completo")
 
   const responsables = [
-    { rol: "Responsable de proyecto", nombre: actual.responsableProyecto },
-    { rol: "Responsable de desarrollo", nombre: actual.responsableDesarrollo },
-    { rol: "Responsable de implantación", nombre: actual.responsableImplantacion },
+    { rol: "Responsable de proyecto", nombre: actual.responsableProyecto.nombreLargo },
+    { rol: "Responsable de desarrollo", nombre: actual.responsableDesarrollo.nombreLargo },
+    {
+      rol: "Responsable de implantación",
+      nombre: actual.responsableImplantacion.nombreLargo,
+    },
   ]
 
   return (
@@ -55,7 +58,7 @@ export function PanelVerificacion({ panel }: { panel: PanelImplantacionApi }) {
                 : `Paso ${pasoActual.numero}: ${pasoActual.titulo}`}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Checklist, pruebas y documentación de la solicitud #{actual.id}.
+              Checklist, pruebas y documentación de la solicitud #{actual.idImplantacion}.
             </p>
           </div>
         </div>
@@ -89,10 +92,12 @@ export function PanelVerificacion({ panel }: { panel: PanelImplantacionApi }) {
               </p>
               <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                 <UserIcon className="size-3" />
-                {item.responsable}
+                {item.idResponsable.nombreLargo}
               </p>
             </div>
-            <BadgeCiclo tono={tonoDeEstado(item.estado)}>{item.estado}</BadgeCiclo>
+            <BadgeCiclo tono={tonoDeEstado(item.idEstado.estado)}>
+              {item.idEstado.estado}
+            </BadgeCiclo>
           </div>
         ))}
       </div>
@@ -105,7 +110,7 @@ export function PanelVerificacion({ panel }: { panel: PanelImplantacionApi }) {
             <p className="truncate text-xs text-muted-foreground">
               {detalle.pruebas.length === 0
                 ? "Sin pruebas cargadas."
-                : detalle.pruebas.map((p) => p.tipoPrueba).join(", ")}
+                : detalle.pruebas.map((p) => p.idTipoPrueba.nombre).join(", ")}
             </p>
           </div>
           <BadgeCiclo tono={voBo?.pruebas === true ? "aprobado" : "borrador"}>
