@@ -151,6 +151,13 @@
   --alerta: var(--paleta-1);
   --alerta-texto: var(--paleta-5);
 
+  /* 🏷️ BANNER -- la franja de marca de arriba de todo (RootLayout). Esta de pie hasta que
+     exista frontend/src/assets/banner-gdso.png: el dia que la imagen entre, se cambia el
+     div por un <img> y estas dos variables quedan como color de fondo mientras carga.
+     Teal de marca con texto hielo, que es el contraste mas alto que da la paleta. */
+  --banner: var(--paleta-2);
+  --banner-texto: var(--paleta-3);
+
   --alto-pasos-wizard: min(70vh, 36rem);
   /* ◽ RESUMEN: alto del marco de escritorio (el ResizablePanelGroup resumen|formulario). */
   --alto-wizard-escritorio: min(85vh, 900px);
@@ -174,6 +181,8 @@
   --color-paleta-6: var(--paleta-6);
   --color-alerta: var(--alerta);
   --color-alerta-texto: var(--alerta-texto);
+  --color-banner: var(--banner);
+  --color-banner-texto: var(--banner-texto);
   --color-ciclo-aprobado: var(--ciclo-aprobado);
   --color-ciclo-revision: var(--ciclo-revision);
   --color-ciclo-borrador: var(--ciclo-borrador);
@@ -235,6 +244,11 @@
   --paleta-6: color-mix(in oklab, var(--marca-6) 62%, white);
 
   --alerta: var(--paleta-1);
+  /* El banner en oscuro: el teal plano se empasta con el fondo, asi que sube al verdemar,
+     que es el mismo tono un paso mas claro. El texto hielo no cambia: sigue dando el
+     contraste mas alto de la paleta. */
+  --banner: var(--paleta-6);
+  --banner-texto: var(--paleta-3);
   /* Sobre fondo oscuro el ambar SI se lee, asi que el texto de alerta vuelve a ser ambar
      en vez del tierra que usa el modo claro. */
   --alerta-texto: var(--paleta-1);

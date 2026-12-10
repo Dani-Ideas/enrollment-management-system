@@ -26,6 +26,25 @@ export function RootLayout() {
         <AppSidebar />
 
         <SidebarInset className="min-w-0">
+          {/* 🏷️ BANNER de marca. Esta en TODAS las rutas, por eso vive aca y no en una
+              pagina. Va dentro del SidebarInset y arriba de la barra de seccion, asi que
+              el sidebar le queda al lado y no debajo.
+
+              Es un color (bg-banner, definido en index.css) y no la imagen porque
+              frontend/src/assets/banner-gdso.png todavia no esta en este repo. Cuando
+              entre, esto se reemplaza por:
+
+                <img src={bannerGdso} alt="" className="h-auto w-full shrink-0" />
+
+              con `import bannerGdso from '@/assets/banner-gdso.png'` arriba. La imagen es
+              de 2000x87, asi que conviene dejarla escalar sola con h-auto en vez de
+              clavarle una altura. */}
+          <div className="flex h-14 shrink-0 items-center bg-banner px-4 text-banner-texto">
+            <span className="truncate text-base font-semibold tracking-wide">
+              Portal GDSO · Solicitudes de implantación
+            </span>
+          </div>
+
           <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
             <SidebarTrigger />
             <Separator orientation="vertical" className="h-4" />

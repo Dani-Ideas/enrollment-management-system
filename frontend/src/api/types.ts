@@ -25,13 +25,9 @@
 //   ID_MINIFORMEST  PK, secuencia MINIFORMEST_SEQ
 //   ESTADO          VARCHAR(100)  NOT NULL
 //
-// 👀 `categoria` NO esta en la tabla. Tu codigo la usa
-// (`solicitud.estado.categoria !== 'IMPLANTACION'`), asi que o la agrega el backend
-// derivandola, o la columna existe solo en tu DDL. Queda declarada porque la usas.
 export interface CatEstadoDto {
   idEstado: number // ID_MINIFORMEST
   estado: string // ESTADO VARCHAR(100)
-  categoria: string // 👀 sin columna conocida
 }
 
 // MINIFORMSIS
@@ -154,13 +150,13 @@ export interface SolNImplantacionDto {
   // por que. Es el error mas silencioso de toda la lista: conviene mirarlo primero.
   fechaImplantacionPlaneada: string | null // FECHA_IMPLANTACION_PLANTEADA
   fechaImplantacionReal: string | null // FECHA_IMPLANTACION_REAL NULL
-  // 👀 SIN CONFIRMAR. Lo unico que lo respalda es tu
-  // `Omit<SolNImplantacionDto, 'etapa' | 'solicitudAnteriorId'>`, y eso no prueba nada:
-  // en TypeScript `Omit<T, K>` NO exige que K sea clave de T, asi que ese Omit dice lo que
-  // creia quien lo escribio, no lo que el DTO tiene. (De hecho el otro nombre que cita,
-  // solicitudAnteriorId, resulto no existir en la base real y se quito del contrato.)
-  // Sigue aca porque tu checklist manda idEtapaImplantacion; hay que verificarlo.
-  etapa: CatEtapaImplantacionDto | null
+  // Aca estaba declarado `etapa: CatEtapaImplantacionDto | null`. Se quito: ningun
+  // componente lee `solicitud.etapa` (solo lo citaba un `Omit<..., 'etapa' | ...>`, que no
+  // prueba nada porque en TypeScript `Omit<T, K>` no exige que K sea clave de T), y
+  // SOL_N_IMPLANTACION no tiene columna ID_ETAPA_IMPLANTACION.
+  //
+  // La etapa que SI se usa es la de cada fila de checklist (`idEtapaImplantacion` en
+  // SolNImplantacionChecklistRequestDto), que es otra cosa: va en IMPL_CHECKLIST.
 }
 
 // Forma de ENTRADA: ids planos. Todos los que la tabla tiene NOT NULL son obligatorios.

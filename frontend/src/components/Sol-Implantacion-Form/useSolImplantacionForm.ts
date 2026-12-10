@@ -494,7 +494,23 @@ export function useSolImplantacionForm({
 
   function cargarSolicitud(dto: SolNImplantacionConComponentesDto) {
     const nuevos = dtoACampos(dto.implantacion)
-    form.reset(nuevos)
+    // keepDefaultValues NO es opcional aca, aunque lo parezca.
+    //
+    // form.reset(valores) hace DOS cosas: pone los valores en el store Y reemplaza
+    // options.defaultValues por ellos. Lo segundo es veneno con useForm: el hook re-aplica
+    // las options del componente en CADA render, y update() resetea el store cuando los
+    // defaultValues que recibe no coinciden con los que tenia guardados. Como el componente
+    // siempre pasa CAMPOS_VACIOS, el render siguiente al reset veia "defaultValues
+    // cambiaron" y volvia a vaciar el formulario.
+    //
+    // El sintoma era enganoso: la solicitud SI se cargaba (el stepper avanzaba y
+    // desbloqueaba los pasos, porque eso es estado de React), pero los campos y el resumen
+    // quedaban vacios. Con keepDefaultValues los defaults siguen siendo CAMPOS_VACIOS,
+    // update() no encuentra diferencia y los valores cargados sobreviven.
+    //
+    // No se pierde nada: el "valor original" contra el que se detectan cambios es
+    // `baseline`, que mantiene este hook, no los defaultValues de la libreria.
+    form.reset(nuevos, { keepDefaultValues: true })
     setBaseline(nuevos)
     const cargados: ComponenteEditable[] =
       dto.componentes.length === 0
@@ -594,7 +610,9 @@ export function useSolImplantacionForm({
     onSuccess: (dto) => {
       const copia = dtoACampos(dto.implantacion)
       // La fecha real no se clona: la copia todavia no se implanto.
-      form.reset({ ...copia, fechaReal: '' })
+      // keepDefaultValues por el mismo motivo que en cargarSolicitud(): sin el, el render
+      // siguiente borra la copia entera y el formulario de alta queda en blanco.
+      form.reset({ ...copia, fechaReal: '' }, { keepDefaultValues: true })
       setComponentesNuevos(
         dto.componentes.length === 0
           ? [{ ...COMPONENTE_VACIO }]
@@ -786,35 +804,61 @@ export function useSolImplantacionForm({
   }
 
   if (accion === 'crear' || accion === 'actualizar') {
+    // Las filas de la solicitud salen SIEMPRE de camposAVistaPrevia(), que es quien
+    // resuelve cada id de catalogo a su texto ("Produccion", no "3"). Antes esta seccion
+    // listaba solo Proyecto y Version: el resumen se veia casi vacio aunque el formulario
+    // estuviera completo, porque estado, sistema, los tres responsables, el ambiente, las
+    // fechas y la descripcion no aparecian en ninguna parte.
+    //
+    // Un catalogo todavia sin elegir resuelve a '' y se muestra como '—', asi que la
+    // seccion crece sola a medida que se llena el formulario en vez de aparecer de golpe.
+    const vistaResumen = camposAVistaPrevia(campos)
+    const o = (valor: string | null): string =>
+      valor === null || valor.trim() === '' ? '—' : valor
+    // Cualquier campo de la solicitud con algo escrito alcanza para mostrar la seccion:
+    // se mira el formulario crudo y no la vista, porque un catalogo elegido ya cuenta
+    // aunque su texto todavia no haya llegado del backend.
+    const algoEscritoEnSolicitud = Object.values(campos).some(
+      (valor) => valor.trim() !== '',
+    )
+
+    function filasSolicitud(): FilaResumen[] {
+      return [
+        { etiqueta: 'Proyecto', valor: o(vistaResumen.proyecto) },
+        { etiqueta: 'Versión', valor: o(vistaResumen.version) },
+        { etiqueta: 'Estado', valor: o(vistaResumen.estado) },
+        { etiqueta: 'Sistema', valor: o(vistaResumen.sistema) },
+        { etiqueta: 'Ambiente', valor: o(vistaResumen.ambiente) },
+        { etiqueta: 'Resp. proyecto', valor: o(vistaResumen.responsableProyecto) },
+        { etiqueta: 'Resp. desarrollo', valor: o(vistaResumen.responsableDesarrollo) },
+        {
+          etiqueta: 'Resp. implantación',
+          valor: o(vistaResumen.responsableImplantacion),
+        },
+        { etiqueta: 'Fecha planteada', valor: o(vistaResumen.fechaPlanteada) },
+        { etiqueta: 'Fecha real', valor: o(vistaResumen.fechaReal) },
+        { etiqueta: 'Descripción', valor: o(vistaResumen.descripcion) },
+      ]
+    }
+
     const creada = crearImplantacionMutation.data?.implantacion
     if (creada !== undefined) {
+      // Ya guardada: el id lo pone el backend, el resto se sigue leyendo del formulario
+      // para que editar despues del alta se refleje en el acto.
       agregarSeccion('Solicitud', [
         { etiqueta: 'Id', valor: `#${creada.idImplantacion}` },
-        { etiqueta: 'Proyecto', valor: creada.proyecto },
-        { etiqueta: 'Versión', valor: creada.version },
-        { etiqueta: 'Estado', valor: creada.estado.estado },
+        ...filasSolicitud(),
       ])
     } else if (solicitudIdActual !== null) {
       agregarSeccion('Solicitud', [
         { etiqueta: 'Id', valor: `#${solicitudIdActual}` },
-        { etiqueta: 'Proyecto', valor: campos.proyecto },
-        { etiqueta: 'Versión', valor: campos.version },
+        ...filasSolicitud(),
       ])
-    } else if (campos.proyecto.trim() !== '' || campos.version.trim() !== '') {
-      agregarSeccion(
-        'Solicitud',
-        [
-          {
-            etiqueta: 'Proyecto',
-            valor: campos.proyecto.trim() === '' ? '—' : campos.proyecto,
-          },
-          {
-            etiqueta: 'Versión',
-            valor: campos.version.trim() === '' ? '—' : campos.version,
-          },
-        ],
-        true,
-      )
+    } else if (algoEscritoEnSolicitud) {
+      // Sin id todavia: la seccion va marcada como pendiente (nada de esto salio al
+      // backend). Aparece recien cuando hay ALGO escrito, para que el resumen no arranque
+      // con once guiones.
+      agregarSeccion('Solicitud', filasSolicitud(), true)
     }
 
     const enviado = voBo !== null

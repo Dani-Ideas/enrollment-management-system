@@ -55,5 +55,5 @@ export function useMenuSolicitudes(): DrillMenu2Item[] {
 }
 
 export function etiquetaNivelSolicitudes(profundidad: number): string {
-  return profundidad === 0 ? "Qué querés hacer" : "En qué ambiente"
+  return profundidad === 0 ? "Qué quieres hacer" : "En qué ambiente"
 }
