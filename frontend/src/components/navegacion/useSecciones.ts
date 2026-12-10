@@ -14,7 +14,7 @@ export type SeccionNav = {
   submenu?: DrillMenu2Item[]
   // Rutas que PERTENECEN a la seccion aunque el menu ya no navegue a ellas: sus hojas
   // inyectan contenido y por eso no tienen "to". Sin esto la barra de arriba no sabria
-  // que /formulario-pago es "Solicitudes".
+  // que /solicitud/$id es "Solicitudes".
   rutas?: LinkProps["to"][]
 }
 
@@ -39,7 +39,9 @@ export function useSecciones(): SeccionNav[] {
       descripcion: "Registro, edicion, conulta de solicitudes.",
       icon: FileTextIcon,
       to: "/solicitudes",
-      rutas: ["/formulario-implantacion", "/solicitud/$id"],
+      // /formulario-implantacion ya no se lista: redirige a /solicitudes, asi que nunca
+      // llega a ser la ruta activa.
+      rutas: ["/solicitud/$id"],
       submenu: menuSolicitudes,
     },
   ]

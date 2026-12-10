@@ -37,7 +37,7 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
             variant="outline"
             size="sm"
             nativeButton={false}
-            render={<Link to="/formulario-implantacion" search={{ accion: "consultar" }} />}
+            render={<Link to="/solicitudes" />}
           >
             <GitCompareIcon />
             Ver la cadena completa
@@ -46,7 +46,7 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
             variant="outline"
             size="sm"
             nativeButton={false}
-            render={<Link to="/formulario-implantacion" search={{ accion: "actualizar" }} />}
+            render={<Link to="/solicitudes" />}
           >
             <PencilIcon />
             Actualizar
@@ -54,7 +54,7 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
           <Button
             size="sm"
             nativeButton={false}
-            render={<Link to="/formulario-implantacion" search={{ accion: "crear" }} />}
+            render={<Link to="/solicitudes" />}
           >
             <PlusIcon />
             Nueva solicitud

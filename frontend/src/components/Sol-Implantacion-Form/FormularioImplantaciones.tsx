@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { useSearch } from '@tanstack/react-router'
 import {
   type Accion,
   CampoAvisoVersiones,
@@ -79,10 +78,18 @@ function PieNivel({
   )
 }
 
-// Se puede usar de dos formas: como componente de la ruta /formulario-pago (lee ?accion= y
-// ?ambiente= de la URL) o INYECTADO dentro de otra pantalla (DrillMenu2), donde la URL no
-// trae nada y la accion llega por props. useSearch({strict:false}) es lo que permite lo
-// segundo: devuelve {} en vez de tirar cuando el componente no cuelga de esa ruta.
+// SIEMPRE inyectado y SIEMPRE por props: esta pantalla se monta dentro de otra (las hojas
+// de DrillMenu2 en menuSolicitudes.tsx), nunca como componente de una ruta propia.
+//
+// Antes aceptaba ademas "?accion=" y "?ambiente=" de la URL, con un useSearch({strict:
+// false}) que devolvia {} cuando el componente no colgaba de esa ruta. Esa via se
+// elimino: la ruta /formulario-implantacion ahora redirige al menu. Dos consecuencias
+// que conviene tener presentes antes de "simplificar" esto de vuelta:
+//
+//   - sin accion no hay flujo. pasosDe(null, ...) devuelve [], asi que montar este
+//     componente sin pasarle accion deja la pantalla en blanco, sin error que lo explique;
+//   - el estado ya no sobrevive al refresh ni se puede compartir por link, porque no esta
+//     en ningun lado de la URL. Es el precio de sacarla, no un olvido.
 export function FormularioImplantaciones({
   accion: accionProp,
   ambiente: ambienteProp,
@@ -92,13 +99,9 @@ export function FormularioImplantaciones({
   // Inyectado debajo de un menu: la pantalla que lo contiene ya tiene titulo y forma de
   // volver, asi que el encabezado propio sobra y se ve duplicado.
 } = {}) {
-  const busqueda = useSearch({ strict: false }) as {
-    accion?: Accion
-    ambiente?: string
-  }
   const wizard = useSolImplantacionForm({
-    accion: accionProp ?? busqueda.accion,
-    ambiente: ambienteProp ?? busqueda.ambiente,
+    accion: accionProp,
+    ambiente: ambienteProp,
   })
   const {
     accion,

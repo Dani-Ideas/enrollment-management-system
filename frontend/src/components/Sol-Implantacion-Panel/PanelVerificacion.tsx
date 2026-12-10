@@ -154,7 +154,7 @@ export function PanelVerificacion({ panel }: { panel: PanelImplantacionApi }) {
         size="sm"
         className="w-fit"
         nativeButton={false}
-        render={<Link to="/formulario-implantacion" search={{ accion: "actualizar" }} />}
+        render={<Link to="/solicitudes" />}
       >
         Editar esta verificación en el formulario
       </Button>
