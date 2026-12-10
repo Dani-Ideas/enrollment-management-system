@@ -1,3 +1,15 @@
+// ⚠️ OBSOLETO -- DESVINCULADO DEL PROYECTO (no borrado a proposito).
+//
+// Lo reemplaza DrillMenu2 (mismo directorio), que apila los niveles hacia abajo en vez de
+// reemplazarlos, inyecta contenido en la hoja y no difumina nada. Hoy NADA importa este
+// archivo: queda solo como referencia del menu anterior.
+//
+//     grep -rn "from \"@/components/ui/DrillMenu\"" src     -> sin resultados
+//
+// Si vuelve a hacer falta, ojo con lo que lo hacia pesado: el contenedor de 70vh con dos
+// espaciadores, el efecto de blur/escala por scroll y el sincronizador que trunca el
+// camino al asentarse el scroll.
+
 import { Fragment, useEffect, useRef, useState } from "react"
 import { useNavigate, type LinkProps } from "@tanstack/react-router"
 import { ChevronRightIcon, type LucideIcon } from "lucide-react"

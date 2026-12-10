@@ -1,0 +1,1125 @@
+import { useEffect, useRef, useState } from 'react'
+import type { PanelImperativeHandle } from 'react-resizable-panels'
+import { useForm, useStore } from '@tanstack/react-form'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  CATALOGOS_GENERALES_QUERY,
+  crearImplChecklistPorId,
+  crearImplantacionConComponentes,
+  crearSolNImplantacionPruebas,
+  fetchSolicitudesImplantacion,
+  fetchSolicitudImplantacionConComponete,
+  fetchSolNImplVOBOPorId,
+  updateSolicitudImplantacion,
+  updateSolNImplVOBOPorId,
+} from '@/api/client'
+import type {
+  SolNImplantacionConComponentesDto,
+  SolNImplantacionDto,
+  SolNImplantacionVOBODto,
+  SolNImplantacionVOBORequestDto,
+} from '@/api/types'
+import type { CarouselApi } from '@/components/ui/carousel'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import {
+  aInputDatetime,
+  ambienteConPaneles,
+  AVISO_VERSION_VACIO,
+  CAMPOS_VACIOS,
+  CHECKLIST_VACIO,
+  camposYComponentesADto,
+  COMPONENTE_VACIO,
+  componenteValido,
+  CORTE_ESCRITORIO,
+  DOCUMENTO_VACIO,
+  filaChecklistADto,
+  filaPruebaADto,
+  pasosDe,
+  PRUEBA_ITEM_VACIO,
+  vistaDesdeCampos,
+  vistaDesdeDto,
+  type Accion,
+  type AvisoVersionEditable,
+  type CampoComponente,
+  type CamposFormulario,
+  type CatalogosParaVista,
+  type ChecklistFilaEditable,
+  type ComponenteEditable,
+  type DocumentoEditable,
+  type FilaResumen,
+  type PasoCadena,
+  type PlantillasChecklistApi,
+  type PruebaItemEditable,
+  type SeccionResumen,
+  type ValorPrueba,
+  type VistaImplantacion,
+} from './types'
+
+// 🧠 EL HOOK -- ARCHIVO COMPLETO: todo el estado, las queries y las mutaciones del wizard.
+// FormularioImplantaciones.tsx no tiene estado propio: solo dibuja lo que sale de aca.
+//
+// Dos cosas que este archivo hace a proposito y conviene no "arreglar":
+//
+//  1. NO hay un objeto por catalogo escrito a mano. Habia seis bloques iguales de tres
+//     lineas (`const estadosQuery = { data: ..., isLoading, isSuccess }`). Ahora hay UN
+//     helper, catalogo(), y seis renglones. El tipo que devuelve, ConsultaCatalogo<T>, es
+//     el mismo que piden todos los Campo*: por eso el DTO crudo del backend viaja sin
+//     transformarse y el componente sabe que la PK de estado es idEstado y no id.
+//
+//  2. Lo que la pantalla EDITA no es el DTO del backend. Una fila de checklist recien
+//     agregada no tiene etapa, estado ni responsable, y un DTO de request no admite esos
+//     huecos: por eso existen ChecklistFilaEditable / PruebaItemEditable, y la conversion
+//     pasa UNA vez, al enviar (filaChecklistADto / filaPruebaADto). Forzarlo con
+//     `null as any` compilaba y mandaba basura al backend.
+export function useSolImplantacionForm({
+  accion: accionUrl,
+  ambiente: ambienteUrl,
+}: { accion?: Accion; ambiente?: string } = {}) {
+  const queryClient = useQueryClient()
+
+  const [accion, setAccion] = useState<Accion | null>(null)
+
+  // --- Mecanica del carrusel ---
+  const [api, setApi] = useState<CarouselApi>()
+  const [current, setCurrent] = useState(0)
+  const [maxStep, setMaxStep] = useState(0)
+  const maxStepRef = useRef(0)
+  const currentRef = useRef(0)
+
+  function desbloquearHasta(destino: number) {
+    maxStepRef.current = Math.max(maxStepRef.current, destino)
+    setMaxStep(maxStepRef.current)
+  }
+
+  useEffect(() => {
+    if (api === undefined) return
+    const carrusel = api
+    function onSelect() {
+      const indice = carrusel.selectedScrollSnap()
+      // Nadie salta a un paso que todavia no se desbloqueo, ni arrastrando ni por teclado.
+      if (indice > maxStepRef.current) {
+        carrusel.scrollTo(maxStepRef.current)
+        return
+      }
+      currentRef.current = indice
+      setCurrent(indice)
+    }
+    onSelect()
+    carrusel.on('select', onSelect)
+    carrusel.on('reInit', onSelect)
+    return () => {
+      carrusel.off('select', onSelect)
+      carrusel.off('reInit', onSelect)
+    }
+  }, [api])
+
+  function irAPaso(indice: number) {
+    if (indice > maxStepRef.current) return
+    api?.scrollTo(indice)
+  }
+
+  function anterior() {
+    api?.scrollTo(Math.max(current - 1, 0))
+  }
+
+  // ◽ RESUMEN -- el panel colapsable que lo contiene.
+  const esEscritorio = useMediaQuery(CORTE_ESCRITORIO)
+  const resumenPanelRef = useRef<PanelImperativeHandle>(null)
+  const [resumenColapsado, setResumenColapsado] = useState(false)
+
+  function alternarResumen() {
+    const panel = resumenPanelRef.current
+    if (panel === null) return
+    if (resumenColapsado) {
+      panel.expand()
+    } else {
+      panel.collapse()
+    }
+  }
+
+  // --- Los campos de la solicitud (TanStack Form) ---
+  const form = useForm({ defaultValues: CAMPOS_VACIOS })
+  const campos = useStore(form.store, (estado) => estado.values)
+
+  // --- Validaciones derivadas ---
+  const catalogoCompleto =
+    campos.estadoId !== '' && campos.sistemaId !== '' && campos.ambienteId !== ''
+  const responsablesCompletos =
+    campos.responsableProyectoId !== '' &&
+    campos.responsableDesarrolloId !== '' &&
+    campos.responsableImplantacionId !== ''
+  // La descripcion NO es opcional; la fecha real si (la solicitud todavia no se implanto).
+  const datosProyectoCompletos =
+    campos.proyecto.trim() !== '' &&
+    campos.version.trim() !== '' &&
+    campos.descripcion.trim() !== '' &&
+    campos.fechaPlanteada !== ''
+
+  // --- Catalogos: UNA query para los seis ---
+  const catalogosQuery = useQuery(CATALOGOS_GENERALES_QUERY)
+
+  // El helper del punto 1 del encabezado. `data` sale crudo del backend.
+  function catalogo<T>(datos: T[] | undefined) {
+    return {
+      data: datos,
+      isLoading: catalogosQuery.isLoading,
+      isSuccess: catalogosQuery.isSuccess,
+    }
+  }
+
+  const estadosQuery = catalogo(catalogosQuery.data?.lstCatEstado)
+  const sistemasQuery = catalogo(catalogosQuery.data?.lstCatSistema)
+  const responsablesQuery = catalogo(catalogosQuery.data?.lstCatResponsable)
+  const ambientesQuery = catalogo(catalogosQuery.data?.lstCatAmbiente)
+  const etapasQuery = catalogo(catalogosQuery.data?.lstCatEtapaImplantacion)
+  const tiposPruebaQuery = catalogo(catalogosQuery.data?.lstCatTipoPrueba)
+  const catalogosListos = catalogosQuery.isSuccess
+
+  const catalogosParaVista: CatalogosParaVista = {
+    estados: estadosQuery.data,
+    sistemas: sistemasQuery.data,
+    responsables: responsablesQuery.data,
+    ambientes: ambientesQuery.data,
+  }
+
+  function camposAVistaPrevia(c: CamposFormulario): VistaImplantacion {
+    return vistaDesdeCampos(c, catalogosParaVista)
+  }
+
+  // Los filtros de la lista. Viven aca arriba porque el de ambiente tambien decide cuantos
+  // pasos tiene el flujo (ver llevaPaneles, abajo). Los tres guardan el ID del catalogo.
+  const [filtroEstadoId, setFiltroEstadoId] = useState('')
+  const [filtroSistemaId, setFiltroSistemaId] = useState('')
+  const [filtroAmbienteId, setFiltroAmbienteId] = useState('')
+
+  // 📌 PASOS DINAMICOS -- NUCLEO EN EL HOOK: el ambiente elegido decide si el flujo termina
+  // en pruebas o sigue hasta el Vo.Bo.
+  //
+  // Son DOS fuentes, no una:
+  //   - crear, o ya cargada una solicitud -> campos.ambienteId (el campo del formulario);
+  //   - actualizar/consultar recien entrados -> filtroAmbienteId, porque elegirAccion()
+  //     mete ahi el ambiente que se eligio en el menu, no en el formulario.
+  // Mirar solo campos.ambienteId era el bug: "Actualizar en Desarrollo" mostraba igual los
+  // pasos de Documentacion y Vo.Bo., porque el campo todavia estaba vacio.
+  const ambienteActivoId =
+    campos.ambienteId !== '' ? campos.ambienteId : filtroAmbienteId
+  const llevaPaneles = ambienteConPaneles(ambienteActivoId)
+  const conPaneles = llevaPaneles
+
+  const pasos = pasosDe(accion, llevaPaneles)
+  const ultimoPaso = Math.max(pasos.length - 1, 0)
+
+  // 📌 PASOS DINAMICOS: la pantalla pregunta por el ID del paso, nunca por su numero.
+  function pasoDe(paso: PasoCadena): number {
+    return pasos.indexOf(paso)
+  }
+
+  function trasPaso(paso: PasoCadena): number {
+    const i = pasos.indexOf(paso)
+    if (i === -1) return 0
+    return Math.min(i + 1, ultimoPaso)
+  }
+
+  // 📌 PASOS DINAMICOS: sin esto, cambiar de ambiente deja el carrusel en un paso que ya
+  // no existe.
+  const ultimoPasoRef = useRef(0)
+  useEffect(() => {
+    if (ultimoPasoRef.current === ultimoPaso) return
+    ultimoPasoRef.current = ultimoPaso
+
+    if (maxStepRef.current > ultimoPaso) {
+      maxStepRef.current = ultimoPaso
+      setMaxStep(ultimoPaso)
+    }
+    if (currentRef.current > ultimoPaso) {
+      currentRef.current = ultimoPaso
+      setCurrent(ultimoPaso)
+      api?.scrollTo(ultimoPaso)
+    }
+  }, [ultimoPaso, api])
+
+  function elegirAccion(nueva: Accion, ambienteInicial?: string) {
+    setAccion(nueva)
+    if (ambienteInicial !== undefined && ambienteInicial !== '') {
+      // Va al FILTRO, no al campo del formulario: en "actualizar"/"consultar" todavia no
+      // hay solicitud elegida y el campo tiene que quedar vacio hasta que se cargue una.
+      setFiltroAmbienteId(ambienteInicial)
+      if (nueva === 'crear') {
+        form.setFieldValue('ambienteId', ambienteInicial)
+      }
+    }
+    maxStepRef.current = 0
+    setMaxStep(0)
+    setCurrent(0)
+    currentRef.current = 0
+    ultimoPasoRef.current = 0
+    api?.scrollTo(0)
+  }
+
+  // La accion y el ambiente pueden llegar por la URL (?accion=&ambiente=) o por props
+  // cuando la pantalla se inyecta debajo de un menu. Un solo efecto para los dos casos.
+  const accionAplicadaRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (accionUrl === undefined) return
+    const clave = `${accionUrl}|${ambienteUrl ?? ''}`
+    if (accionAplicadaRef.current === clave) return
+    accionAplicadaRef.current = clave
+    elegirAccion(accionUrl, ambienteUrl)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accionUrl, ambienteUrl])
+
+  // --- La lista de solicitudes ---
+  const listaQuery = useQuery({
+    queryKey: ['implantaciones'],
+    queryFn: fetchSolicitudesImplantacion,
+    staleTime: 10 * 1000,
+  })
+
+  // Los filtros se aplican sobre el DTO (que trae los catalogos como objeto, con su id) y
+  // el resultado se aplana recien al final, para la pantalla.
+  const listaFiltrada: SolNImplantacionDto[] = (listaQuery.data ?? []).filter(
+    (s) => {
+      if (filtroEstadoId !== '' && String(s.estado.idEstado) !== filtroEstadoId)
+        return false
+      if (
+        filtroSistemaId !== '' &&
+        String(s.sistema.idSistema) !== filtroSistemaId
+      )
+        return false
+      if (filtroAmbienteId !== '' && String(s.ambiente.id) !== filtroAmbienteId)
+        return false
+      return true
+    },
+  )
+
+  // Lo que consume CampoVistaDetalle: texto, no DTO. El DTO trae `estado` como OBJETO, y
+  // meter un objeto en el JSX no lo dibuja -- revienta en runtime.
+  const solicitudesQuery = {
+    data: listaQuery.data === undefined ? undefined : listaFiltrada.map(vistaDesdeDto),
+    isLoading: listaQuery.isLoading,
+    error: (listaQuery.error ?? null) as Error | null,
+  }
+
+  // --- Componentes (IMPL_COMPONENTE) ---
+  const [componentesNuevos, setComponentesNuevos] = useState<
+    ComponenteEditable[]
+  >([{ ...COMPONENTE_VACIO }])
+  const [componentesEditables, setComponentesEditables] = useState<
+    ComponenteEditable[]
+  >([])
+  const componentesOriginalRef = useRef<ComponenteEditable[]>([])
+
+  function fabricarAccionesComponente(
+    set: React.Dispatch<React.SetStateAction<ComponenteEditable[]>>,
+  ) {
+    return {
+      agregar: () => set((previos) => [...previos, { ...COMPONENTE_VACIO }]),
+      cambiar: (indice: number, campo: CampoComponente, valor: string) =>
+        set((previos) =>
+          previos.map((c, i) => (i === indice ? { ...c, [campo]: valor } : c)),
+        ),
+      // Siempre queda al menos una fila: la regla de negocio pide un componente minimo, y
+      // una lista vacia no se puede volver a llenar sin el boton de agregar.
+      quitar: (indice: number) =>
+        set((previos) =>
+          previos.length <= 1 ? previos : previos.filter((_, i) => i !== indice),
+        ),
+    }
+  }
+
+  const accionesNuevos = fabricarAccionesComponente(setComponentesNuevos)
+  const accionesEditables = fabricarAccionesComponente(setComponentesEditables)
+
+  // REGLA DE NEGOCIO: al menos un componente con nombre y version. La lista depende de la
+  // accion: al crear son los nuevos, al editar los cargados.
+  const componentesDeLaSolicitud =
+    accion === 'crear' ? componentesNuevos : componentesEditables
+  const componentesCompletos = componentesDeLaSolicitud.some(componenteValido)
+  const formularioCompleto =
+    catalogoCompleto &&
+    responsablesCompletos &&
+    datosProyectoCompletos &&
+    componentesCompletos
+
+  // --- Paneles de verificacion ---
+  const [checklist, setChecklist] = useState<ChecklistFilaEditable[]>([])
+  const [pruebas, setPruebas] = useState<PruebaItemEditable[]>([])
+  const [documento, setDocumento] = useState<DocumentoEditable>({
+    ...DOCUMENTO_VACIO,
+  })
+  const [aviso, setAviso] = useState<AvisoVersionEditable>({
+    ...AVISO_VERSION_VACIO,
+  })
+
+  // Las acciones del checklist tienen la firma GENERICA que pide su editor: el valor de
+  // cada campo depende del campo (los catalogos son objetos, el resto strings).
+  const checklistAcciones = {
+    agregar: () => setChecklist((previas) => [...previas, { ...CHECKLIST_VACIO }]),
+    cambiar: <K extends keyof ChecklistFilaEditable>(
+      indice: number,
+      campo: K,
+      valor: ChecklistFilaEditable[K],
+    ) =>
+      setChecklist((previas) =>
+        previas.map((f, i) => (i === indice ? { ...f, [campo]: valor } : f)),
+      ),
+    quitar: (indice: number) =>
+      setChecklist((previas) => previas.filter((_, i) => i !== indice)),
+  }
+
+  const pruebasAcciones = {
+    agregar: () => setPruebas((previas) => [...previas, { ...PRUEBA_ITEM_VACIO }]),
+    cambiar: (
+      indice: number,
+      campo: keyof PruebaItemEditable,
+      valor: ValorPrueba,
+    ) =>
+      setPruebas((previas) =>
+        previas.map((p, i) => (i === indice ? { ...p, [campo]: valor } : p)),
+      ),
+    quitar: (indice: number) =>
+      setPruebas((previas) => previas.filter((_, i) => i !== indice)),
+  }
+
+  // --- Vo.Bo. (IMPL_VOBO) ---
+  const [voBoId, setVoBoId] = useState<number | null>(null)
+  const voBoQuery = useQuery({
+    queryKey: ['vobo', voBoId],
+    queryFn: () => (voBoId === null ? null : fetchSolNImplVOBOPorId(voBoId)),
+    enabled: voBoId !== null,
+    staleTime: 5 * 1000,
+  })
+  const voBo: SolNImplantacionVOBODto | null = voBoQuery.data ?? null
+
+  const voBoMutation = useMutation({
+    mutationFn: ({
+      id,
+      dto,
+    }: {
+      id: number
+      dto: SolNImplantacionVOBORequestDto
+    }) => updateSolNImplVOBOPorId(id, dto),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['vobo', voBoId], data)
+    },
+  })
+
+  function actualizarVoBo(nuevo: SolNImplantacionVOBODto) {
+    if (voBoId === null) return
+    voBoMutation.mutate({
+      id: voBoId,
+      dto: {
+        id: voBoId,
+        pruebas: nuevo.pruebas,
+        checklist: nuevo.checklist,
+        documentacion: nuevo.documentacion,
+      },
+    })
+  }
+
+  // --- Crear: POST de la solicitud + sus componentes ---
+  //
+  // El DTO se arma ADENTRO del mutationFn, no antes: asi cualquier throw de armado queda
+  // en la mutacion (query-core convierte un throw sincronico del mutationFn en promesa
+  // rechazada) y sale por el Alert que ya esta en pantalla, en vez de explotar sin manejar
+  // en el onClick.
+  const crearImplantacionMutation = useMutation({
+    mutationFn: () =>
+      crearImplantacionConComponentes(
+        camposYComponentesADto(campos, componentesNuevos, 0),
+      ),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['implantaciones'] })
+      setSolicitudIdActual(data.implantacion.idImplantacion)
+      setVoBoId(data.implantacion.idImplantacion)
+      const indice = pasoDe('confirmar-creacion')
+      if (indice !== -1) desbloquearHasta(indice)
+    },
+  })
+
+  function crearSolicitudConComponentes() {
+    if (!formularioCompleto) return
+    crearImplantacionMutation.mutate()
+  }
+
+  // --- Elegir / cargar una solicitud ---
+  const [listaIdInput, setListaIdInput] = useState('')
+  const [solicitudIdActual, setSolicitudIdActual] = useState<number | null>(null)
+  const [baseline, setBaseline] = useState<CamposFormulario | null>(null)
+  const baselineIdRef = useRef<number | null>(null)
+
+  const buscarSolicitudMutation = useMutation({
+    mutationFn: (id: number) => fetchSolicitudImplantacionConComponete(id),
+  })
+
+  function elegirSolicitud(id: number) {
+    setSolicitudIdActual(id)
+    setVoBoId(id)
+    buscarSolicitudMutation.mutate(id)
+  }
+
+  // Al tocar el campo se borra el error de la busqueda anterior. Sin esto, "No se encontro
+  // esa solicitud" quedaba pegado aunque el input ya tuviera otro numero: el error vive en
+  // la mutacion, que nadie reseteaba.
+  function cambiarListaIdInput(valor: string) {
+    setListaIdInput(valor)
+    if (buscarSolicitudMutation.isError || buscarSolicitudMutation.isSuccess) {
+      buscarSolicitudMutation.reset()
+    }
+  }
+
+  function buscarPorIdInput() {
+    const id = Number(listaIdInput)
+    if (!Number.isInteger(id) || id <= 0) return
+    elegirSolicitud(id)
+  }
+
+  // Volcar el DTO cargado al formulario. Los selects guardan ids como string, asi que cada
+  // catalogo anidado aporta su propia PK.
+  function dtoACampos(s: SolNImplantacionDto): CamposFormulario {
+    return {
+      estadoId: String(s.estado.idEstado),
+      sistemaId: String(s.sistema.idSistema),
+      responsableProyectoId: String(s.responsableProyecto.idResponsable),
+      responsableDesarrolloId: String(s.responsableDesarrollo.idResponsable),
+      responsableImplantacionId: String(s.responsableImplantacion.idResponsable),
+      ambienteId: String(s.ambiente.id),
+      proyecto: s.proyecto,
+      version: s.version,
+      descripcion: s.descripcion ?? '',
+      fechaPlanteada: aInputDatetime(s.fechaImplantacionPlaneada),
+      fechaReal: aInputDatetime(s.fechaImplantacionReal),
+    }
+  }
+
+  function cargarSolicitud(dto: SolNImplantacionConComponentesDto) {
+    const nuevos = dtoACampos(dto.implantacion)
+    // keepDefaultValues NO es opcional aca, aunque lo parezca.
+    //
+    // form.reset(valores) hace DOS cosas: pone los valores en el store Y reemplaza
+    // options.defaultValues por ellos. Lo segundo es veneno con useForm: el hook re-aplica
+    // las options del componente en CADA render, y update() resetea el store cuando los
+    // defaultValues que recibe no coinciden con los que tenia guardados. Como el componente
+    // siempre pasa CAMPOS_VACIOS, el render siguiente al reset veia "defaultValues
+    // cambiaron" y volvia a vaciar el formulario.
+    //
+    // El sintoma era enganoso: la solicitud SI se cargaba (el stepper avanzaba y
+    // desbloqueaba los pasos, porque eso es estado de React), pero los campos y el resumen
+    // quedaban vacios. Con keepDefaultValues los defaults siguen siendo CAMPOS_VACIOS,
+    // update() no encuentra diferencia y los valores cargados sobreviven.
+    //
+    // No se pierde nada: el "valor original" contra el que se detectan cambios es
+    // `baseline`, que mantiene este hook, no los defaultValues de la libreria.
+    form.reset(nuevos, { keepDefaultValues: true })
+    setBaseline(nuevos)
+    const cargados: ComponenteEditable[] =
+      dto.componentes.length === 0
+        ? [{ ...COMPONENTE_VACIO }]
+        : dto.componentes.map((c) => ({
+            id: c.id,
+            componente: c.componente,
+            version: c.version,
+            ubicacion: c.ubicacion,
+          }))
+    setComponentesEditables(cargados)
+    componentesOriginalRef.current = cargados
+  }
+
+  // Se guarda contra el id de la solicitud ELEGIDA y no contra solicitudIdActual: ese
+  // estado lo reasigna la propia carga, y comparar contra el reentraria en bucle.
+  useEffect(() => {
+    if (accion !== 'actualizar' && accion !== 'consultar') return
+    if (!buscarSolicitudMutation.isSuccess) return
+    if (!catalogosListos) return
+    const dto = buscarSolicitudMutation.data
+    const id = dto.implantacion.idImplantacion
+    if (baselineIdRef.current === id) return
+    baselineIdRef.current = id
+
+    cargarSolicitud(dto)
+    // Toda la cadena queda a la vista de una sola vez: la solicitud ya existe, no hay nada
+    // que esperar para mirar sus paneles.
+    desbloquearHasta(ultimoPaso)
+    api?.scrollTo(pasoDe('registro'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    accion,
+    buscarSolicitudMutation.isSuccess,
+    buscarSolicitudMutation.data,
+    catalogosListos,
+  ])
+
+  // Los nombres que usa la pantalla para distinguir las dos cargas. En produccion es LA
+  // MISMA mutacion (un solo GET con componentes): los alias existen para que el JSX siga
+  // leyendose por accion, no para que haya dos requests.
+  const actualizarCargaMutation = buscarSolicitudMutation
+  const consultarMutation = buscarSolicitudMutation
+
+  // Con una solicitud ya cargada, TODOS sus pasos siguen a la vista aunque el ambiente
+  // acabe de agregar dos. El efecto de arriba solo recorta cuando sobran pasos; este
+  // acompaña cuando aparecen. Sin el, cargar una solicitud de produccion dejaba
+  // Documentacion y Vo.Bo. bloqueados: cuando corrio la carga, llevaPaneles todavia era
+  // false (el ambiente lo pone el form.reset de esa misma carga, un render despues).
+  useEffect(() => {
+    if (baselineIdRef.current === null) return
+    desbloquearHasta(ultimoPaso)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ultimoPaso, baseline])
+
+  const huboCambios =
+    baseline !== null && JSON.stringify(campos) !== JSON.stringify(baseline)
+  const huboCambiosComponentes =
+    JSON.stringify(componentesEditables) !==
+    JSON.stringify(componentesOriginalRef.current)
+  const hayAlgoQueGuardar = huboCambios || huboCambiosComponentes
+
+  // --- Actualizar: PUT de la solicitud ---
+  const [guardadoConfirmado, setGuardadoConfirmado] = useState(false)
+  const actualizarImplantacionMutation = useMutation({
+    mutationFn: () => {
+      if (solicitudIdActual === null) {
+        throw new Error('No hay ninguna solicitud elegida para guardar')
+      }
+      return updateSolicitudImplantacion(
+        solicitudIdActual,
+        camposYComponentesADto(campos, componentesEditables, solicitudIdActual),
+      )
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['implantaciones'] })
+      setBaseline(campos)
+      componentesOriginalRef.current = componentesEditables
+      setGuardadoConfirmado(true)
+    },
+  })
+
+  function guardarCambios() {
+    if (!hayAlgoQueGuardar || !formularioCompleto) return
+    setGuardadoConfirmado(false)
+    actualizarImplantacionMutation.mutate()
+  }
+
+  // --- Clonar: no hay endpoint de clonado, se arma en el front ---
+  //
+  // Es el MISMO GET que usa "elegir solicitud" (solicitud + componentes); la unica
+  // diferencia es que el resultado entra al formulario SIN id: ni el de la solicitud ni los
+  // de sus componentes. Asi el POST que sigue crea una nueva y no pisa la original.
+  const [clonarAbierto, setClonarAbierto] = useState(false)
+  const clonarMutation = useMutation({
+    mutationFn: (id: number) => fetchSolicitudImplantacionConComponete(id),
+    onSuccess: (dto) => {
+      const copia = dtoACampos(dto.implantacion)
+      // La fecha real no se clona: la copia todavia no se implanto.
+      // keepDefaultValues por el mismo motivo que en cargarSolicitud(): sin el, el render
+      // siguiente borra la copia entera y el formulario de alta queda en blanco.
+      form.reset({ ...copia, fechaReal: '' }, { keepDefaultValues: true })
+      setComponentesNuevos(
+        dto.componentes.length === 0
+          ? [{ ...COMPONENTE_VACIO }]
+          : dto.componentes.map((c) => ({
+              id: null,
+              componente: c.componente,
+              version: c.version,
+              ubicacion: c.ubicacion,
+            })),
+      )
+      setClonarAbierto(false)
+    },
+  })
+
+  function clonarDesde(id: number) {
+    clonarMutation.mutate(id)
+  }
+
+  // --- 📋 PLANTILLAS DE CHECKLIST ---
+  //
+  // 👀 Apagadas: client.ts solo tiene fetchSolNImplChecklistTemplPorId (UNA plantilla por
+  // id). Faltan el listado y el guardado, asi que el contrato se devuelve completo pero con
+  // `noDisponible` lleno: el editor dibuja el bloque, lo muestra apagado con el motivo, y
+  // el dia que existan los endpoints se cambia SOLO este objeto.
+  const [errorPlantilla, setErrorPlantilla] = useState<string | null>(null)
+  const plantillasChecklist: PlantillasChecklistApi = {
+    query: { data: [], isLoading: false },
+    arquitecturas: (catalogosQuery.data?.lstCatTipoArquitectura ?? []).map(
+      (a) => ({ id: a.id, nombre: a.nombre }),
+    ),
+    aplicar: () =>
+      setErrorPlantilla('Todavía no hay endpoint para leer plantillas.'),
+    guardar: () =>
+      setErrorPlantilla('Todavía no hay endpoint para guardar plantillas.'),
+    trabajando: false,
+    error: errorPlantilla,
+    guardada: null,
+    noDisponible:
+      'Las plantillas de checklist todavía no tienen endpoints: falta el listado y el guardado.',
+  }
+
+  // --- ⭐ El envio de la verificacion: checklist + pruebas + documento + aviso ---
+  //
+  // Todo cuelga del MISMO id_implantacion (IMPL_CHECKLIST, IMPL_PRUEBAS, IMPL_DOCUMENTO,
+  // IMPL_AVISO_VERSIONES e IMPL_VOBO apuntan todas a SOL_N_IMPLANTACION), asi que es una
+  // sola secuencia contra un solo id.
+  //
+  // Las filas incompletas NO se mandan: filaChecklistADto/filaPruebaADto devuelven null y
+  // se filtran. Es el mismo criterio con el que la pantalla las marca en ambar.
+  async function enviarVerificacion() {
+    const id =
+      crearImplantacionMutation.data?.implantacion.idImplantacion ??
+      solicitudIdActual
+    if (id === null || id === undefined) {
+      throw new Error(
+        'Todavía no hay una solicitud a la que colgarle la verificación',
+      )
+    }
+
+    const filasChecklist = checklist
+      .map((f) => filaChecklistADto(f, id))
+      .filter((d): d is NonNullable<typeof d> => d !== null)
+    for (const fila of filasChecklist) {
+      await crearImplChecklistPorId(fila)
+    }
+
+    const filasPruebas = pruebas
+      .map((p) => filaPruebaADto(p, id))
+      .filter((d): d is NonNullable<typeof d> => d !== null)
+    for (const fila of filasPruebas) {
+      await crearSolNImplantacionPruebas(fila)
+    }
+
+    // 👀 FALTA ACLARAR UN ID: documento y aviso de versiones no se envian.
+    //
+    // Las dos tablas son 1:1 con la solicitud -- IMPL_DOCUMENTO.ID_IMPLANTACION e
+    // IMPL_AVISO_VERSIONES.ID_IMPLANTACION son NOT NULL **UNIQUE** -- asi que la fila queda
+    // determinada por la solicitud y por eso los endpoints son PUT y no POST.
+    //
+    // Lo que no esta claro es QUE id esperan:
+    //   actualizarSolNImplantacionDocumento(id, dto)  -> /solicitudesNImplDocumento/{id}
+    //   actualizarSolicitudesImplAvisoVersiones(dto)  -> el id va en el cuerpo
+    //
+    // Si ese {id} es ID_IMPLANTACION_DOCUMENTO (la PK de la fila) y le mando
+    // ID_IMPLANTACION, piso el documento de OTRA solicitud sin error ninguno. Por eso no
+    // lo adivino: callarse pierde un dato, acertar mal corrompe otro.
+    //
+    // Para prenderlo hacen falta dos cosas, en este orden:
+    //   1. confirmar si el {id} es el de la fila o el de la implantacion;
+    //   2. si es el de la fila, leerla primero (consultarSolNImplantacionDocumento) y usar
+    //      el id que devuelva.
+    // Los datos ya estan juntados en este punto:
+    //   documento -> { completo: documento.completo, comentario: documento.comentario }
+    //   aviso     -> { reporte: aviso.reporte }
+    //
+    // Las dos columnas de texto son NOT NULL (COMENTARIO y REPORTE, VARCHAR(100)): la
+    // pantalla ya las pide obligatorias, asi que cuando se prenda no hay que validar nada mas.
+
+    queryClient.invalidateQueries({ queryKey: ['implantaciones'] })
+    queryClient.invalidateQueries({ queryKey: ['vobo'] })
+  }
+
+  // ⭐ Un solo envio en vuelo: su isPending bloquea los botones y la navegacion.
+  const cadenaMutation = useMutation({
+    mutationFn: enviarVerificacion,
+    onSuccess: () => {
+      const indice = pasoDe('vobo')
+      if (indice !== -1) {
+        desbloquearHasta(indice)
+        api?.scrollTo(indice)
+      }
+    },
+  })
+
+  function enviarCadena() {
+    cadenaMutation.mutate()
+  }
+
+  function continuarCadena(siguientePaso: number) {
+    desbloquearHasta(siguientePaso)
+    api?.scrollTo(siguientePaso)
+  }
+
+  // ¿Ya hay una solicitud cargada para mostrar sus pasos de verificacion?
+  const cadenaLista =
+    accion === 'crear'
+      ? crearImplantacionMutation.isSuccess
+      : buscarSolicitudMutation.isSuccess
+
+  // --- Reinicios ---
+  function resetearPaneles() {
+    setChecklist([])
+    setPruebas([])
+    setDocumento({ ...DOCUMENTO_VACIO })
+    setAviso({ ...AVISO_VERSION_VACIO })
+    setVoBoId(null)
+    cadenaMutation.reset()
+    setErrorPlantilla(null)
+  }
+
+  function crearOtra() {
+    form.reset(CAMPOS_VACIOS)
+    setComponentesNuevos([{ ...COMPONENTE_VACIO }])
+    setSolicitudIdActual(null)
+    crearImplantacionMutation.reset()
+    resetearPaneles()
+    maxStepRef.current = 0
+    setMaxStep(0)
+    api?.scrollTo(0)
+  }
+
+  function actualizarOtra() {
+    form.reset(CAMPOS_VACIOS)
+    setComponentesEditables([])
+    componentesOriginalRef.current = []
+    setSolicitudIdActual(null)
+    setBaseline(null)
+    baselineIdRef.current = null
+    setListaIdInput('')
+    setGuardadoConfirmado(false)
+    buscarSolicitudMutation.reset()
+    actualizarImplantacionMutation.reset()
+    resetearPaneles()
+    maxStepRef.current = 0
+    setMaxStep(0)
+    api?.scrollTo(0)
+  }
+
+  const consultarOtra = actualizarOtra
+
+  function empezarDeNuevo() {
+    if (accion === 'crear') {
+      crearOtra()
+    } else {
+      actualizarOtra()
+    }
+  }
+
+  // ◽ RESUMEN -- EL CONTENIDO: una seccion por paso del flujo, en el mismo orden que el
+  // stepper. Cada una aparece como "guardada" cuando el backend ya la tiene, o como "sin
+  // enviar" cuando hay algo escrito que todavia no salio.
+  const seccionesResumen: SeccionResumen[] = []
+  function agregarSeccion(
+    titulo: string,
+    filas: FilaResumen[],
+    pendiente = false,
+  ) {
+    seccionesResumen.push({ titulo, filas, pendiente })
+  }
+
+  if (accion === 'crear' || accion === 'actualizar') {
+    // Las filas de la solicitud salen SIEMPRE de camposAVistaPrevia(), que es quien
+    // resuelve cada id de catalogo a su texto ("Produccion", no "3"). Antes esta seccion
+    // listaba solo Proyecto y Version: el resumen se veia casi vacio aunque el formulario
+    // estuviera completo, porque estado, sistema, los tres responsables, el ambiente, las
+    // fechas y la descripcion no aparecian en ninguna parte.
+    //
+    // Un catalogo todavia sin elegir resuelve a '' y se muestra como '—', asi que la
+    // seccion crece sola a medida que se llena el formulario en vez de aparecer de golpe.
+    const vistaResumen = camposAVistaPrevia(campos)
+    const o = (valor: string | null): string =>
+      valor === null || valor.trim() === '' ? '—' : valor
+    // Cualquier campo de la solicitud con algo escrito alcanza para mostrar la seccion:
+    // se mira el formulario crudo y no la vista, porque un catalogo elegido ya cuenta
+    // aunque su texto todavia no haya llegado del backend.
+    const algoEscritoEnSolicitud = Object.values(campos).some(
+      (valor) => valor.trim() !== '',
+    )
+
+    function filasSolicitud(): FilaResumen[] {
+      return [
+        { etiqueta: 'Proyecto', valor: o(vistaResumen.proyecto) },
+        { etiqueta: 'Versión', valor: o(vistaResumen.version) },
+        { etiqueta: 'Estado', valor: o(vistaResumen.estado) },
+        { etiqueta: 'Sistema', valor: o(vistaResumen.sistema) },
+        { etiqueta: 'Ambiente', valor: o(vistaResumen.ambiente) },
+        { etiqueta: 'Resp. proyecto', valor: o(vistaResumen.responsableProyecto) },
+        { etiqueta: 'Resp. desarrollo', valor: o(vistaResumen.responsableDesarrollo) },
+        {
+          etiqueta: 'Resp. implantación',
+          valor: o(vistaResumen.responsableImplantacion),
+        },
+        { etiqueta: 'Fecha planteada', valor: o(vistaResumen.fechaPlanteada) },
+        { etiqueta: 'Fecha real', valor: o(vistaResumen.fechaReal) },
+        { etiqueta: 'Descripción', valor: o(vistaResumen.descripcion) },
+      ]
+    }
+
+    const creada = crearImplantacionMutation.data?.implantacion
+    if (creada !== undefined) {
+      // Ya guardada: el id lo pone el backend, el resto se sigue leyendo del formulario
+      // para que editar despues del alta se refleje en el acto.
+      agregarSeccion('Solicitud', [
+        { etiqueta: 'Id', valor: `#${creada.idImplantacion}` },
+        ...filasSolicitud(),
+      ])
+    } else if (solicitudIdActual !== null) {
+      agregarSeccion('Solicitud', [
+        { etiqueta: 'Id', valor: `#${solicitudIdActual}` },
+        ...filasSolicitud(),
+      ])
+    } else if (algoEscritoEnSolicitud) {
+      // Sin id todavia: la seccion va marcada como pendiente (nada de esto salio al
+      // backend). Aparece recien cuando hay ALGO escrito, para que el resumen no arranque
+      // con once guiones.
+      agregarSeccion('Solicitud', filasSolicitud(), true)
+    }
+
+    const enviado = voBo !== null
+    const conChecklist = checklist.some(
+      (f) => f.seccion.trim() !== '' || f.actividad.trim() !== '',
+    )
+    const conPruebas = pruebas.some(
+      (p) => p.idTipoPrueba !== null || p.ruta.trim() !== '',
+    )
+    const conDocumento = documento.completo || documento.comentario.trim() !== ''
+    const conAviso = aviso.reporte.trim() !== ''
+
+    if (conChecklist || enviado) {
+      agregarSeccion(
+        'Checklist',
+        [
+          { etiqueta: 'Filas', valor: String(checklist.length) },
+          {
+            etiqueta: 'Vo.Bo.',
+            valor: voBo?.checklist === true ? 'Completo' : 'Pendiente',
+          },
+        ],
+        !enviado,
+      )
+    }
+    if (conPruebas || enviado) {
+      agregarSeccion(
+        'Pruebas',
+        [
+          { etiqueta: 'Filas', valor: String(pruebas.length) },
+          {
+            etiqueta: 'Vo.Bo.',
+            valor: voBo?.pruebas === true ? 'Completo' : 'Pendiente',
+          },
+        ],
+        !enviado,
+      )
+    }
+    if (conDocumento || conAviso || enviado) {
+      agregarSeccion(
+        'Documentación',
+        [
+          {
+            etiqueta: 'Documento',
+            valor: documento.completo ? 'Marcado' : 'Sin marcar',
+          },
+          {
+            etiqueta: 'Aviso de versiones',
+            valor: conAviso ? 'Cargado' : 'Sin cargar',
+          },
+          {
+            etiqueta: 'Vo.Bo.',
+            valor: voBo?.documentacion === true ? 'Completo' : 'Pendiente',
+          },
+        ],
+        !enviado,
+      )
+    }
+    if (voBo !== null) {
+      const listos = [voBo.checklist, voBo.pruebas, voBo.documentacion].filter(
+        Boolean,
+      ).length
+      agregarSeccion('Vo.Bo.', [
+        { etiqueta: 'Verificado', valor: `${listos} de 3` },
+      ])
+    }
+  }
+
+  // ◽ RESUMEN -- LA ANIMACION (opcional: el resumen funciona sin esto).
+  //
+  // HOY ESTA APAGADA: el Card del formulario ya NO lleva ref={cardRef}, y todo el efecto
+  // esta gateado por cardRef.current. Para prenderla, poner el ref de vuelta -- una linea.
+  const cardRef = useRef<HTMLDivElement>(null)
+  const resumenRef = useRef<HTMLDivElement>(null)
+  const seccionesAnteriorRef = useRef(0)
+  const montadoRef = useRef(false)
+  const [transformacion, setTransformacion] = useState<{
+    desde: DOMRect
+    hasta: DOMRect
+  } | null>(null)
+
+  // Dos rects son "el mismo" si no se mueven ni un pixel: animar de un rect a si mismo no
+  // dispara ninguna transicion, asi que el fantasma se montaria y no se desmontaria nunca.
+  function mismoRect(a: DOMRect, b: DOMRect): boolean {
+    return (
+      Math.abs(a.top - b.top) < 1 &&
+      Math.abs(a.left - b.left) < 1 &&
+      Math.abs(a.width - b.width) < 1 &&
+      Math.abs(a.height - b.height) < 1
+    )
+  }
+
+  const cantidadSecciones = seccionesResumen.length
+  useEffect(() => {
+    if (!montadoRef.current) {
+      montadoRef.current = true
+      seccionesAnteriorRef.current = cantidadSecciones
+      return
+    }
+    if (
+      cantidadSecciones > seccionesAnteriorRef.current &&
+      cardRef.current !== null
+    ) {
+      const desde = cardRef.current.getBoundingClientRect()
+      if (desde.width === 0 || desde.height === 0) {
+        seccionesAnteriorRef.current = cantidadSecciones
+        return
+      }
+      const cuadro = requestAnimationFrame(() => {
+        const contenido = resumenRef.current?.querySelector(
+          '[data-slot="card-content"]',
+        )
+        const filaNueva = contenido?.lastElementChild
+        if (filaNueva != null) {
+          const hasta = filaNueva.getBoundingClientRect()
+          if (hasta.width > 0 && hasta.height > 0 && !mismoRect(desde, hasta)) {
+            setTransformacion({ desde, hasta })
+          }
+        }
+      })
+      seccionesAnteriorRef.current = cantidadSecciones
+      return () => cancelAnimationFrame(cuadro)
+    }
+    seccionesAnteriorRef.current = cantidadSecciones
+  }, [cantidadSecciones])
+
+  function limpiarTransformacion() {
+    setTransformacion(null)
+  }
+
+  return {
+    // Estado global
+    accion,
+    elegirAccion,
+    empezarDeNuevo,
+
+    // 📌 PASOS DINAMICOS
+    conPaneles,
+    llevaPaneles,
+    pasos,
+    ultimoPaso,
+    pasoDe,
+    trasPaso,
+
+    // Carrusel
+    api,
+    setApi,
+    current,
+    maxStep,
+    irAPaso,
+    anterior,
+
+    // ◽ RESUMEN
+    esEscritorio,
+    resumenPanelRef,
+    resumenColapsado,
+    setResumenColapsado,
+    alternarResumen,
+    cardRef,
+    resumenRef,
+    seccionesResumen,
+    transformacion,
+    limpiarTransformacion,
+
+    // Formulario
+    form,
+    campos,
+    camposAVistaPrevia,
+    catalogoCompleto,
+    responsablesCompletos,
+    datosProyectoCompletos,
+    componentesCompletos,
+    formularioCompleto,
+
+    // Catalogos
+    estadosQuery,
+    sistemasQuery,
+    responsablesQuery,
+    ambientesQuery,
+    etapasQuery,
+    tiposPruebaQuery,
+    catalogosListos,
+
+    // Lista y filtros
+    solicitudesQuery,
+    filtroEstadoId,
+    setFiltroEstadoId,
+    filtroSistemaId,
+    setFiltroSistemaId,
+    filtroAmbienteId,
+    setFiltroAmbienteId,
+
+    // Componentes
+    componentesNuevos,
+    agregarComponenteNuevo: accionesNuevos.agregar,
+    cambiarComponenteNuevo: accionesNuevos.cambiar,
+    quitarComponenteNuevo: accionesNuevos.quitar,
+    componentesEditables,
+    agregarComponenteEditable: accionesEditables.agregar,
+    cambiarComponenteEditable: accionesEditables.cambiar,
+    quitarComponenteEditable: accionesEditables.quitar,
+
+    // Crear
+    crearImplantacionMutation,
+    crearSolicitudConComponentes,
+    crearOtra,
+
+    // 🔳 Clonar
+    clonarAbierto,
+    setClonarAbierto,
+    clonarMutation,
+    clonarDesde,
+
+    // Elegir / cargar
+    listaIdInput,
+    setListaIdInput,
+    cambiarListaIdInput,
+    buscarPorIdInput,
+    elegirSolicitud,
+    buscarSolicitudMutation,
+    actualizarCargaMutation,
+    consultarMutation,
+    solicitudIdActual,
+    baseline,
+    cadenaLista,
+
+    // Actualizar
+    hayAlgoQueGuardar,
+    guardarCambios,
+    guardadoConfirmado,
+    actualizarImplantacionMutation,
+    actualizarOtra,
+    consultarOtra,
+
+    // Paneles de verificacion
+    checklist,
+    checklistAcciones,
+    pruebas,
+    pruebasAcciones,
+    documento,
+    setDocumento,
+    aviso,
+    setAviso,
+    plantillasChecklist,
+
+    // Vo.Bo.
+    voBo,
+    voBoId,
+    setVoBoId,
+    actualizarVoBo,
+    voBoMutation,
+    voBoLoading: voBoQuery.isLoading,
+
+    // ⭐ Envio de la verificacion
+    cadenaMutation,
+    enviarCadena,
+    enviarVerificacion,
+    continuarCadena,
+  }
+}
+
+// El tipo de todo lo que devuelve el hook. BotonesEnvio y los Campo* lo usan para no
+// repetir firmas: SolImplantacionFormApi['form'], SolImplantacionFormApi['cadenaMutation'].
+export type SolImplantacionFormApi = ReturnType<typeof useSolImplantacionForm>
