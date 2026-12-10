@@ -1,5 +1,5 @@
 import { useMatchRoute, type LinkProps } from "@tanstack/react-router"
-import { FileTextIcon, LogOutIcon, type LucideIcon } from "lucide-react"
+import { FileTextIcon, FlaskConicalIcon, LogOutIcon, type LucideIcon } from "lucide-react"
 import type { DrillMenu2Item } from "@/components/ui/DrillMenu2"
 import { useMenuSolicitudes } from "./menuSolicitudes"
 
@@ -45,6 +45,17 @@ export function useSecciones(): SeccionNav[] {
       // llega a ser la ruta activa.
       rutas: ["/solicitud/$id"],
       submenu: menuSolicitudes,
+    },
+    {
+      // 🧪 EJEMPLO: no es parte del flujo de produccion. Es la unica pantalla que consume
+      // ⏰ recordatorios y 📧 correos, que llegaron en el merge con UiV2Fiction sin
+      // consumidor. Se lista en el menu para que se pueda abrir y ver; cuando el correo se
+      // cablee de verdad en el wizard, esta entrada y su pagina se borran juntas.
+      id: "ejemplo-correos",
+      label: "Ejemplo correos",
+      descripcion: "Recordatorios por plazo y correos simulados.",
+      icon: FlaskConicalIcon,
+      to: "/ejemplo-correos",
     },
   ]
 }
