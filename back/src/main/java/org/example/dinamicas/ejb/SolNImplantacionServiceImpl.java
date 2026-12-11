@@ -7,8 +7,7 @@ import org.example.comun.CrudServiceBase;
 import org.example.comun.ReferenciaInvalidaException;
 import org.example.comun.ReglaDeNegocioException;
 import org.example.comun.RequestResponseMapper;
-import org.example.comun.correo.ServicioCorreo;
-import org.example.dinamicas.correo.PlantillasCorreoImplantacion;
+import org.example.dinamicas.service.NotificacionImplantacionService;
 import org.example.dinamicas.dto.ComponenteRequestDto;
 import org.example.dinamicas.dto.ImplantacionConComponentesDto;
 import org.example.dinamicas.dto.ImplantacionConComponentesRequestDto;
@@ -53,9 +52,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
     // actualizar() no avisa, porque una correccion de datos no es un hecho que haya que
     // anunciarle a los tres responsables.
     @Inject
-    private PlantillasCorreoImplantacion plantillasCorreo;
-    @Inject
-    private ServicioCorreo servicioCorreo;
+    private NotificacionImplantacionService notificaciones;
 
     // Aca estaban inyectados ademas los 5 repositorios y los 5 mappers de los paneles
     // (checklist, pruebas, documento, aviso de versiones, VoBo). Los usaba un solo metodo,
@@ -139,10 +136,11 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
         List<ImplComponenteEty> componentesCreados = componenteRepository.insertAll(hijos);
 
         // El aviso sale DESPUES de que los dos inserts salieron bien: si el de componentes
-        // falla, no se anuncio una solicitud que no quedo registrada. El envio es asincrono
-        // y se traga sus propios errores (ver ServicioCorreoImpl), asi que no puede hacer
-        // fallar el alta ni devolverle un 500 al usuario por un problema de SMTP.
-        servicioCorreo.enviar(plantillasCorreo.delAlta(creada));
+        // falla, no se anuncio una solicitud que no quedo registrada. El texto se arma en
+        // esta transaccion y el envio queda en segundo plano (ver
+        // TransmisionService.enviarEnSegundoPlano), asi que un problema de SMTP no puede
+        // hacer fallar el alta ni devolverle un 500 al usuario.
+        notificaciones.avisarAlta(creada);
 
         return new ImplantacionConComponentesDto(
                 solNImplantacionMapper.toDto(creada),

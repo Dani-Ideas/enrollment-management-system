@@ -26,8 +26,10 @@ import type {
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
   SolRImplantacionChecklistTemplateDto,
+  NotificacionImplantacionDto,
+  NotificacionImplantacionRequestDto,
 } from './types'
-const API_BASE = "/portal-gdso-des/api";
+const API_BASE = "/proyecto-debut-des/api";
 const V2 = "/v2";
 
 const axiosClient = axios.create({
@@ -59,8 +61,35 @@ const RUTAS = {
   // Solicitudes de Nueva Implantación
   solicitudesNImplDocumento: '/solicitudesNImplDocumento',
   solicitudesNImplPruebas: '/solicitudesNImplPruebas',
+
+  // 📧 Correos de aviso
+  correosImplantacion: '/correos/implantacion',
 } as const
 // control de errores
+
+// El error que sale de request(): el mensaje legible MAS el codigo HTTP.
+//
+// El codigo hace falta afuera: sin el, quien recibe el error no puede distinguir "no
+// existe" (404) de "se cayo el servidor" (500), y termina reintentando cosas que nunca van
+// a funcionar -- que es justo lo que hacia TanStack Query con el Vo.Bo.
+export class ErrorHttp extends Error {
+  readonly status: number | null
+
+  constructor(mensaje: string, status: number | null) {
+    super(mensaje)
+    this.name = "ErrorHttp"
+    this.status = status
+  }
+}
+
+export function esStatus(error: unknown, status: number): boolean {
+  return error instanceof ErrorHttp && error.status === status
+}
+
+function statusDe(error: unknown): number | null {
+  return axios.isAxiosError(error) ? (error.response?.status ?? null) : null
+}
+
 function parseErrorBody(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const body: unknown = error.response?.data;
@@ -83,9 +112,36 @@ async function request<T>(path: string, config?: AxiosRequestConfig): Promise<T>
     const response = await axiosClient.request<T>({ url: path, ...config });
     return response.data;
   } catch (error) {
-    throw new Error(parseErrorBody(error));
+    throw new ErrorHttp(parseErrorBody(error), statusDe(error));
   }
 }
+// 🚫 AMBIENTES QUE NO SE MUESTRAN.
+//
+// El catálogo de ambientes se sirve entero desde /v2/catalogos, y la base tiene filas que
+// la pantalla no debe ofrecer. Acá se filtran por NOMBRE (sin distinguir mayúsculas ni
+// espacios de sobra), que es el único dato estable: el id depende de cómo se cargó la base.
+//
+// EL FILTRO VA ACÁ, en el fetch de catálogos generales, y no en cada pantalla. Todas las
+// listas de ambientes del front cuelgan de CATALOGOS_GENERALES_QUERY, cuyo queryFn es
+// justamente fetchCatalogosGenerales, y nadie llama a este fetch desde afuera de este
+// archivo. Filtrando una vez acá, el ambiente desaparece de los cinco lugares que lo
+// muestran (el menú de solicitudes, el select del formulario, el tablero y el panel) sin
+// tocarlos.
+//
+// Lo que esto NO hace, y conviene saberlo:
+//   - una solicitud YA GUARDADA en ese ambiente sigue mostrándolo: viene anidada dentro de
+//     /v2/solicitudesImplantacion, no del catálogo;
+//   - un POST armado a mano con ese id igual pasa. El backend resuelve el ambiente contra
+//     la base (MiniFormAmbMapper.desdeId) y no sabe nada de esta lista. Para cerrarlo de
+//     verdad hay que filtrarlo también del lado del servidor.
+const AMBIENTES_VEDADOS = ["desarrollo"]
+
+function esAmbienteVedado(nombre: string | null | undefined): boolean {
+  if (nombre === null || nombre === undefined) return false
+  const normalizado = nombre.trim().toLowerCase()
+  return AMBIENTES_VEDADOS.includes(normalizado)
+}
+
 export const CATALOGOS_GENERALES_QUERY = {
   queryKey: ["catalogos-generales"] as const,
   queryFn: fetchCatalogosGenerales,
@@ -93,7 +149,12 @@ export const CATALOGOS_GENERALES_QUERY = {
 } as const;
 // GET /api/v2/catalogos
 export function fetchCatalogosGenerales(): Promise<CatalogosGeneralesDto> {
-  return request<CatalogosGeneralesDto>(`${V2}${RUTAS.catalogos}`);
+  return request<CatalogosGeneralesDto>(`${V2}${RUTAS.catalogos}`).then((catalogos) => {
+    catalogos.lstCatAmbiente = (catalogos.lstCatAmbiente ?? []).filter(
+      (ambiente) => !esAmbienteVedado(ambiente.nombre),
+    );
+    return catalogos;
+  });
 }
 // GET /api/v2/solicitudesImplantacion
 export function fetchSolicitudesImplantacion(): Promise<SolNImplantacionDto[]> {
@@ -188,10 +249,18 @@ export function fetchEstado(id: number): Promise<CatEstadoDto> {
     .then((res) => res.data);
 }
 
+// La misma regla que en el catálogo: si alguien pide por id un ambiente vedado, no se lo
+// devuelve. Hoy nadie llama a esto, pero dejar la puerta abierta sería dejar una forma de
+// traerlo de vuelta a la pantalla.
 export function fetchAmbiente(id: number): Promise<CatAmbienteDto> {
   return axiosClient
     .get<CatAmbienteDto>(`${V2}${RUTAS.ambientes}/${id}`)
-    .then((res) => res.data);
+    .then((res) => {
+      if (esAmbienteVedado(res.data.nombre)) {
+        throw new Error(`El ambiente ${res.data.nombre} no está disponible.`);
+      }
+      return res.data;
+    });
 }
 
 export function fetchImplantaciones(): Promise<SolNImplantacionDto[]> {
@@ -325,9 +394,18 @@ export function updateImplResultadosPorId(id: number, dto: SolNImplantacionResul
       .then((res) => res.data);
 }
 // GET /api/v2/solicitudesImplVOBO/{id}
-export function fetchSolNImplVOBOPorId(id: number): Promise<SolNImplantacionVOBODto> {
-  return axiosClient.get<SolNImplantacionVOBODto>(`${V2}${RUTAS.solicitudesImplVOBO}/${id}`)
-      .then((res) => res.data);
+//
+// 404 -> null, NO error. Una solicitud recien creada todavia no tiene fila en IMPL_VOBO:
+// el PUT es el que la crea. Que "no exista todavia" no es una falla, y tratarlo como tal
+// hacia que TanStack Query reintentara tres veces cada vez que se abria el paso (los
+// cuatro 404 seguidos en la consola).
+export function fetchSolNImplVOBOPorId(id: number): Promise<SolNImplantacionVOBODto | null> {
+  return request<SolNImplantacionVOBODto>(`${V2}${RUTAS.solicitudesImplVOBO}/${id}`).catch(
+    (error: unknown) => {
+      if (esStatus(error, 404)) return null;
+      throw error;
+    },
+  );
 }
 
 // PUT /api/v2/solicitudesImplVOBO/{id}
@@ -338,6 +416,23 @@ export function updateSolNImplVOBOPorId(
   return axiosClient
       .put<SolNImplantacionVOBODto>(`${V2}${RUTAS.solicitudesImplVOBO}/${id}`, dto)
       .then((res) => res.data);
+}
+
+// 📧 POST /api/v2/correos/implantacion
+//
+// El único envío de correo del front. Va por request() para que un error llegue como
+// ProblemDetails ya traducido, igual que el resto.
+//
+// Un 502 (el SMTP rechazó el correo) sale como Error acá; un 200 con simulado=true NO es un
+// error: el servidor no tiene recurso de correo y el mensaje quedó en su log. Quien llama
+// lo distingue por el campo, no por la excepción.
+export function enviarNotificacionImplantacion(
+  payload: NotificacionImplantacionRequestDto,
+): Promise<NotificacionImplantacionDto> {
+  return request<NotificacionImplantacionDto>(`${V2}${RUTAS.correosImplantacion}`, {
+    method: "POST",
+    data: payload,
+  });
 }
 
 // GET /api/v2/solicitudesImplChecklistTemplates/{id}

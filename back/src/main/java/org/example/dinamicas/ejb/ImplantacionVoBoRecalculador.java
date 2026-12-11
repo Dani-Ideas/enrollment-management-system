@@ -3,8 +3,7 @@ package org.example.dinamicas.ejb;
 import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
 import org.example.comun.RecursoNoEncontradoException;
-import org.example.comun.correo.ServicioCorreo;
-import org.example.dinamicas.correo.PlantillasCorreoImplantacion;
+import org.example.dinamicas.service.NotificacionImplantacionService;
 import org.example.dinamicas.model.ImplantacionChecklistEty;
 import org.example.dinamicas.model.ImplantacionDocumentoEty;
 import org.example.dinamicas.model.ImplantacionPruebaEty;
@@ -49,9 +48,7 @@ public class ImplantacionVoBoRecalculador {
     // 📧 CORREOS: el aviso de "Vo.Bo. completo" sale de aca porque este es el unico punto
     // que sabe cuando los tres booleanos pasan a true.
     @Inject
-    private PlantillasCorreoImplantacion plantillasCorreo;
-    @Inject
-    private ServicioCorreo servicioCorreo;
+    private NotificacionImplantacionService notificaciones;
 
     public void recalcular(Long solicitudId) {
         List<ImplantacionChecklistEty> checklist = checklistRepository.findBySolicitudId(solicitudId);
@@ -92,9 +89,10 @@ public class ImplantacionVoBoRecalculador {
 
         boolean quedaCompleto = checklistCompleto && pruebasCompletas && documentacionCompleta;
         if (quedaCompleto && !estabaCompleto) {
-            // El envio es asincrono y se traga sus propios errores (ver ServicioCorreoImpl):
-            // que el SMTP falle no puede deshacer el recalculo del Vo.Bo.
-            servicioCorreo.enviar(plantillasCorreo.delVoBoCompleto(voBo.getSolicitud()));
+            // El texto se arma aca y el envio queda en segundo plano (ver
+            // TransmisionService.enviarEnSegundoPlano): que el SMTP falle no puede deshacer
+            // el recalculo del Vo.Bo.
+            notificaciones.avisarVoBoCompleto(voBo.getSolicitud());
         }
     }
 

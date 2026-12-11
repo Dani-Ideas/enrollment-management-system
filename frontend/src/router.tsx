@@ -6,7 +6,7 @@ import { routeTree } from "./routeTree.gen"
 // commitea a mano). Este archivo solo crea el router y registra sus tipos.
 export const router = createRouter({
   routeTree,
-  basepath: "/portal-gdso-des",
+  basepath: "/proyecto-debut-des",
 })
 
 declare module "@tanstack/react-router" {

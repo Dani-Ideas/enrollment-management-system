@@ -454,3 +454,65 @@ export interface ImplantacionCompletaDTO {
   avisoVersiones: SolNImplantacionAvisoVersionesDto | null
   voBo: SolNImplantacionVOBODto | null
 }
+
+// =============================================================================
+// 📧 CORREOS -- POST /api/v2/correos/implantacion
+// =============================================================================
+//
+// Espejo de NotificacionImplantacionRequestDto y NotificacionImplantacionDto del backend
+// (back/.../dinamicas/dto/). Si alla cambia un campo, cambia acá.
+//
+// Lo que NO está acá: a quién le llega. El backend resuelve los destinatarios desde
+// MINIFORMRESP.CORREO y su lista autorizada, y `para` es un PEDIDO del que sólo sobrevive
+// lo que ya estaba autorizado — por eso la respuesta trae `destinatarios`: es la única
+// forma de saber a quién le llegó de verdad.
+export interface NotificacionImplantacionRequestDto {
+  // Datos de la solicitud. `solicitudId` es null mientras el alta no se confirmó.
+  solicitudId: number | null
+  proyecto: string
+  version: string
+  sistema: string
+  ambiente: string
+  estado: string
+  descripcion: string
+  // Texto ya formateado, no fechas: el correo las muestra tal cual.
+  fechaPlanteada: string
+  fechaReal: string
+  responsableProyecto: string
+  responsableDesarrollo: string
+  responsableImplantacion: string
+
+  // Datos del paso. `paso` va como string libre: el backend no conoce los pasos del
+  // wizard, para él es una etiqueta con la que clasificar el aviso.
+  paso: string
+  tituloPaso: string
+  resumenPaso: string
+  detalles: string[]
+  pendientes: string[]
+
+  // "aviso" | "detalle" | "accion". Un valor desconocido cae en "aviso" del lado del
+  // servidor, no falla.
+  plantilla: string
+
+  // El borrador EDITADO por el usuario. Si van vacíos, el asunto y el cuerpo los arma el
+  // servidor con la misma plantilla (TemplateImplantacion).
+  asunto: string
+  cuerpo: string
+  // A quién pide mandarlo, separado por coma o ";". Vacío = a todos los responsables.
+  para: string
+}
+
+export interface NotificacionImplantacionDto {
+  // enviado: salió, o quedó en el log en modo simulado.
+  enviado: boolean
+  // simulado: el servidor no tiene recurso de correo configurado y el mensaje quedó en su
+  // log en vez de salir a la red. Se dice en pantalla, no se disimula.
+  simulado: boolean
+  // fallo: el SMTP lo rechazó. Es el único caso que llega con HTTP 502.
+  fallo: boolean
+  mensaje: string
+  solicitudId: number | null
+  asunto: string
+  // A quién le llegó de verdad.
+  destinatarios: string[]
+}

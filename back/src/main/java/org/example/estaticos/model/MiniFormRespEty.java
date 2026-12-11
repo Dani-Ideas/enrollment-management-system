@@ -31,7 +31,7 @@ public class MiniFormRespEty {
     private String nombreLargo;
 
     // 📧 CORREO: la direccion a la que se le avisan las implantaciones donde esta persona
-    // es responsable (ver dinamicas/correo/PlantillasCorreoImplantacion).
+    // es responsable (ver dinamicas/ejb/NotificacionImplantacionServiceImpl).
     //
     // NULLABLE a proposito, por dos razones:
     //
@@ -40,7 +40,7 @@ public class MiniFormRespEty {
     //     agregue y que despues todo insert y update muera sin decir por que. Nullable se
     //     agrega sin tocar las filas existentes;
     //   - un responsable sin correo es un caso normal, no un error: su solicitud
-    //     simplemente no genera aviso para el (ver MensajeCorreo.sinDestinatarios()).
+    //     simplemente no genera aviso para el (ver ResultadoCorreo.sinDestinatarios()).
     //
     // El valor se carga en la base, no en el codigo: ver DOCUMENTATION/correo-implantacion.md
     // para el UPDATE con el placeholder correoEjemplo@correo.com.

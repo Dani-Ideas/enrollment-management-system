@@ -152,7 +152,7 @@
   --alerta-texto: var(--paleta-5);
 
   /* 🏷️ BANNER -- la franja de marca de arriba de todo (RootLayout). Esta de pie hasta que
-     exista frontend/src/assets/banner-gdso.png: el dia que la imagen entre, se cambia el
+     exista frontend/src/assets/banner-proyecto-debut.png: el dia que la imagen entre, se cambia el
      div por un <img> y estas dos variables quedan como color de fondo mientras carga.
      Teal de marca con texto hielo, que es el contraste mas alto que da la paleta. */
   --banner: var(--paleta-2);

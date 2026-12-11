@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { CheckIcon, MailIcon, RotateCcwIcon, SendIcon, XIcon } from "lucide-react"
-import { cn } from "cn"
-import { enviarCorreo, type CorreoBorrador } from "@/api/notificaciones"
+import { enviarCorreo, type CorreoBorrador, type CorreoRequest } from "@/api/notificaciones"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -16,10 +15,20 @@ import {
   type ContextoSolicitud,
   type PlantillaId,
 } from "./plantillasCorreo"
-import { claseFaltante } from "./types"
 
 // 📧 CORREOS DE AVISO -- ARCHIVO COMPLETO: el boton, el selector de plantilla y el
 // borrador editable.
+//
+// EL ENVIO ES REAL: POST /api/v2/correos/implantacion -> TransmisionServiceImpl -> SMTP.
+// Dos cosas que se ven en pantalla y conviene no "arreglar":
+//
+//   - "Para" NO es obligatorio. Vacio significa "a los tres responsables de la solicitud",
+//     que es el caso normal: sus direcciones estan en MINIFORMRESP.CORREO y el servidor las
+//     resuelve solo. Lo que se escriba ahi es un PEDIDO, y el servidor descarta lo que no
+//     este autorizado (api/notificaciones.ts lo explica);
+//   - el aviso dice A QUIEN le llego, con la lista que devolvio el servidor, y no la que se
+//     escribio. Y si el servidor no tiene SMTP configurado, lo dice: que el usuario crea
+//     que mando un correo que no se mando es peor que no tener la funcion.
 //
 // Este componente NO sabe en que paso vive: recibe el contexto del paso ya armado
 // (contextoDelPaso() en plantillasCorreo.ts), asi que ponerlo en otro paso es pasarle otro
@@ -47,16 +56,12 @@ export function CampoCorreoAviso({
   const [borrador, setBorrador] = useState<CorreoBorrador | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
-  // El destinatario es obligatorio, pero no se marca en ambar antes de que el usuario
-  // intente mandar: marcar un campo que todavia no toco es gritarle de arranque.
-  const [intentoEnvio, setIntentoEnvio] = useState(false)
 
   // La plantilla se arma al ABRIR y al CAMBIAR de plantilla, no al montar: asi toma los
   // datos como estan en ese momento (actividades cargadas, Vo.Bo. recien calculado) y no
   // los de hace tres pasos.
   function abrir() {
     setBorrador(plantillaCorreo(plantilla, solicitud, contextoPaso))
-    setIntentoEnvio(false)
     setAbierto(true)
   }
 
@@ -74,25 +79,63 @@ export function CampoCorreoAviso({
     setBorrador((anterior) => (anterior === null ? anterior : { ...anterior, [campo]: valor }))
   }
 
+  // El pedido que viaja al backend: los datos de la solicitud y del paso (con los que el
+  // servidor arma el correo si hace falta) mas el borrador tal como quedo en pantalla.
+  // Es el espejo exacto de NotificacionImplantacionRequestDto.
+  function pedido(editado: CorreoBorrador): CorreoRequest {
+    return {
+      solicitudId: solicitud.solicitudId,
+      proyecto: solicitud.proyecto,
+      version: solicitud.version,
+      sistema: solicitud.sistema,
+      ambiente: solicitud.ambiente,
+      estado: solicitud.estado,
+      descripcion: solicitud.descripcion,
+      fechaPlanteada: solicitud.fechaPlanteada,
+      fechaReal: solicitud.fechaReal,
+      responsableProyecto: solicitud.responsableProyecto,
+      responsableDesarrollo: solicitud.responsableDesarrollo,
+      responsableImplantacion: solicitud.responsableImplantacion,
+      paso: contextoPaso.paso,
+      tituloPaso: contextoPaso.titulo,
+      resumenPaso: contextoPaso.resumen,
+      detalles: contextoPaso.detalles,
+      pendientes: contextoPaso.pendientes,
+      plantilla,
+      asunto: editado.asunto,
+      cuerpo: editado.cuerpo,
+      para: editado.para,
+    }
+  }
+
   async function enviar() {
     if (borrador === null) return
-    setIntentoEnvio(true)
-    if (borrador.para.trim() === "") return
 
     setEnviando(true)
     try {
-      await enviarCorreo({
-        ...borrador,
-        paso: contextoPaso.paso,
-        plantilla,
-        solicitudId: solicitud.solicitudId,
-      })
+      const { resultado } = await enviarCorreo(pedido(borrador))
+
+      if (resultado.destinatarios.length === 0) {
+        // No fallo nada: no hay a quien mandarlo. Pasa cuando los responsables de la
+        // solicitud no tienen correo cargado en MINIFORMRESP.CORREO.
+        toast.add({
+          type: "warning",
+          title: "El correo no tenía destinatarios",
+          description: resultado.mensaje,
+        })
+        return
+      }
+
       setEnviado(true)
       setAbierto(false)
       toast.add({
-        type: "success",
-        title: `Se envió el correo de ${contextoPaso.titulo}`,
-        description: "Todavía no hay servicio de correo: el envío quedó en la consola del navegador.",
+        type: resultado.simulado ? "warning" : "success",
+        title: resultado.simulado
+          ? `El correo de ${contextoPaso.titulo} quedó en el log del servidor`
+          : `Se envió el correo de ${contextoPaso.titulo}`,
+        description: resultado.simulado
+          ? `${resultado.mensaje} No salió a la red: falta configurar el recurso de correo en el servidor.`
+          : `Para: ${resultado.destinatarios.join(", ")}`,
       })
     } catch (error) {
       toast.add({
@@ -122,7 +165,6 @@ export function CampoCorreoAviso({
     )
   }
 
-  const paraVacio = borrador === null || borrador.para.trim() === ""
   const descripcionPlantilla = PLANTILLAS.find((p) => p.id === plantilla)?.descripcion ?? ""
 
   return (
@@ -156,15 +198,18 @@ export function CampoCorreoAviso({
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={`${idPrefix}-correo-para`}>Para</FieldLabel>
+        <FieldLabel htmlFor={`${idPrefix}-correo-para`}>Para (opcional)</FieldLabel>
         <Input
           id={`${idPrefix}-correo-para`}
           value={borrador?.para ?? ""}
           onChange={(e) => cambiar("para", e.target.value)}
-          placeholder="nombre@dominio.com, otro@dominio.com"
+          placeholder="vacío = a los responsables de la solicitud"
           disabled={enviando}
-          className={cn(claseFaltante(paraVacio, intentoEnvio))}
         />
+        <p className="text-xs text-muted-foreground">
+          Si lo dejás vacío, el correo va a los tres responsables de la solicitud. El
+          servidor sólo acepta direcciones autorizadas: las demás las descarta.
+        </p>
       </Field>
 
       <Field>
@@ -204,10 +249,6 @@ export function CampoCorreoAviso({
           Restablecer la plantilla
         </Button>
       </div>
-
-      {intentoEnvio && paraVacio && (
-        <p className="text-xs text-alerta-texto">Falta el destinatario.</p>
-      )}
     </div>
   )
 }
