@@ -1,6 +1,11 @@
 import { useState } from "react"
 import { CheckIcon, MailIcon, RotateCcwIcon, SendIcon, XIcon } from "lucide-react"
-import { enviarCorreo, type CorreoBorrador, type CorreoRequest } from "@/api/notificaciones"
+import {
+  enviarCorreo,
+  type CorreoBorrador,
+  type CorreoRequest,
+  type CorreoResultado,
+} from "@/api/notificaciones"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -30,6 +35,11 @@ import {
 //     escribio. Y si el servidor no tiene SMTP configurado, lo dice: que el usuario crea
 //     que mando un correo que no se mando es peor que no tener la funcion.
 //
+// EL TOAST ES EL COMPROBANTE del envio, no un "listo" y chau. Dice las tres cosas que hay
+// que poder verificar sin abrir nada: a QUIEN se mando, si se MANDO, y si el servidor de
+// correo CONFIRMO la salida o no. Lo mismo queda en la consola del navegador
+// (api/notificaciones.ts) y en el log de GlassFish.
+//
 // Este componente NO sabe en que paso vive: recibe el contexto del paso ya armado
 // (contextoDelPaso() en plantillasCorreo.ts), asi que ponerlo en otro paso es pasarle otro
 // ContextoPaso y nada mas.
@@ -40,6 +50,52 @@ import {
 //
 // OJO: nada de scrollIntoView aca. Cada paso es un CarouselItem dentro del viewport de
 // Embla, y scrollIntoView mueve tambien ese viewport y lo deja descuadrado sin vuelta.
+// El comprobante: un toast por cada uno de los cuatro desenlaces posibles. Los tres datos
+// (para / enviado / confirmado) van siempre, aunque el envio haya fallado -- sobre todo si
+// fallo, que es cuando hacen falta.
+function comprobanteDe(resultado: CorreoResultado): {
+  type: "success" | "warning" | "error"
+  title: string
+  description: string
+} {
+  const para =
+    resultado.destinatarios.length === 0
+      ? "Para: (nadie)"
+      : `Para: ${resultado.destinatarios.join(", ")}`
+
+  if (resultado.fallo) {
+    return {
+      type: "error",
+      title: "No se envió: el servidor de correo lo rechazó",
+      description: `${para}\nEnviado: no\nConfirmado: no\n${resultado.mensaje}`,
+    }
+  }
+
+  if (resultado.destinatarios.length === 0) {
+    return {
+      type: "warning",
+      title: "No se envió: el correo no tenía destinatarios",
+      description: `${para}\nEnviado: no\nConfirmado: no\n${resultado.mensaje}`,
+    }
+  }
+
+  if (resultado.simulado) {
+    return {
+      type: "warning",
+      title: "Preparado, pero SIN confirmar",
+      description:
+        `${para}\nEnviado: no salió a la red\nConfirmado: no — el servidor no tiene ` +
+        `configurado el recurso de correo, así que el mensaje quedó en su log.\n${resultado.mensaje}`,
+    }
+  }
+
+  return {
+    type: "success",
+    title: "Enviado y confirmado",
+    description: `${para}\nEnviado: sí\nConfirmado: sí, el servidor de correo lo aceptó.`,
+  }
+}
+
 export function CampoCorreoAviso({
   solicitud,
   contextoPaso,
@@ -114,34 +170,21 @@ export function CampoCorreoAviso({
     setEnviando(true)
     try {
       const { resultado } = await enviarCorreo(pedido(borrador))
+      const comprobante = comprobanteDe(resultado)
 
-      if (resultado.destinatarios.length === 0) {
-        // No fallo nada: no hay a quien mandarlo. Pasa cuando los responsables de la
-        // solicitud no tienen correo cargado en MINIFORMRESP.CORREO.
-        toast.add({
-          type: "warning",
-          title: "El correo no tenía destinatarios",
-          description: resultado.mensaje,
-        })
-        return
+      // El borrador se cierra SOLO si el correo salio de verdad. Simulado, sin
+      // destinatarios o rechazado lo dejan abierto a proposito: todavia hay algo que
+      // arreglar, y cerrar la pantalla daria por terminado algo que no termino.
+      if (resultado.enviado && !resultado.simulado) {
+        setEnviado(true)
+        setAbierto(false)
       }
-
-      setEnviado(true)
-      setAbierto(false)
-      toast.add({
-        type: resultado.simulado ? "warning" : "success",
-        title: resultado.simulado
-          ? `El correo de ${contextoPaso.titulo} quedó en el log del servidor`
-          : `Se envió el correo de ${contextoPaso.titulo}`,
-        description: resultado.simulado
-          ? `${resultado.mensaje} No salió a la red: falta configurar el recurso de correo en el servidor.`
-          : `Para: ${resultado.destinatarios.join(", ")}`,
-      })
+      toast.add(comprobante)
     } catch (error) {
       toast.add({
         type: "error",
         title: `No se pudo enviar el correo de ${contextoPaso.titulo}`,
-        description: (error as Error).message,
+        description: `Enviado: no\nConfirmado: no\n${(error as Error).message}`,
       })
     } finally {
       setEnviando(false)

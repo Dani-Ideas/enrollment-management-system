@@ -420,18 +420,22 @@ export function updateSolNImplVOBOPorId(
 
 // 📧 POST /api/v2/correos/implantacion
 //
-// El único envío de correo del front. Va por request() para que un error llegue como
-// ProblemDetails ya traducido, igual que el resto.
+// El único envío de correo del front.
 //
-// Un 502 (el SMTP rechazó el correo) sale como Error acá; un 200 con simulado=true NO es un
-// error: el servidor no tiene recurso de correo y el mensaje quedó en su log. Quien llama
-// lo distingue por el campo, no por la excepción.
+// El 502 (el SMTP rechazó el correo) NO se convierte en excepción: el cuerpo de esa
+// respuesta es el MISMO DTO, con fallo=true y el motivo adentro, y esos datos son
+// justamente los que hay que mostrar. Convertirlo en Error los tiraría a la basura. Por
+// eso los cuatro resultados posibles (enviado, simulado, sin destinatarios, rechazado)
+// vuelven por el mismo camino, y quien llama los distingue por los campos.
+//
+// Lo que sí sigue siendo excepción: un 400 por datos malos y un error de red.
 export function enviarNotificacionImplantacion(
   payload: NotificacionImplantacionRequestDto,
 ): Promise<NotificacionImplantacionDto> {
   return request<NotificacionImplantacionDto>(`${V2}${RUTAS.correosImplantacion}`, {
     method: "POST",
     data: payload,
+    validateStatus: (status) => status === 200 || status === 502,
   });
 }
 

@@ -65,10 +65,46 @@ export type CorreoRequest = NotificacionImplantacionRequestDto
 
 export type CorreoResultado = NotificacionImplantacionDto
 
+// 🖨️ EL ENVÍO, EN LA CONSOLA DEL NAVEGADOR.
+//
+// El servidor ya deja todo en su log (server.log de GlassFish), pero ese log no lo tenés a
+// mano mientras probás en el navegador. Esto imprime lo mismo del lado del cliente: qué se
+// pidió, a quién llegó y en qué estado quedó. Es la única traza del front, así que va
+// siempre, no sólo cuando falla.
+//
+// groupCollapsed y no log suelto: el pedido completo es largo y no tiene por qué ocupar
+// media consola; se abre el triángulo cuando interesa.
+function registrarEnConsola(request: CorreoRequest, resultado: CorreoResultado): void {
+  const estado = estadoDe(resultado)
+  console.groupCollapsed(`📧 [correo] ${estado} · ${resultado.asunto}`)
+  console.log("estado:", estado)
+  console.log("destinatarios:", resultado.destinatarios)
+  console.log("mensaje del servidor:", resultado.mensaje)
+  console.log("respuesta:", resultado)
+  console.log("pedido:", request)
+  console.groupEnd()
+}
+
+// Los cuatro estados posibles, con el mismo nombre que usa la pantalla.
+export function estadoDe(resultado: CorreoResultado): string {
+  if (resultado.fallo) return "RECHAZADO POR EL SERVIDOR DE CORREO"
+  if (resultado.simulado) return "SIMULADO (no salió a la red)"
+  if (resultado.destinatarios.length === 0) return "SIN DESTINATARIOS"
+  return "ENVIADO"
+}
+
 export async function enviarCorreo(
   request: CorreoRequest,
 ): Promise<{ enviado: CorreoEnviado; resultado: CorreoResultado }> {
-  const resultado = await enviarNotificacionImplantacion(request)
+  let resultado: CorreoResultado
+  try {
+    resultado = await enviarNotificacionImplantacion(request)
+  } catch (error) {
+    // Un 400 o un error de red: no hay respuesta que mostrar, pero la traza igual va.
+    console.error("📧 [correo] la petición falló", { pedido: request, error })
+    throw error
+  }
+  registrarEnConsola(request, resultado)
 
   const enviado: CorreoEnviado = {
     para: resultado.destinatarios.join(", "),
