@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useNavigate, type LinkProps, type NavigateOptions } from "@tanstack/react-router"
 import { ChevronRightIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
+import { LimiteDeError } from "@/components/ui/LimiteDeError"
+import { traza } from "@/lib/traza"
 
 // 🧭 NAVEGACION -- ARCHIVO COMPLETO: DrillMenu2, el menu que apila niveles hacia abajo.
 //
@@ -74,7 +76,27 @@ export function DrillMenu2({
   const hoja = camino.length === 0 ? undefined : elegidoEn(camino.length - 1)
   const contenido = hoja?.contenido
 
+  traza("render del menu", {
+    camino: camino.join("/"),
+    niveles: niveles.length,
+    hoja: hoja?.id ?? null,
+    hayContenido: contenido !== undefined,
+    // Si hoja es null con el camino lleno, el item que se eligio ya no esta en la lista:
+    // los items se recalculan en cada render (useMenuSolicitudes) y si los ambientes se
+    // vacian un instante, el id elegido deja de existir y el contenido se cae solo.
+    idsDelUltimoNivel: listaEn(Math.max(camino.length - 1, 0)).map((x) => x.id),
+  })
+
   function elegir(profundidad: number, item: DrillMenu2Item) {
+    traza("clic en item", {
+      profundidad,
+      id: item.id,
+      tieneSubmenu: item.submenu !== undefined,
+      cuantosHijos: item.submenu?.length ?? 0,
+      tieneContenido: item.contenido !== undefined,
+      navegaA: item.to ?? null,
+      caminoAntes: camino.join("/"),
+    })
     // Hoja que navega: no hay nada que apilar, se cambia de pantalla.
     if (item.to !== undefined && item.submenu === undefined && item.contenido === undefined) {
       void navigate({ to: item.to, search: item.search } as NavigateOptions)
@@ -94,6 +116,14 @@ export function DrillMenu2({
     if (firma === "") return
 
     const destino = contenidoRef.current ?? bloqueRefs.current[camino.length]
+    traza("efecto de scroll", {
+      camino: firma,
+      hayDivDeContenido: contenidoRef.current !== null,
+      // Alto 0 = el contenido esta en el arbol pero no dibuja nada: el scroll baja y
+      // rebota, que es el sintoma que se ve.
+      altoDelContenido: contenidoRef.current?.getBoundingClientRect().height ?? null,
+      destino: contenidoRef.current !== null ? "contenido" : `bloque ${camino.length}`,
+    })
     if (destino === null || destino === undefined) return
     destino.scrollIntoView({ behavior: "smooth", block: "start" })
     // preventScroll: el scroll suave ya esta en curso; sin esto el foco lo corta de golpe.
@@ -163,7 +193,7 @@ export function DrillMenu2({
           tabIndex={-1}
           className="scroll-mt-16 outline-none"
         >
-          {contenido}
+          <LimiteDeError donde={`hoja ${hoja?.id ?? "?"}`}>{contenido}</LimiteDeError>
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import type { AvisoVersionEditable } from "./types"
+import { COLUMNAS, type AvisoVersionEditable } from "./types"
 
 export function CampoAvisoVersiones({
   idPrefix,
@@ -20,6 +20,8 @@ export function CampoAvisoVersiones({
         id={`${idPrefix}-aviso-reporte`}
         value={valor.reporte}
         onChange={(e) => onCambiar({ reporte: e.target.value })}
+        maxLength={COLUMNAS.aviso.reporte}
+        required
         disabled={disabled}
       />
     </Field>

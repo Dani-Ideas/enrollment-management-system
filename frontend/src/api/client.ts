@@ -1,76 +1,105 @@
-import axios, { type AxiosError, type AxiosRequestConfig } from "axios";
-import { queryOptions } from "@tanstack/react-query";
+import axios, { type AxiosRequestConfig } from "axios";
 import type {
-  AmbienteDTO,
-  AvisoVersionDTO,
-  AvisoVersionRequestDTO,
-  ChecklistItemDTO,
-  ChecklistItemRequestDTO,
-  ChecklistTemplateDTO,
-  ChecklistTemplateRequestDTO,
-  DocumentoDTO,
-  DocumentoRequestDTO,
-  EstadoDTO,
-  PruebaDTO,
-  PruebaRequestDTO,
-  ResponsableDTO,
-  SistemaDTO,
-  ImplantacionConComponentesDTO,
-  ImplantacionConComponentesRequestDTO,
-  ImplantacionCompletaDTO,
-  ImplantacionDTO,
-  CatalogosGeneralesDTO,
-} from "./types";
-
-const API_BASE = "/SistemaMatriculas/api";
+  CatalogosGeneralesDto,
+  CatResponsableDto,
+  CatSistemaDto,
+  CatTipoArquitecturaDto,
+  CatTipoSistemaUsoDto,
+  CatEstadoDto,
+  CatComponenteDto,
+  CatAmbienteDto,
+  CatTipoPruebaDto,
+  SolNImplantacionDto,
+  SolNImplantacionRequestDto,
+  SolNImplantacionConComponentesDto,
+  SolNImplantacionConComponentesRequestDto,
+  SolNImplantacionAvisoVersionesUpdateDto,
+  SolNImplantacionAvisoVersionesDto,
+  SolNImplantacionChecklistDto,
+  SolNImplantacionChecklistRequestDto,
+  SolNImplantacionDocumentoDto,
+  SolNImplantacionPruebasRequestIdDto,
+  SolNImplantacionPruebasDto,
+  SolNImplantacionPruebasRequestDto,
+  SolNImplantacionResultadoDto,
+  SolNImplantacionResultadoRequestDto,
+  SolNImplantacionVOBODto,
+  SolNImplantacionVOBORequestDto,
+  SolRImplantacionChecklistTemplateDto,
+  CorreoPruebaDto,
+  CorreoPruebaRequestDto,
+  NotificacionImplantacionDto,
+  NotificacionImplantacionRequestDto,
+} from './types'
+const API_BASE = "/proyecto-debut-des/api";
+const V2 = "/v2";
 
 const axiosClient = axios.create({
   baseURL: API_BASE,
   headers: { "Content-Type": "application/json" },
 });
-
+// control de rutas
 const RUTAS = {
-  estados: "/estados",
-  sistemas: "/sistemas",
-  responsables: "/responsables",
-  ambientes: "/ambientes",
-  catalogosImplantacion: "/catalogos-implantacion",
-  solicitudes: "/solicitudes",
-  plantillasChecklist: "/plantillas-checklist",
-  endpoints: "/endpoints",
-} as const;
+  // Catálogos Generales
+  responsable: '/responsable',
+  sistema: '/sistema',
+  estado: '/estado',
+  ambientes: '/ambientes',
+  catalogos: '/catalogos',
+  tipoSistemasUso: '/tiposistemasuso',
+  tipoArquitectura: '/tipoarquitectura',
+  templates: '/templates',
+  componente: '/componete', // Nota: Coincide con el backend (posible typo en backend)
 
-if (import.meta.env.DEV) {
-  axiosClient
-    .get<string[]>(RUTAS.endpoints)
-    .then(({ data: activos }) => {
-      const usados = Object.values(RUTAS).filter((ruta) => ruta !== RUTAS.endpoints);
-      const desactualizados = usados.filter((ruta) => !activos.includes(ruta));
-      if (desactualizados.length > 0) {
-        console.warn(
-          `[client.ts] Estos paths que usa el frontend ya NO estan activos en el backend: ${desactualizados.join(", ")}`,
-        );
-      }
-    })
-    .catch(() => {
-      /* backend no disponible todavia -- no es motivo para romper el arranque del front */
-    });
+  // Solicitudes de Implantación
+  solicitudesImplantacion: '/solicitudesImplantacion',
+  solicitudesImplChecklistTemplates: '/solicitudesImplChecklistTemplates',
+  solicitudesImplChecklist: '/solicitudesImplChecklist',
+  solicitudesImplDocumento: '/solicitudesImplDocumento',
+  solicitudesImplResultado: '/solicitudesImplResultado',
+  solicitudesImplAvisoVersiones: '/solicitudesImplAvisoVersiones',
+  solicitudesImplVOBO: '/solicitudesImplVOBO',
+
+  // Solicitudes de Nueva Implantación
+  solicitudesNImplDocumento: '/solicitudesNImplDocumento',
+  solicitudesNImplPruebas: '/solicitudesNImplPruebas',
+
+  // 📧 Correos de aviso
+  correosImplantacion: '/correos/implantacion',
+  correosPrueba: '/correos/prueba',
+} as const
+// control de errores
+
+// El error que sale de request(): el mensaje legible MAS el codigo HTTP.
+//
+// El codigo hace falta afuera: sin el, quien recibe el error no puede distinguir "no
+// existe" (404) de "se cayo el servidor" (500), y termina reintentando cosas que nunca van
+// a funcionar -- que es justo lo que hacia TanStack Query con el Vo.Bo.
+export class ErrorHttp extends Error {
+  readonly status: number | null
+
+  constructor(mensaje: string, status: number | null) {
+    super(mensaje)
+    this.name = "ErrorHttp"
+    this.status = status
+  }
 }
 
-// Arma un mensaje legible a partir de un error de axios -- reemplaza al parseErrorBody()
-// que antes leia el body con response.json() (API de fetch); con axios el body de un
-// error ya viene parseado en error.response.data, no hace falta volver a leerlo.
-//
-// Todos los errores del backend llegan como Problem Details (RFC 9457): "detail" es el
-// mensaje y "errores" (solo en un 400 de validacion) trae un mensaje por campo.
-function mensajeDeError(error: unknown): string {
+export function esStatus(error: unknown, status: number): boolean {
+  return error instanceof ErrorHttp && error.status === status
+}
+
+function statusDe(error: unknown): number | null {
+  return axios.isAxiosError(error) ? (error.response?.status ?? null) : null
+}
+
+function parseErrorBody(error: unknown): string {
   if (axios.isAxiosError(error)) {
-    const body = error.response?.data as ProblemDetails | undefined;
-    if (typeof body === "object" && body !== null && "status" in body) {
-      const porCampo = Object.entries(body.errores ?? {}).map(([campo, msg]) => `${campo}: ${msg}`);
-      const partes = [body.detail ?? body.title, ...porCampo].filter(Boolean);
-      if (partes.length > 0) {
-        return partes.join(", ");
+    const body: unknown = error.response?.data;
+    if (typeof body === "object" && body !== null) {
+      const valores = Object.values(body as Record<string, unknown>);
+      if (valores.length > 0) {
+        return valores.join(", ");
       }
     }
     if (error.response) {
@@ -80,200 +109,357 @@ function mensajeDeError(error: unknown): string {
   }
   return error instanceof Error ? error.message : String(error);
 }
-
-// Unico punto de salida hacia el backend para todo este archivo -- GET/POST/PUT, todos
-// pasan por aqui, todos por axiosClient. "config" es el AxiosRequestConfig normal
-// (method/data/params/...); por defecto es GET si no se especifica method.
-// Espejo de general/ProblemDetails.java.
-interface ProblemDetails {
-  title?: string;
-  status: number;
-  detail?: string;
-  instance?: string;
-  errores?: Record<string, string>;
-}
-
+// uso de axios
 async function request<T>(path: string, config?: AxiosRequestConfig): Promise<T> {
-  // 🔎 DEPURACION TEMPORAL -- sacar cuando se cierre el bug del selector.
-  const metodo = String(config?.method ?? "GET").toUpperCase();
-  console.log(`[API] -> ${metodo} ${path}`, config?.data ?? "");
   try {
     const response = await axiosClient.request<T>({ url: path, ...config });
-    console.log(`[API] <- ${metodo} ${path}  HTTP ${response.status}`, response.data);
     return response.data;
   } catch (error) {
-    const ax = error as AxiosError;
-    console.error(`[API] XX ${metodo} ${path}`, {
-      httpStatus: ax?.response?.status,
-      cuerpo: ax?.response?.data,
-      mensaje: mensajeDeError(error),
-    });
-    throw new Error(mensajeDeError(error));
+    throw new ErrorHttp(parseErrorBody(error), statusDe(error));
   }
 }
-
-// --- Dominio "solicitud de implantacion" -- unico dominio de negocio del front ---
-
-export function fetchEstados(): Promise<EstadoDTO[]> {
-  return request<EstadoDTO[]>(RUTAS.estados);
-}
-
-export function fetchSistemas(): Promise<SistemaDTO[]> {
-  return request<SistemaDTO[]>(RUTAS.sistemas);
-}
-
-export function fetchResponsables(): Promise<ResponsableDTO[]> {
-  return request<ResponsableDTO[]>(RUTAS.responsables);
-}
-
-export function fetchAmbientes(): Promise<AmbienteDTO[]> {
-  return request<AmbienteDTO[]>(RUTAS.ambientes);
-}
-
-// "Tablas genericas": UNA sola llamada para los catalogos de arriba, en vez de uno por
-// separado. Es la que mas se usa en todo el front: el 100% de los PUT/POST de solicitudes
-// arman su ImplantacionRequestDTO resolviendo nombre -> id contra estos mismos catalogos (ver
-// useSolImplantacionForm.ts).
-export function fetchCatalogosGenerales(): Promise<CatalogosGeneralesDTO> {
-  return request<CatalogosGeneralesDTO>(RUTAS.catalogosImplantacion);
-}
-
-// UNICA fuente de verdad de como se pide/cachea "tablas genericas" en TODA la app --
-// HomePage.tsx la precarga apenas se entra al sitio (queryClient.prefetchQuery con este
-// mismo objeto), y el formulario y el panel usan useQuery con este
-// MISMO objeto. TanStack Query identifica una entrada de cache por su queryKey -- si cada
-// lugar escribiera ["catalogos-implantacion"] a mano, un solo caracter distinto (o incluso
-// nada distinto pero por las dudas) rompe el "compartir cache" sin avisar. Exportando un
-// solo objeto y haciendo spread (...CATALOGOS_GENERALES_QUERY) en cada useQuery/
-// prefetchQuery, es IMPOSIBLE que se desincronicen.
-// queryOptions(): sin el, TypeScript ensancha 'static' a string y useQuery lo rechaza.
-export const CATALOGOS_GENERALES_QUERY = queryOptions({
-  queryKey: ["catalogos-implantacion"] as const,
-  queryFn: fetchCatalogosGenerales,
-  staleTime: "static",
-});
-
-// --- Solicitudes ---
+// 🚫 AMBIENTES QUE NO SE MUESTRAN.
 //
-// Reemplaza al viejo modelo de firmas booleanas por nivel. Hubo tambien una cadena
-// Primaria/Secundaria/Universidad, con una "etapa" por solicitud y un "solicitudAnterior"
-// que el backend validaba: se elimino entera. Hoy una solicitud no cuelga de ninguna otra.
+// El catálogo de ambientes se sirve entero desde /v2/catalogos, y la base tiene filas que
+// la pantalla no debe ofrecer. Acá se filtran por NOMBRE (sin distinguir mayúsculas ni
+// espacios de sobra), que es el único dato estable: el id depende de cómo se cargó la base.
+//
+// EL FILTRO VA ACÁ, en el fetch de catálogos generales, y no en cada pantalla. Todas las
+// listas de ambientes del front cuelgan de CATALOGOS_GENERALES_QUERY, cuyo queryFn es
+// justamente fetchCatalogosGenerales, y nadie llama a este fetch desde afuera de este
+// archivo. Filtrando una vez acá, el ambiente desaparece de los cinco lugares que lo
+// muestran (el menú de solicitudes, el select del formulario, el tablero y el panel) sin
+// tocarlos.
+//
+// Lo que esto NO hace, y conviene saberlo:
+//   - una solicitud YA GUARDADA en ese ambiente sigue mostrándolo: viene anidada dentro de
+//     /v2/solicitudesImplantacion, no del catálogo;
+//   - un POST armado a mano con ese id igual pasa. El backend resuelve el ambiente contra
+//     la base (MiniFormAmbMapper.desdeId) y no sabe nada de esta lista. Para cerrarlo de
+//     verdad hay que filtrarlo también del lado del servidor.
+const AMBIENTES_VEDADOS = ["desarrollo"]
 
-export function fetchImplantaciones(): Promise<ImplantacionDTO[]> {
-  return request<ImplantacionDTO[]>(RUTAS.solicitudes);
+function esAmbienteVedado(nombre: string | null | undefined): boolean {
+  if (nombre === null || nombre === undefined) return false
+  const normalizado = nombre.trim().toLowerCase()
+  return AMBIENTES_VEDADOS.includes(normalizado)
 }
 
-// Trae la solicitud + todos sus paneles (checklist/pruebas/documento/avisoVersiones/voBo +
-// componentes) en una sola llamada: en el modelo real todo cuelga de un solo
-// id_implantacion, asi que no hay nada que pedir por nivel.
-export function fetchImplantacion(id: number): Promise<ImplantacionCompletaDTO> {
-  return request<ImplantacionCompletaDTO>(`${RUTAS.solicitudes}/${id}`);
+export const CATALOGOS_GENERALES_QUERY = {
+  queryKey: ["catalogos-generales"] as const,
+  queryFn: fetchCatalogosGenerales,
+  staleTime: 'static',
+} as const;
+// GET /api/v2/catalogos
+export function fetchCatalogosGenerales(): Promise<CatalogosGeneralesDto> {
+  return request<CatalogosGeneralesDto>(`${V2}${RUTAS.catalogos}`).then((catalogos) => {
+    catalogos.lstCatAmbiente = (catalogos.lstCatAmbiente ?? []).filter(
+      (ambiente) => !esAmbienteVedado(ambiente.nombre),
+    );
+    return catalogos;
+  });
+}
+// GET /api/v2/solicitudesImplantacion
+export function fetchSolicitudesImplantacion(): Promise<SolNImplantacionDto[]> {
+  return axiosClient
+    .get<SolNImplantacionDto[]>(`${V2}${RUTAS.solicitudesImplantacion}`)
+    .then((res) => res.data);
 }
 
-export function crearImplantacion(dto: ImplantacionConComponentesRequestDTO): Promise<ImplantacionConComponentesDTO> {
-  return request<ImplantacionConComponentesDTO>(RUTAS.solicitudes, { method: "POST", data: dto });
+// GET /api/v2/solicitudesImplantacion/{id}
+export function fetchSolicitudImplantacion(id: number): Promise<SolNImplantacionDto> {
+  return axiosClient
+    .get<SolNImplantacionDto>(`${V2}${RUTAS.solicitudesImplantacion}/${id}`)
+    .then((res) => res.data);
+}
+
+// GET /api/v2/solicitudesImplantacion/{id}/detalle
+export function fetchSolicitudImplantacionConComponete(id: number): Promise<SolNImplantacionConComponentesDto> {
+  return axiosClient
+    .get<SolNImplantacionConComponentesDto>(`${V2}${RUTAS.solicitudesImplantacion}/${id}/detalle`) // Marcador para cambio, la ruta no debe de estar harcodeada
+    .then((res) => res.data);
+}
+
+// POST api/v2/solicitudesImplantacion
+export function createSolicitudImplantacion(solicitud: SolNImplantacionInput): Promise<SolNImplantacionDto> {
+  return axiosClient
+    .post<SolNImplantacionDto>(`${V2}${RUTAS.solicitudesImplantacion}`, solicitud)
+    .then((res) => res.data);
+}
+
+// PUT /api/v2/solicitudesImplantacion
+export function updateSolicitudImplantacion(id: number, solicitud: SolNImplantacionConComponentesRequestDto): Promise<SolNImplantacionConComponentesRequestDto> {
+  return axiosClient
+    .put<SolNImplantacionConComponentesRequestDto>(`${V2}${RUTAS.solicitudesImplantacion}/${id}`, solicitud)
+    .then((res) => res.data);
+}
+
+/**
+ * GET /api/v2/catalogos-generales
+ * Obtiene TODOS los catálogos en una sola petición
+ */
+export type EstadoInput = Omit<CatEstadoDto, "idEstado">;
+export type ComponenteInput = Omit<CatComponenteDto, "id">;
+export type SolNImplantacionInput = Omit<SolNImplantacionRequestDto, "idImplantacion">;
+
+export function fetchResponsables(): Promise<CatResponsableDto[]> {
+  return fetchCatalogosGenerales().then((data) => data.lstCatResponsable ?? []);
+}
+
+export function fetchSistemas(): Promise<CatSistemaDto[]> {
+  return fetchCatalogosGenerales().then((data) => data.lstCatSistema ?? []);
+}
+
+export function fetchEstados(): Promise<CatEstadoDto[]> {
+  return fetchCatalogosGenerales().then((data) => data.lstCatEstado ?? []);
+}
+
+export function fetchAmbientes(): Promise<CatAmbienteDto[]> {
+  return fetchCatalogosGenerales().then((data) => data.lstCatAmbiente ?? []);
+}
+
+export function fetchComponentes(): Promise<CatComponenteDto[]> {
+  return fetchCatalogosGenerales().then((data) => data.lstCatComponente ?? []);
+}
+
+export function fetchTipoArquitecturas(): Promise<CatTipoArquitecturaDto[]> {
+  return fetchCatalogosGenerales().then((data) => data.lstCatTipoArquitectura ?? []);
+}
+
+export function fetchTipoSistemaUsos(): Promise<CatTipoSistemaUsoDto[]> {
+  return fetchCatalogosGenerales().then((data) => data.lstCatTipoSistemaUso ?? []);
+}
+
+export function fetchTipoPruebas(): Promise<CatTipoPruebaDto[]> {
+  return fetchCatalogosGenerales().then((data) => data.lstCatTipoPrueba ?? [])
+}
+
+export function fetchResponsable(id: number): Promise<CatResponsableDto> {
+  return axiosClient
+    .get<CatResponsableDto>(`${V2}${RUTAS.responsable}/${id}`)
+    .then((res) => res.data);
+}
+
+export function fetchSistema(id: number): Promise<CatSistemaDto> {
+  return axiosClient
+    .get<CatSistemaDto>(`${V2}${RUTAS.sistema}/${id}`)
+    .then((res) => res.data);
+}
+
+export function fetchEstado(id: number): Promise<CatEstadoDto> {
+  return axiosClient
+    .get<CatEstadoDto>(`${V2}${RUTAS.estado}/${id}`)
+    .then((res) => res.data);
+}
+
+// La misma regla que en el catálogo: si alguien pide por id un ambiente vedado, no se lo
+// devuelve. Hoy nadie llama a esto, pero dejar la puerta abierta sería dejar una forma de
+// traerlo de vuelta a la pantalla.
+export function fetchAmbiente(id: number): Promise<CatAmbienteDto> {
+  return axiosClient
+    .get<CatAmbienteDto>(`${V2}${RUTAS.ambientes}/${id}`)
+    .then((res) => {
+      if (esAmbienteVedado(res.data.nombre)) {
+        throw new Error(`El ambiente ${res.data.nombre} no está disponible.`);
+      }
+      return res.data;
+    });
+}
+
+export function fetchImplantaciones(): Promise<SolNImplantacionDto[]> {
+  return fetchSolicitudesImplantacion();
+}
+
+export function fetchImplantacion(id: number): Promise<SolNImplantacionDto> {
+  return fetchSolicitudImplantacion(id);
+}
+
+export function crearImplantacionConComponentes(
+  dto: SolNImplantacionConComponentesRequestDto
+): Promise<SolNImplantacionConComponentesDto> {
+  return request<SolNImplantacionConComponentesDto>(
+    `${V2}${RUTAS.solicitudesImplantacion}`,
+    { method: "POST", data: dto }
+  );
 }
 
 export function actualizarImplantacion(
   id: number,
-  dto: ImplantacionConComponentesRequestDTO,
-): Promise<ImplantacionConComponentesDTO> {
-  return request<ImplantacionConComponentesDTO>(`${RUTAS.solicitudes}/${id}`, { method: "PUT", data: dto });
+  dto: SolNImplantacionConComponentesRequestDto,
+): Promise<SolNImplantacionConComponentesRequestDto> {
+  return updateSolicitudImplantacion(id, dto)
+}
+// endpoints para el el flujo de implantacion
+
+/**
+ * GET /api/v2/solicitudesImplAvisoVersiones/{id}
+ */
+
+export function consultarSolicitudesImplAvisoVersiones(id: number): Promise<SolNImplantacionAvisoVersionesDto>{
+  return axiosClient.get<SolNImplantacionAvisoVersionesDto>(`${V2}${RUTAS.solicitudesImplAvisoVersiones}/${id}`)
+    .then((res) => res.data);
 }
 
-// --- Checklist/pruebas/documento/aviso de versiones de una solicitud ---
+/**
+ * PUT /api/v2/solicitudesImplAvisoVersiones
+ */
+export function actualizarSolicitudesImplAvisoVersiones(solicitud: SolNImplantacionAvisoVersionesUpdateDto): Promise<SolNImplantacionAvisoVersionesDto> {
+  return axiosClient
+      .put<SolNImplantacionAvisoVersionesDto>(`${V2}${RUTAS.solicitudesImplAvisoVersiones}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ * GET	/api/v2/solicitudesImplChecklist/{id}
+ * */
+export function consultaImplChecklistPorId(id: number,): Promise<SolNImplantacionChecklistDto> {
+  return axiosClient.get<SolNImplantacionChecklistDto>(`${V2}${RUTAS.solicitudesImplChecklist}/${id}`).then((res) => res.data);
+}
+
+/**
+ *  POST	/api/v2/solicitudesImplChecklist/
+ * */
+export function crearImplChecklistPorId(
+  solicitud: SolNImplantacionChecklistRequestDto,
+): Promise<SolNImplantacionChecklistDto> {
+  return axiosClient
+    .post<SolNImplantacionChecklistDto>(
+      `${V2}${RUTAS.solicitudesImplChecklist}`,
+      solicitud,
+    )
+    .then((res) => res.data);
+}
+
+/**
+ * PUT /api/v2/solicitudesImplChecklist/{id}
+ * */
+export function actualizarImplChecklistPorId(id: number, solicitud: SolNImplantacionChecklistRequestDto): Promise<SolNImplantacionChecklistDto>{
+  return axiosClient.put<SolNImplantacionChecklistDto>(`${V2}${RUTAS.solicitudesImplChecklist}/${id}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ * DELETE /api/v2/solicitudesImplChecklist/{id}
+ * */
+export  function eliminarImplChecklistPorId(id:number):Promise<boolean>{
+  return axiosClient.delete<boolean>(`${V2}${RUTAS.solicitudesImplChecklist}/${id}`).then((res) => res.data);
+}
+
+/**
+ *  GET	/api/v2/solicitudesNImplDocumento/{id}
+ * */
+export  function consultarSolNImplantacionDocumento(id: number): Promise<SolNImplantacionDocumentoDto> {
+  return axiosClient.get<SolNImplantacionDocumentoDto>(`${V2}${RUTAS.solicitudesNImplDocumento}/${id}`)
+    .then((res) => res.data);
+}
+/**
+ *  PUT	/api/v2/solicitudesNImplDocumento/{id}
+ * */
+export function actualizarSolNImplantacionDocumento(id: number, solicitud: SolNImplantacionDocumentoDto): Promise<SolNImplantacionDocumentoDto>{
+  return axiosClient.put<SolNImplantacionDocumentoDto>(`${V2}${RUTAS.solicitudesNImplDocumento}/${id}`, solicitud)
+      .then((res) => res.data);
+}
+/**
+ *  GET	/api/v2/solicitudesNImplPruebas/consultar/
+ * */
+export function consultarSolNImplantacionDocumentoPorImplantacion(solicitud: SolNImplantacionPruebasRequestIdDto): Promise<SolNImplantacionDocumentoDto> {
+  return axiosClient.post<SolNImplantacionDocumentoDto>(`${V2}${RUTAS.solicitudesNImplPruebas}/consultar/`, solicitud)
+    .then((res) => res.data);
+}
+
+/**
+ *  POST /api/v2/solicitudesNImplPruebas/
+ * */
+export function crearSolNImplantacionPruebas(solicitud: SolNImplantacionPruebasRequestDto):Promise<SolNImplantacionPruebasDto>{
+  return axiosClient.post<SolNImplantacionPruebasDto>(`${V2}${RUTAS.solicitudesNImplPruebas}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ *  GET	/api/v2/solicitudesImplResultado/{id}
+ * */
+export function consultarImplantacionResultadoPorId(id: number): Promise<SolNImplantacionResultadoDto[]> {
+  return axiosClient.get<SolNImplantacionResultadoDto[]>(`${V2}${RUTAS.solicitudesImplResultado}/${id}`)
+    .then((res) => res.data)
+}
+
+// POST /api/v2/solicitudesImplResultado/
+export function createImplResultados(dto: SolNImplantacionResultadoRequestDto): Promise<SolNImplantacionResultadoDto> {
+  return axiosClient
+      .post<SolNImplantacionResultadoDto>(`${V2}${RUTAS.solicitudesImplResultado}`, dto)
+      .then((res) => res.data);
+}
+
+// PUT /api/v2/solicitudesImplResultado/{id}
+export function updateImplResultadosPorId(id: number, dto: SolNImplantacionResultadoRequestDto): Promise<SolNImplantacionResultadoDto> {
+  return axiosClient
+      .put<SolNImplantacionResultadoDto>(`${V2}${RUTAS.solicitudesImplResultado}/${id}`, dto)
+      .then((res) => res.data);
+}
+// GET /api/v2/solicitudesImplVOBO/{id}
 //
-// No van en RUTAS (ese objeto es de paths fijos, estos llevan el id de la solicitud) -- el
-// chequeo de endpoints activos de arriba (DEV) por eso no puede validarlos, es un falso
-// positivo inofensivo si alguna vez aparece en consola.
-
-export function fetchChecklist(solicitudId: number): Promise<ChecklistItemDTO[]> {
-  return request<ChecklistItemDTO[]>(`${RUTAS.solicitudes}/${solicitudId}/checklist`);
+// 404 -> null, NO error. Una solicitud recien creada todavia no tiene fila en IMPL_VOBO:
+// el PUT es el que la crea. Que "no exista todavia" no es una falla, y tratarlo como tal
+// hacia que TanStack Query reintentara tres veces cada vez que se abria el paso (los
+// cuatro 404 seguidos en la consola).
+export function fetchSolNImplVOBOPorId(id: number): Promise<SolNImplantacionVOBODto | null> {
+  return request<SolNImplantacionVOBODto>(`${V2}${RUTAS.solicitudesImplVOBO}/${id}`).catch(
+    (error: unknown) => {
+      if (esStatus(error, 404)) return null;
+      throw error;
+    },
+  );
 }
 
-export function crearChecklistItem(solicitudId: number, dto: ChecklistItemRequestDTO): Promise<ChecklistItemDTO> {
-  return request<ChecklistItemDTO>(`${RUTAS.solicitudes}/${solicitudId}/checklist`, { method: "POST", data: dto });
+// PUT /api/v2/solicitudesImplVOBO/{id}
+export function updateSolNImplVOBOPorId(
+    id: number,
+    dto: SolNImplantacionVOBORequestDto
+): Promise<SolNImplantacionVOBODto> {
+  return axiosClient
+      .put<SolNImplantacionVOBODto>(`${V2}${RUTAS.solicitudesImplVOBO}/${id}`, dto)
+      .then((res) => res.data);
 }
 
-export function actualizarChecklistItem(
-  solicitudId: number,
-  itemId: number,
-  dto: ChecklistItemRequestDTO,
-): Promise<ChecklistItemDTO> {
-  return request<ChecklistItemDTO>(`${RUTAS.solicitudes}/${solicitudId}/checklist/${itemId}`, {
-    method: "PUT",
-    data: dto,
-  });
-}
-
-export function eliminarChecklistItem(solicitudId: number, itemId: number): Promise<void> {
-  return request<void>(`${RUTAS.solicitudes}/${solicitudId}/checklist/${itemId}`, { method: "DELETE" });
-}
-
-// --- 📋 PLANTILLAS DE CHECKLIST ---
+// 📧 POST /api/v2/correos/implantacion
 //
-// Presets globales: no llevan id de solicitud, por eso si van en RUTAS (y el chequeo DEV de
-// endpoints activos de arriba las valida de verdad). El id de cada fila nunca sale del
-// backend: una plantilla se identifica por su NOMBRE, que es lo que viaja en la URL.
-
-export function fetchChecklistTemplates(): Promise<ChecklistTemplateDTO[]> {
-  return request<ChecklistTemplateDTO[]>(RUTAS.plantillasChecklist);
-}
-
-export function crearChecklistTemplate(dto: ChecklistTemplateRequestDTO): Promise<ChecklistTemplateDTO> {
-  return request<ChecklistTemplateDTO>(RUTAS.plantillasChecklist, { method: "POST", data: dto });
-}
-
-export function eliminarChecklistTemplate(tipoArquitecturaId: number, nombre: string): Promise<void> {
-  return request<void>(`${RUTAS.plantillasChecklist}/${tipoArquitecturaId}/${encodeURIComponent(nombre)}`, {
-    method: "DELETE",
+// El único envío de correo del front.
+//
+// El 502 (el SMTP rechazó el correo) NO se convierte en excepción: el cuerpo de esa
+// respuesta es el MISMO DTO, con fallo=true y el motivo adentro, y esos datos son
+// justamente los que hay que mostrar. Convertirlo en Error los tiraría a la basura. Por
+// eso los cuatro resultados posibles (enviado, simulado, sin destinatarios, rechazado)
+// vuelven por el mismo camino, y quien llama los distingue por los campos.
+//
+// Lo que sí sigue siendo excepción: un 400 por datos malos y un error de red.
+export function enviarNotificacionImplantacion(
+  payload: NotificacionImplantacionRequestDto,
+): Promise<NotificacionImplantacionDto> {
+  return request<NotificacionImplantacionDto>(`${V2}${RUTAS.correosImplantacion}`, {
+    method: "POST",
+    data: payload,
+    validateStatus: (status) => status === 200 || status === 502,
   });
 }
 
-// Misma razon que CATALOGOS_GENERALES_QUERY: una sola fuente de verdad de la queryKey,
-// para que invalidar despues de guardar una plantilla refresque TODOS los selects abiertos.
-// Sin staleTime "static": las plantillas se crean desde la propia pantalla.
-export const PLANTILLAS_CHECKLIST_QUERY = queryOptions({
-  queryKey: ["plantillas-checklist"] as const,
-  queryFn: fetchChecklistTemplates,
-});
-
-export function fetchPruebas(solicitudId: number): Promise<PruebaDTO[]> {
-  return request<PruebaDTO[]>(`${RUTAS.solicitudes}/${solicitudId}/pruebas`);
-}
-
-export function crearPruebaItem(solicitudId: number, dto: PruebaRequestDTO): Promise<PruebaDTO> {
-  return request<PruebaDTO>(`${RUTAS.solicitudes}/${solicitudId}/pruebas`, { method: "POST", data: dto });
-}
-
-export function actualizarPruebaItem(
-  solicitudId: number,
-  itemId: number,
-  dto: PruebaRequestDTO,
-): Promise<PruebaDTO> {
-  return request<PruebaDTO>(`${RUTAS.solicitudes}/${solicitudId}/pruebas/${itemId}`, { method: "PUT", data: dto });
-}
-
-export function eliminarPruebaItem(solicitudId: number, itemId: number): Promise<void> {
-  return request<void>(`${RUTAS.solicitudes}/${solicitudId}/pruebas/${itemId}`, { method: "DELETE" });
-}
-
-// 1:1 -- GET + PUT-upsert, sin POST/DELETE separados (mismo criterio que el backend).
-export function fetchDocumento(solicitudId: number): Promise<DocumentoDTO | null> {
-  return request<DocumentoDTO | null>(`${RUTAS.solicitudes}/${solicitudId}/documento`);
-}
-
-export function guardarDocumento(solicitudId: number, dto: DocumentoRequestDTO): Promise<DocumentoDTO> {
-  return request<DocumentoDTO>(`${RUTAS.solicitudes}/${solicitudId}/documento`, { method: "PUT", data: dto });
-}
-
-export function fetchAvisoVersiones(solicitudId: number): Promise<AvisoVersionDTO | null> {
-  return request<AvisoVersionDTO | null>(`${RUTAS.solicitudes}/${solicitudId}/aviso-versiones`);
-}
-
-export function guardarAvisoVersiones(solicitudId: number, dto: AvisoVersionRequestDTO): Promise<AvisoVersionDTO> {
-  return request<AvisoVersionDTO>(`${RUTAS.solicitudes}/${solicitudId}/aviso-versiones`, {
-    method: "PUT",
-    data: dto,
+// ⭐ POST /api/v2/correos/prueba -- la version minima.
+//
+// Mismo trato del 502 que el envio de verdad: el cuerpo trae el motivo del rechazo y hay
+// que poder leerlo, asi que no se convierte en excepcion.
+export function enviarCorreoDePrueba(
+  payload: CorreoPruebaRequestDto = {},
+): Promise<CorreoPruebaDto> {
+  return request<CorreoPruebaDto>(`${V2}${RUTAS.correosPrueba}`, {
+    method: "POST",
+    data: payload,
+    validateStatus: (status) => status === 200 || status === 502,
   });
 }
+
+// GET /api/v2/solicitudesImplChecklistTemplates/{id}
+export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImplantacionChecklistTemplateDto> {
+  return axiosClient.get<SolRImplantacionChecklistTemplateDto>(`${V2}${RUTAS.solicitudesImplChecklistTemplates}/${id}`,)
+    .then((res) => res.data)
+}
+
+//  Falta este endpoint

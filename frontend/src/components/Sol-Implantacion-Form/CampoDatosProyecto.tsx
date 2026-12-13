@@ -1,7 +1,7 @@
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { claseFaltante, type FormImplantacion } from "./types"
+import { claseFaltante, COLUMNAS, type FormImplantacion } from "./types"
 
 export function CampoDatosProyecto({
   form,
@@ -17,8 +17,11 @@ export function CampoDatosProyecto({
   // 🎨 PALETA: prende el ambar de --alerta en los campos que siguen vacios.
   marcarFaltantes?: boolean
 }) {
-  // De los cinco campos, el UNICO opcional es la fecha real (la solicitud todavia no se
-  // implanto). La descripcion NO es opcional, aunque el DTO la acepte en null.
+  // De los cinco campos, el UNICO opcional es la fecha real (FECHA_IMPLANTACION_REAL es la
+  // unica fecha nullable: la solicitud todavia no se implanto).
+  //
+  // PROYECTO es VARCHAR(255) y VERSION VARCHAR(50) -- de ahi los maxLength. DESCRIPCION es
+  // CLOB, asi que no lleva limite; la columna acepta null pero la pantalla la pide igual.
   return (
     <div className="@container">
       <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-3">
@@ -34,6 +37,7 @@ export function CampoDatosProyecto({
                 className={claseFaltante(field.state.value.trim() === "", marcarFaltantes)}
                 disabled={disabled}
                 placeholder={mostrarEjemplos ? "Ej. Migración de facturación" : undefined}
+                maxLength={COLUMNAS.solicitud.proyecto}
                 required
               />
             )}
@@ -51,6 +55,7 @@ export function CampoDatosProyecto({
                 className={claseFaltante(field.state.value.trim() === "", marcarFaltantes)}
                 disabled={disabled}
                 placeholder={mostrarEjemplos ? "Ej. 1.0.0" : undefined}
+                maxLength={COLUMNAS.solicitud.version}
                 required
               />
             )}

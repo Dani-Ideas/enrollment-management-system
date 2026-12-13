@@ -1,7 +1,9 @@
 import { useMatchRoute, type LinkProps } from "@tanstack/react-router"
-import { FileTextIcon, LogOutIcon, type LucideIcon } from "lucide-react"
+import { FileTextIcon, FlaskConicalIcon, LogOutIcon, type LucideIcon } from "lucide-react"
 import type { DrillMenu2Item } from "@/components/ui/DrillMenu2"
 import { useMenuSolicitudes } from "./menuSolicitudes"
+
+// 🧭 NAVEGACION -- ARCHIVO COMPLETO: unica fuente de verdad del menu (sidebar + submenu + home).
 
 // 🧭 NAVEGACION -- ARCHIVO COMPLETO: unica fuente de verdad del menu (sidebar + submenu + home).
 
@@ -14,7 +16,7 @@ export type SeccionNav = {
   submenu?: DrillMenu2Item[]
   // Rutas que PERTENECEN a la seccion aunque el menu ya no navegue a ellas: sus hojas
   // inyectan contenido y por eso no tienen "to". Sin esto la barra de arriba no sabria
-  // que /formulario-pago es "Solicitudes".
+  // que /solicitud/$id es "Solicitudes".
   rutas?: LinkProps["to"][]
 }
 
@@ -39,8 +41,21 @@ export function useSecciones(): SeccionNav[] {
       descripcion: "Registro, edicion, conulta de solicitudes.",
       icon: FileTextIcon,
       to: "/solicitudes",
-      rutas: ["/formulario-implantacion", "/solicitud/$id"],
+      // /formulario-implantacion ya no se lista: redirige a /solicitudes, asi que nunca
+      // llega a ser la ruta activa.
+      rutas: ["/solicitud/$id"],
       submenu: menuSolicitudes,
+    },
+    {
+      // 🧪 EJEMPLO: no es parte del flujo de produccion. Es la unica pantalla que consume
+      // ⏰ recordatorios y 📧 correos, que llegaron en el merge con UiV2Fiction sin
+      // consumidor. Se lista en el menu para que se pueda abrir y ver; cuando el correo se
+      // cablee de verdad en el wizard, esta entrada y su pagina se borran juntas.
+      id: "ejemplo-correos",
+      label: "Ejemplo correos",
+      descripcion: "Recordatorios por plazo y correos simulados.",
+      icon: FlaskConicalIcon,
+      to: "/ejemplo-correos",
     },
   ]
 }

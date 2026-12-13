@@ -21,7 +21,7 @@ const TONO_DETALLE = {
 // cuantos pasos implica cada ambiente: el de la cadena esta activo, los otros son informativos
 // (cambiar de ambiente es una actualizacion de la solicitud, no algo que se haga desde aca).
 export function PipelineImplantacion({ panel }: { panel: PanelImplantacionApi }) {
-  const ambienteSolicitud = panel.actual?.ambiente ?? null
+  const ambienteSolicitud = panel.actual?.ambiente.nombre ?? null
 
   return (
     <Card className="gap-4 px-4">

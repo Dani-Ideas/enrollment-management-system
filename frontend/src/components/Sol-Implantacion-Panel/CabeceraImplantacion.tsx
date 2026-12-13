@@ -18,7 +18,7 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
           Solicitudes
         </Link>
         <ChevronRightIcon className="size-3" />
-        <span>{actual.ambiente}</span>
+        <span>{actual.ambiente.nombre}</span>
         <ChevronRightIcon className="size-3" />
         <span className="truncate text-foreground">{actual.proyecto}</span>
       </nav>
@@ -27,8 +27,8 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
         <div className="min-w-0 space-y-2">
           <h2 className="text-seccion font-semibold tracking-titulo">{actual.proyecto}</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <BadgeCiclo tono={tonoDeEstado(actual.estado)}>{actual.estado}</BadgeCiclo>
-            <span className="text-xs text-muted-foreground">{actual.sistema}</span>
+            <BadgeCiclo tono={tonoDeEstado(actual.estado.estado)}>{actual.estado.estado}</BadgeCiclo>
+            <span className="text-xs text-muted-foreground">{actual.sistema.nombre}</span>
           </div>
         </div>
 
@@ -37,7 +37,7 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
             variant="outline"
             size="sm"
             nativeButton={false}
-            render={<Link to="/formulario-implantacion" search={{ accion: "consultar" }} />}
+            render={<Link to="/solicitudes" />}
           >
             <GitCompareIcon />
             Ver la cadena completa
@@ -46,7 +46,7 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
             variant="outline"
             size="sm"
             nativeButton={false}
-            render={<Link to="/formulario-implantacion" search={{ accion: "actualizar" }} />}
+            render={<Link to="/solicitudes" />}
           >
             <PencilIcon />
             Actualizar
@@ -54,7 +54,7 @@ export function CabeceraImplantacion({ panel }: { panel: PanelImplantacionApi })
           <Button
             size="sm"
             nativeButton={false}
-            render={<Link to="/formulario-implantacion" search={{ accion: "crear" }} />}
+            render={<Link to="/solicitudes" />}
           >
             <PlusIcon />
             Nueva solicitud

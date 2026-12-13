@@ -11,6 +11,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { useSeccionActiva, useSecciones } from "./useSecciones"
 
@@ -22,17 +23,30 @@ import { useSeccionActiva, useSecciones } from "./useSecciones"
 export function AppSidebar() {
   const secciones = useSecciones()
   const activa = useSeccionActiva()
+  // toggleSidebar es el MISMO que usa el SidebarTrigger de RootLayout y el atajo de
+  // teclado: sale del contexto del SidebarProvider, asi que los tres mandan sobre un solo
+  // estado y no hay forma de que se desincronicen. En movil alterna el drawer, no el
+  // ancho -- eso lo decide el propio hook, no este archivo.
+  const { toggleSidebar } = useSidebar()
 
   return (
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            {/* Deshabilitado a proposito: no navega ni abre/cierra nada. Lo unico que
-                hace es decir en que seccion estas, igual que el rotulo de la barra de
-                arriba en RootLayout. Para expandir y contraer esta el SidebarTrigger de
-                esa barra y el SidebarRail del borde. */}
-            <SidebarMenuButton size="lg" disabled tooltip={activa?.label ?? "Inicio"}>
+            {/* Dice en que seccion estas Y expande/contrae, que es la tercera forma de
+                hacerlo junto al SidebarTrigger de la barra de arriba y el SidebarRail del
+                borde. NO navega: para eso estan los items de abajo.
+
+                Es un <button> de verdad (SidebarMenuButton rinde uno por defecto y pasa
+                onClick al elemento), asi que entra en el orden de tabulacion y responde a
+                Enter y Espacio sin que haya que agregarle nada. Antes estaba `disabled`,
+                que justamente lo sacaba del foco. */}
+            <SidebarMenuButton
+              size="lg"
+              onClick={toggleSidebar}
+              tooltip={activa?.label ?? "Inicio"}
+            >
               <GraduationCapIcon />
               <span className="font-semibold">{activa?.label ?? "Inicio"}</span>
             </SidebarMenuButton>

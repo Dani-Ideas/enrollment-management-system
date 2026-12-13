@@ -9,6 +9,7 @@ import {
 // 📊 PANEL/TABLERO -- ARCHIVO COMPLETO: la pagina del panel (ruta /solicitud/$id).
   BannerImplantacion,
   CabeceraImplantacion,
+  HistorialCorreosEnvio,
   MetricasImplantacion,
   PanelVerificacion,
   PipelineImplantacion,
@@ -90,6 +91,7 @@ export function PanelImplantacionPage({ id: idPorProp }: { id?: number } = {}) {
         </div>
         <div className="space-y-4 xl:col-span-4">
           <MetricasImplantacion panel={panel} />
+          <HistorialCorreosEnvio panel={panel} />
         </div>
       </div>
     </section>

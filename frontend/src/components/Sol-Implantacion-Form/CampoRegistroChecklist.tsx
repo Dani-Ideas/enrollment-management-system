@@ -1,69 +1,63 @@
-import { useState } from "react"
-import { ListPlusIcon, SaveIcon, Trash2Icon } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { NativeSelect } from "@/components/ui/native-select"
-import { Spinner } from "@/components/ui/spinner"
-import { checklistDesdePlantilla, type ChecklistItemEditable, type PlantillasChecklistApi } from "./types"
+import { useState } from 'react'
+import { ListPlusIcon, SaveIcon, Trash2Icon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Spinner } from '@/components/ui/spinner'
+import {
+  COLUMNAS,
+  type ChecklistFilaEditable,
+  type ConsultaEstados,
+  type ConsultaEtapas,
+  type ConsultaResponsables,
+  type PlantillasChecklistApi,
+} from './types'
 
-interface Catalogo {
-  data: { id: number; estado?: string; nombre?: string }[] | undefined
-  isLoading: boolean
-}
-interface CatalogoResponsable {
-  data: { id: number; nombreLargo: string }[] | undefined
-  isLoading: boolean
-}
-
+// Las filas de IMPL_CHECKLIST.
+//
+// `onCambiar` es GENERICO sobre la fila editable, no `(…, valor: string)`: los tres
+// catalogos de una fila se guardan como el OBJETO del catalogo (asi lo pide el DTO), y los
+// otros cinco campos como string. Con una firma `valor: string` el select de etapa no
+// compilaba, y con `valor: any` compilaba y mentia.
+//
+// Que los catalogos sean `| null` en la fila editable es lo que hace legal el
+// `etapaSeleccionada ?? null` de abajo: null es "todavia sin elegir", y filaChecklistADto()
+// (types.ts) descarta la fila si al enviar sigue sin elegirse.
 export function CampoRegistroChecklist({
   items,
   onAgregar,
   onCambiar,
   onQuitar,
+  etapasQuery,
   estadosQuery,
   responsablesQuery,
   disabled = false,
   plantillas,
-  onAgregarVarias,
 }: {
-  items: ChecklistItemEditable[]
+  items: ChecklistFilaEditable[]
   onAgregar: () => void
-  onCambiar: (indice: number, campo: keyof ChecklistItemEditable, valor: string) => void
+  onCambiar: <K extends keyof ChecklistFilaEditable>(
+    indice: number,
+    campo: K,
+    valor: ChecklistFilaEditable[K],
+  ) => void
   onQuitar: (indice: number) => void
-  estadosQuery: Catalogo
-  responsablesQuery: CatalogoResponsable
+  etapasQuery: ConsultaEtapas
+  estadosQuery: ConsultaEstados
+  responsablesQuery: ConsultaResponsables
   disabled?: boolean
-  // 📋 PLANTILLAS DE CHECKLIST (props opcionales a proposito) -- sin estas props el editor es exactamente el de
-  // antes (es lo que usan las vistas de solo lectura).
+  // 📋 PLANTILLAS (prop opcional a proposito): sin ella el editor es el de siempre, que es
+  // lo que usan las vistas de solo lectura.
   plantillas?: PlantillasChecklistApi
-  onAgregarVarias?: (filas: ChecklistItemEditable[]) => void
 }) {
-  // La clave de una plantilla es arquitectura + nombre, no el nombre solo: dos
-  // arquitecturas pueden tener una "Basica" distinta.
-  const [plantillaElegida, setPlantillaElegida] = useState("")
-  const [nombreNuevo, setNombreNuevo] = useState("")
-  const [arquitecturaNueva, setArquitecturaNueva] = useState("")
+  const [plantillaElegida, setPlantillaElegida] = useState('')
+  const [nombreNuevo, setNombreNuevo] = useState('')
+  const [arquitecturaNueva, setArquitecturaNueva] = useState('')
 
-  const ofrecePlantillas = !disabled && plantillas !== undefined && onAgregarVarias !== undefined
-
-  function claveDe(p: { tipoArquitecturaId: number; nombre: string }) {
-    return `${p.tipoArquitecturaId}|${p.nombre}`
-  }
-
-  const plantilla = plantillas?.query.data?.find((p) => claveDe(p) === plantillaElegida)
-  // Antes esto filtraba las filas por el nivel de la cadena (`f.etapaOrden === nivel`): una
-  // plantilla traia las de Primaria, Secundaria y Universidad juntas. Sin etapas, aplican
-  // todas, asi que lo unico que queda por saber es si la plantilla trae alguna.
-  const filasDeLaPlantilla = plantilla?.filas ?? []
-
-  // Aplicar = copiar las filas al final de lo que ya hay. Nunca reemplaza ni pisa nada, y
-  // se pueden aplicar dos plantillas seguidas.
-  function aplicarPlantilla() {
-    if (plantilla === undefined || onAgregarVarias === undefined) return
-    onAgregarVarias(checklistDesdePlantilla(plantilla.filas))
-    setPlantillaElegida("")
-  }
+  const ofrecePlantillas = !disabled && plantillas !== undefined
+  // 👀 Mientras no haya endpoints, el bloque se dibuja apagado con el motivo a la vista.
+  const apagado = plantillas?.noDisponible ?? null
 
   return (
     <div className="space-y-3">
@@ -77,11 +71,14 @@ export function CampoRegistroChecklist({
                   value={plantillaElegida}
                   onChange={(e) => setPlantillaElegida(e.target.value)}
                   className="min-w-0 flex-1"
+                  disabled={apagado !== null}
                 >
-                  <option value="">{plantillas!.query.isLoading ? "Cargando…" : "Seleccioná…"}</option>
-                  {plantillas!.query.data?.map((p) => (
-                    <option key={claveDe(p)} value={claveDe(p)}>
-                      {p.nombre} · {p.tipoArquitectura} ({p.filas.length})
+                  <option value="">
+                    {plantillas.query.isLoading ? 'Cargando…' : 'Seleccioná…'}
+                  </option>
+                  {plantillas.query.data?.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre} ({p.cantidadFilas})
                     </option>
                   ))}
                 </NativeSelect>
@@ -89,8 +86,12 @@ export function CampoRegistroChecklist({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={aplicarPlantilla}
-                  disabled={plantillaElegida === "" || filasDeLaPlantilla.length === 0}
+                  onClick={() => plantillas.aplicar(Number(plantillaElegida))}
+                  disabled={
+                    apagado !== null ||
+                    plantillaElegida === '' ||
+                    plantillas.trabajando
+                  }
                   className="w-fit shrink-0"
                 >
                   <ListPlusIcon />
@@ -106,14 +107,16 @@ export function CampoRegistroChecklist({
                   onChange={(e) => setNombreNuevo(e.target.value)}
                   placeholder="Nombre de la plantilla"
                   className="min-w-0 flex-1"
+                  disabled={apagado !== null}
                 />
                 <NativeSelect
                   value={arquitecturaNueva}
                   onChange={(e) => setArquitecturaNueva(e.target.value)}
                   className="min-w-0 flex-1"
+                  disabled={apagado !== null}
                 >
                   <option value="">Arquitectura…</option>
-                  {plantillas!.arquitecturas.map((a) => (
+                  {plantillas.arquitecturas.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.nombre}
                     </option>
@@ -123,31 +126,39 @@ export function CampoRegistroChecklist({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => plantillas!.guardar(nombreNuevo, arquitecturaNueva, items)}
+                  onClick={() =>
+                    plantillas.guardar(nombreNuevo, arquitecturaNueva, items)
+                  }
                   disabled={
-                    nombreNuevo.trim() === "" ||
-                    arquitecturaNueva === "" ||
+                    apagado !== null ||
+                    nombreNuevo.trim() === '' ||
+                    arquitecturaNueva === '' ||
                     items.length === 0 ||
-                    plantillas!.guardando
+                    plantillas.trabajando
                   }
                   className="w-fit shrink-0"
                 >
-                  {plantillas!.guardando && <Spinner />}
+                  {plantillas.trabajando && <Spinner />}
                   <SaveIcon />
                   Guardar
                 </Button>
               </div>
             </Field>
           </div>
-          {plantillaElegida !== "" && filasDeLaPlantilla.length === 0 && (
-            <p className="text-sm text-muted-foreground">Esa plantilla no trae ninguna fila.</p>
+          {apagado !== null && (
+            <p className="text-sm text-muted-foreground">{apagado}</p>
           )}
-          {plantillas!.error !== null && <p className="text-sm text-destructive">{plantillas!.error}</p>}
-          {plantillas!.error === null && plantillas!.guardada !== null && (
-            <p className="text-sm text-muted-foreground">Plantilla «{plantillas!.guardada}» guardada.</p>
+          {plantillas.error !== null && (
+            <p className="text-sm text-destructive">{plantillas.error}</p>
+          )}
+          {plantillas.error === null && plantillas.guardada !== null && (
+            <p className="text-sm text-muted-foreground">
+              Plantilla «{plantillas.guardada}» guardada.
+            </p>
           )}
         </div>
       )}
+
       {items.map((item, indice) => (
         <div key={indice} className="space-y-2 rounded-md border p-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -155,7 +166,8 @@ export function CampoRegistroChecklist({
               <FieldLabel>Sección</FieldLabel>
               <Input
                 value={item.seccion}
-                onChange={(e) => onCambiar(indice, "seccion", e.target.value)}
+                onChange={(e) => onCambiar(indice, 'seccion', e.target.value)}
+                maxLength={COLUMNAS.checklist.seccion}
                 disabled={disabled}
               />
             </Field>
@@ -163,7 +175,8 @@ export function CampoRegistroChecklist({
               <FieldLabel>Actividad</FieldLabel>
               <Input
                 value={item.actividad}
-                onChange={(e) => onCambiar(indice, "actividad", e.target.value)}
+                onChange={(e) => onCambiar(indice, 'actividad', e.target.value)}
+                maxLength={COLUMNAS.checklist.actividad}
                 disabled={disabled}
               />
             </Field>
@@ -171,7 +184,10 @@ export function CampoRegistroChecklist({
               <FieldLabel>Descripción</FieldLabel>
               <Input
                 value={item.descripcion}
-                onChange={(e) => onCambiar(indice, "descripcion", e.target.value)}
+                onChange={(e) =>
+                  onCambiar(indice, 'descripcion', e.target.value)
+                }
+                maxLength={COLUMNAS.checklist.descripcion}
                 disabled={disabled}
               />
             </Field>
@@ -179,21 +195,55 @@ export function CampoRegistroChecklist({
               <FieldLabel>Conexión</FieldLabel>
               <Input
                 value={item.conexion}
-                onChange={(e) => onCambiar(indice, "conexion", e.target.value)}
+                onChange={(e) => onCambiar(indice, 'conexion', e.target.value)}
+                maxLength={COLUMNAS.checklist.conexion}
                 disabled={disabled}
               />
             </Field>
             <Field>
+              <FieldLabel>Etapa</FieldLabel>
+              <NativeSelect
+                value={
+                  item.idEtapaImplantacion === null
+                    ? ''
+                    : String(item.idEtapaImplantacion.id)
+                }
+                onChange={(e) => {
+                  const id = Number(e.target.value)
+                  const elegida =
+                    etapasQuery.data?.find((et) => et.id === id) ?? null
+                  onCambiar(indice, 'idEtapaImplantacion', elegida)
+                }}
+                disabled={disabled || etapasQuery.isLoading}
+              >
+                <option value="">
+                  {etapasQuery.isLoading ? 'Cargando…' : 'Seleccioná…'}
+                </option>
+                {etapasQuery.data?.map((et) => (
+                  <option key={et.id} value={et.id}>
+                    {et.nombre}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
               <FieldLabel>Estado</FieldLabel>
               <NativeSelect
-                value={item.estadoId}
-                onChange={(e) => onCambiar(indice, "estadoId", e.target.value)}
-                disabled={disabled}
+                value={item.idEstado === null ? '' : String(item.idEstado.idEstado)}
+                onChange={(e) => {
+                  const id = Number(e.target.value)
+                  const elegido =
+                    estadosQuery.data?.find((es) => es.idEstado === id) ?? null
+                  onCambiar(indice, 'idEstado', elegido)
+                }}
+                disabled={disabled || estadosQuery.isLoading}
               >
-                <option value="">{estadosQuery.isLoading ? "Cargando…" : "Seleccioná…"}</option>
-                {estadosQuery.data?.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.estado}
+                <option value="">
+                  {estadosQuery.isLoading ? 'Cargando…' : 'Seleccioná…'}
+                </option>
+                {estadosQuery.data?.map((es) => (
+                  <option key={es.idEstado} value={es.idEstado}>
+                    {es.estado}
                   </option>
                 ))}
               </NativeSelect>
@@ -201,29 +251,48 @@ export function CampoRegistroChecklist({
             <Field>
               <FieldLabel>Responsable</FieldLabel>
               <NativeSelect
-                value={item.responsableId}
-                onChange={(e) => onCambiar(indice, "responsableId", e.target.value)}
-                disabled={disabled}
+                value={
+                  item.idResponsable === null
+                    ? ''
+                    : String(item.idResponsable.idResponsable)
+                }
+                onChange={(e) => {
+                  const id = Number(e.target.value)
+                  const elegido =
+                    responsablesQuery.data?.find(
+                      (r) => r.idResponsable === id,
+                    ) ?? null
+                  onCambiar(indice, 'idResponsable', elegido)
+                }}
+                disabled={disabled || responsablesQuery.isLoading}
               >
-                <option value="">{responsablesQuery.isLoading ? "Cargando…" : "Seleccioná…"}</option>
+                <option value="">
+                  {responsablesQuery.isLoading ? 'Cargando…' : 'Seleccioná…'}
+                </option>
                 {responsablesQuery.data?.map((r) => (
-                  <option key={r.id} value={r.id}>
+                  <option key={r.idResponsable} value={r.idResponsable}>
                     {r.nombreLargo}
                   </option>
                 ))}
               </NativeSelect>
             </Field>
+            <Field>
+              <FieldLabel>Comentario (opcional)</FieldLabel>
+              <Input
+                value={item.comentario}
+                onChange={(e) => onCambiar(indice, 'comentario', e.target.value)}
+                maxLength={COLUMNAS.checklist.comentario}
+                disabled={disabled}
+              />
+            </Field>
           </div>
-          <Field>
-            <FieldLabel>Comentario (opcional)</FieldLabel>
-            <Input
-              value={item.comentario}
-              onChange={(e) => onCambiar(indice, "comentario", e.target.value)}
-              disabled={disabled}
-            />
-          </Field>
           {!disabled && (
-            <Button type="button" variant="outline" size="sm" onClick={() => onQuitar(indice)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onQuitar(indice)}
+            >
               <Trash2Icon />
               Quitar fila
             </Button>
@@ -231,7 +300,13 @@ export function CampoRegistroChecklist({
         </div>
       ))}
       {!disabled && (
-        <Button type="button" variant="outline" size="sm" onClick={onAgregar} className="w-fit">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onAgregar}
+          className="w-fit"
+        >
           <ListPlusIcon />
           Agregar fila de checklist
         </Button>
