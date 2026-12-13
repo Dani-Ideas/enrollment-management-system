@@ -106,16 +106,32 @@ public class TransmisionServiceImpl implements TransmisionService {
             return ResultadoCorreo.deshabilitado();
         }
 
-        // 2. Sin destinatarios no hay nada que enviar, y no es un error: puede ser una
-        //    solicitud cuyos responsables todavia no tienen CORREO cargado.
-        if (msj.sinDestinatarios()) {
-            LOG.fine("Correo omitido: el mensaje no tiene destinatarios.");
-            return ResultadoCorreo.sinDestinatarios();
-        }
-
-        // 3. El remitente se completa ACA, no en quien redacta: es configuracion del
-        //    servidor, no parte del mensaje.
+        // 2. El remitente se completa ACA, no en quien redacta: es configuracion del
+        //    servidor, no parte del mensaje. Va ANTES del chequeo de destinatarios porque
+        //    el remitente es, justamente, el ultimo destinatario posible.
         completarRemitente(msj);
+
+        // 3. SIN DESTINATARIOS -> AUTOENVIO AL REMITENTE.
+        //
+        //    Un aviso que no sale no sirve de nada, y quedarse solo en el log obliga a ir
+        //    a buscarlo al servidor. Cuando no hay a quien mandarlo -- responsables sin
+        //    CORREO cargado, lista de la configuracion vacia, pantalla que no pidio
+        //    nadie -- el mensaje se manda al propio remitente: el correo llega igual, con
+        //    su plantilla y sus datos, a la unica direccion que el sistema SIEMPRE conoce.
+        //
+        //    Es tambien lo mas parecido a proyectoDebut que se puede hacer sin su tabla
+        //    CAT_PARAMETRO: alla la lista nunca esta vacia porque es configuracion
+        //    obligatoria; aca puede estarlo, y este es el piso.
+        if (msj.sinDestinatarios()) {
+            String remitente = msj.getRemitenteCorreo();
+            if (remitente == null || remitente.isBlank()) {
+                // Ni remitente hay: recien aca no queda nada que hacer.
+                LOG.fine("Correo omitido: no hay destinatarios ni remitente configurado.");
+                return ResultadoCorreo.sinDestinatarios();
+            }
+            LOG.info(() -> "Sin destinatarios: el aviso se autoenvia al remitente " + remitente);
+            msj.setTo(List.of(remitente));
+        }
 
         Session sesion = obtenerSesion(msj);
         if (sesion == null) {

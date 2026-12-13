@@ -45,6 +45,18 @@ import java.util.logging.Logger;
 //   si trae direcciones      -> se manda solo a las que estan en autorizadas, y las otras
 //                               se descartan avisando (quedan en el log y en la respuesta).
 //
+// ⚠️ LA EXCEPCION, y es importante entender cuando aplica: si NO HAY NINGUNA direccion
+// autorizada -- ni correos en MINIFORMRESP ni el recurso correo/implantacionDestinatarios --
+// entonces se acepta lo que escribio el usuario, con un WARNING en el log.
+//
+// No es una puerta trasera: es que en ese estado la lista no esta protegiendo nada, porque
+// no hay nada configurado. Sin esto, un entorno recien levantado no puede mandar NI UN
+// correo hasta que alguien corra el UPDATE, y el sintoma es "escribi una direccion y me
+// dijo que no habia destinatarios", que es exactamente lo que no se entiende.
+//
+// En cuanto exista UNA sola direccion autorizada (que en produccion siempre pasa: los
+// responsables tienen correo), el filtro estricto vuelve a aplicar.
+//
 // Es la recomendacion de proyectoDebut (alla los destinatarios salen de los parametros
 // MENSAJERIA_* y el front no los elige nunca) adaptada a que aca cada solicitud tiene sus
 // propios responsables. Sin esto, cualquiera que llegue al endpoint puede mandarse el
@@ -95,8 +107,25 @@ public class NotificacionImplantacionServiceImpl implements NotificacionImplanta
 
         List<String> autorizadas = direccionesAutorizadas(solicitud.orElse(null));
         List<String> pedidas = separar(request.para());
-        List<String> destinatarios = filtrarAutorizadas(pedidas, autorizadas);
-        int descartadas = pedidas.size() - destinatarios.size();
+
+        List<String> destinatarios;
+        int descartadas = 0;
+        boolean sinListaConfigurada = autorizadas.isEmpty() && !pedidas.isEmpty();
+        if (pedidas.isEmpty()) {
+            // La pantalla no pidio a nadie: van los de la configuracion, que es como
+            // funciona proyectoDebut (la lista sale de CAT_PARAMETRO, nunca del cliente).
+            // Si tampoco hay configuracion, esto queda vacio y el emisor lo autoenvia al
+            // remitente -- ver TransmisionServiceImpl.enviarEmail, paso 3.
+            destinatarios = autorizadas;
+        } else if (sinListaConfigurada) {
+            LOG.warning(() -> "No hay ninguna dirección autorizada configurada"
+                    + " (MINIFORMRESP.CORREO vacío y sin recurso " + ConstanteCorreo.IMPLANTACION_DESTINATARIOS
+                    + "): se acepta lo que pidió el cliente -> " + pedidas);
+            destinatarios = pedidas;
+        } else {
+            destinatarios = filtrarAutorizadas(pedidas, autorizadas);
+            descartadas = pedidas.size() - destinatarios.size();
+        }
 
         CorreoDto correo = new CorreoDto();
         correo.setAsunto(asunto);
@@ -107,6 +136,12 @@ public class NotificacionImplantacionServiceImpl implements NotificacionImplanta
         ResultadoCorreo resultado = transmisionService.enviarEmail(correo, ConstanteCorreo.IMPLANTACION_HABILITADO);
 
         String mensaje = resultado.detalle();
+        if (sinListaConfigurada) {
+            // Que se vea en pantalla, no solo en el log: el correo salio, pero el servidor
+            // esta sin configurar y por eso acepto una direccion escrita a mano.
+            mensaje = mensaje + " Ojo: no hay lista de destinatarios autorizados configurada"
+                    + " (MINIFORMRESP.CORREO está vacío), así que se usó la dirección que escribiste.";
+        }
         if (descartadas > 0) {
             // Explicito a proposito: el usuario escribio direcciones y tiene que saber que
             // no salieron, en vez de suponer que llegaron.
@@ -171,13 +206,10 @@ public class NotificacionImplantacionServiceImpl implements NotificacionImplanta
     // para el hilo asincrono es hablar con el SMTP.
     private void enviarEnSegundoPlano(PlantillaId plantilla, SolNImplantacionEty solicitud, ContextoPaso paso) {
         ContextoSolicitud contexto = contextoDe(solicitud);
+        // Puede venir vacia (responsables sin CORREO cargado). NO se aborta por eso: el
+        // emisor autoenvia el aviso al remitente, asi que el correo sale igual y se ve en
+        // una bandeja en vez de solo en el log. Ver TransmisionServiceImpl.enviarEmail.
         List<String> destinatarios = direccionesAutorizadas(solicitud);
-        if (destinatarios.isEmpty()) {
-            // No es un error: los responsables de esa solicitud todavia no tienen CORREO
-            // cargado (ver el UPDATE de DOCUMENTATION/correo-implantacion.md).
-            LOG.fine(() -> "Sin destinatarios para la solicitud " + solicitud.getId() + ": no se genera aviso.");
-            return;
-        }
 
         CorreoDto correo = new CorreoDto();
         correo.setAsunto(TemplateImplantacion.generarAsunto(plantilla, contexto, paso));
