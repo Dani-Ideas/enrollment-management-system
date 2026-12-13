@@ -1,0 +1,37 @@
+import { Link } from "@tanstack/react-router"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { ExternalLinkIcon, TriangleAlertIcon } from "lucide-react"
+
+const URL_DESTINO = "http://localhost:4848/"
+
+export function SalirSitioPage() {
+  function continuar() {
+    window.open(URL_DESTINO, "_blank", "noopener,noreferrer")
+  }
+
+  return (
+    <section className="mb-12">
+      <h2 className="text-seccion mb-4 font-semibold">Opción 1 · Salir del sitio</h2>
+
+      <Alert variant="destructive" className="mb-4">
+        <TriangleAlertIcon />
+        <AlertTitle>Estás a punto de salir de HelloJakarta</AlertTitle>
+        <AlertDescription>
+          El botón "Continuar" abrirá <strong>{URL_DESTINO}</strong> en una pestaña nueva
+          (la consola de administración de GlassFish). Este sitio no controla ese destino.
+        </AlertDescription>
+      </Alert>
+
+      <div className="flex gap-2">
+        <Button variant="outline" nativeButton={false} render={<Link to="/" />}>
+          Cancelar
+        </Button>
+        <Button onClick={continuar}>
+          <ExternalLinkIcon />
+          Continuar a {URL_DESTINO}
+        </Button>
+      </div>
+    </section>
+  )
+}

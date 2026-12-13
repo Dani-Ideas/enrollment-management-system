@@ -12,13 +12,11 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-// Ambiente de despliegue de una inscripcion (ej. "Produccion", "QA").
 @Getter
 @Setter
 @Entity
 @Table(name = "MINIFORMAMB")
 public class MiniFormAmbEty {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "miniformamb_seq")
     @SequenceGenerator(name = "miniformamb_seq", sequenceName = "MINIFORMAMB_SEQ", allocationSize = 1)

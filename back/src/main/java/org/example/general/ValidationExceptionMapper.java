@@ -16,11 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-// 400 con un error por campo (en "errores"), en vez del 500 crudo que tira Bean Validation
-// por default. Cubre @Valid en el body y @NotNull en @QueryParam.
 @Provider
 public class ValidationExceptionMapper implements ExceptionMapper<ConstraintViolationException> {
-
     @Context
     private UriInfo uriInfo;
 
@@ -32,9 +29,6 @@ public class ValidationExceptionMapper implements ExceptionMapper<ConstraintViol
                 "La peticion tiene campos invalidos.", errores, uriInfo);
     }
 
-    // El property path de Bean Validation es [metodo, parametro, propiedad...] (ej.
-    // "crear.dto.inscripcion.proyecto"). Al cliente solo le sirve lo que el reconoce: la
-    // ruta dentro del body ("inscripcion.proyecto") o el nombre del @QueryParam ("paisId").
     private static String campo(ConstraintViolation<?> violacion) {
         List<String> partes = new ArrayList<>();
         for (Path.Node nodo : violacion.getPropertyPath()) {

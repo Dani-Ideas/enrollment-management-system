@@ -7,21 +7,19 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.example.estaticos.service.CatalogoInscripcionCache;
+import org.example.estaticos.service.CatalogoImplantacionCache;
 
 import static org.example.general.ApplicationConfig.Endpoints.SISTEMAS;
 
-// Solo lectura: se sirve desde el cache en memoria (CatalogoInscripcionCache).
 @RequestScoped
 @Path(SISTEMAS)
 @Produces(MediaType.APPLICATION_JSON)
 public class MiniFormSisController {
-
     @Inject
-    private CatalogoInscripcionCache catalogoInscripcionCache;
+    private CatalogoImplantacionCache catalogoImplantacionCache;
 
     @GET
     public Response listar() {
-        return Response.ok(catalogoInscripcionCache.listarSistemas()).build();
+        return Response.ok(catalogoImplantacionCache.listarSistemas()).build();
     }
 }

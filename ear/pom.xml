@@ -48,13 +48,13 @@
                             <classifier>ejb</classifier>
                             <bundleFileName>SistemaMatriculas-ejb.jar</bundleFileName>
                         </ejbModule>
-                        <!-- contextRoot fijo: el frontend tiene "/SistemaMatriculas" escrito en
+                        <!-- contextRoot fijo: el frontend tiene "/proyecto-debut-des" escrito en
                              vite.config.ts, router.tsx y api/client.ts. -->
                         <webModule>
                             <groupId>org.example</groupId>
                             <artifactId>SistemaMatriculas</artifactId>
                             <bundleFileName>SistemaMatriculas.war</bundleFileName>
-                            <contextRoot>/SistemaMatriculas</contextRoot>
+                            <contextRoot>/proyecto-debut-des</contextRoot>
                         </webModule>
                     </modules>
                 </configuration>

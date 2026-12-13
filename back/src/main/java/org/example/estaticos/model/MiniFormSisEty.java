@@ -12,14 +12,11 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-// "Sistema" es un sistema de TI sobre el que se pide una inscripcion, no tiene relacion con
-// el nombre del proyecto SistemaMatriculas.
 @Getter
 @Setter
 @Entity
 @Table(name = "MINIFORMSIS")
 public class MiniFormSisEty {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "miniformsis_seq")
     @SequenceGenerator(name = "miniformsis_seq", sequenceName = "MINIFORMSIS_SEQ", allocationSize = 1)
