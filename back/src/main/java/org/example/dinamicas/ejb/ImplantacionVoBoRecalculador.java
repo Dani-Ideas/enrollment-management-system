@@ -18,20 +18,8 @@ import org.example.estaticos.model.MiniFormEstEty;
 
 import java.util.List;
 
-// Bean compartido, NO expuesto por REST -- recalcula los 3 booleanos de IMPL_VOBO cada
-// vez que cambia una fila de checklist/prueba/documento (llamado desde los 4 service impl de
-// esas entidades). Reemplaza al viejo "recomputarEmitido" que vivia duplicado en cada
-// Diploma*ServiceImpl.
-//
-// Regla de completitud (ASUNCION, no documentada en otro lado): "completo" = existe al menos
-// una fila Y todas sus filas tienen un MiniFormEstEty cuyo nombre es exactamente
-// ESTADO_TERMINAL (case-insensitive). El catalogo real de estados (ver seed de
-// CAT_ESTADO/MINIFORMEST) es Pendiente/En progreso/Completada/Cancelada -- "Completada" es
-// el unico que tiene sentido como terminal. Si el catalogo cambia, este es el unico ajuste
-// necesario.
 @Stateless
 public class ImplantacionVoBoRecalculador {
-
     private static final String ESTADO_TERMINAL = "Completada";
 
     @Inject
@@ -45,8 +33,8 @@ public class ImplantacionVoBoRecalculador {
     @Inject
     private SolNImplantacionRepository solNImplantacionRepository;
 
-    // 📧 CORREOS: el aviso de "Vo.Bo. completo" sale de aca porque este es el unico punto
-    // que sabe cuando los tres booleanos pasan a true.
+    // 📧 CORREOS: el aviso de "Vo.Bo. completo" sale de aca porque este es el unico punto que sabe
+    // cuando los tres booleanos pasan a true.
     @Inject
     private NotificacionImplantacionService notificaciones;
 
@@ -70,10 +58,6 @@ public class ImplantacionVoBoRecalculador {
             voBo.setSolicitud(solicitud);
         }
 
-        // Como estaba ANTES de este recalculo. Hace falta para avisar solo en la
-        // TRANSICION a completo: este metodo corre despues de cada fila de
-        // checklist/prueba/documento que se toca, asi que sin esta comparacion el correo
-        // de "Vo.Bo. completo" saldria de nuevo en cada guardado posterior.
         boolean estabaCompleto = !esNuevo
                 && voBo.isChecklist() && voBo.isPruebas() && voBo.isDocumentacion();
 
@@ -89,9 +73,6 @@ public class ImplantacionVoBoRecalculador {
 
         boolean quedaCompleto = checklistCompleto && pruebasCompletas && documentacionCompleta;
         if (quedaCompleto && !estabaCompleto) {
-            // El texto se arma aca y el envio queda en segundo plano (ver
-            // TransmisionService.enviarEnSegundoPlano): que el SMTP falle no puede deshacer
-            // el recalculo del Vo.Bo.
             notificaciones.avisarVoBoCompleto(voBo.getSolicitud());
         }
     }

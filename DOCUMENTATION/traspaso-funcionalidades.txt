@@ -1,0 +1,300 @@
+=========================================================================
+ TRASPASO AL PROYECTO REAL - INDICE DE LAS FUNCIONALIDADES MARCADAS
+ Generado sobre la rama "main". Para ubicar todo sin leer el codigo:
+
+     grep -rn "◽\|📌\|🔳\|⭐\|🧭\|📊\|📋\|👤\|📧\|⏰" frontend/src back/src
+
+ Emojis:
+     ◽  Resumen de la cadena (el panel lateral de escritorio)
+     📌  Pasos de navegacion dinamicos (dependen de accion Y ambiente)
+     🔳  Crear a partir de una solicitud existente (clonado)
+     ⭐  Control del envio HTTP (son DOS: la primaria y todo lo que cuelga)
+
+ Agregado en las ramas UiV2 / UiV2Fiction (OJO: los tres ultimos existen SOLO
+ en UiV2Fiction; UiV2 tiene los tres primeros):
+     🧭  Navegacion: sidebar global, submenu en el contenido, buscador
+     📊  Panel de una solicitud y tablero de todas
+     📋  Plantillas de checklist (front Y back)
+     👤  Perfiles FICTICIOS (no hay login)
+     📧  Correos automatizados SIMULADOS (no se envia nada)
+     ⏰  Recordatorios de fechas en la portada
+=========================================================================
+
+
+-------------------------------------------------------------------------
+ ◽  RESUMEN DE LA CADENA
+-------------------------------------------------------------------------
+QUE ES
+  Panel lateral que, mientras se crea una solicitud, va mostrando lo que ya
+  quedo guardado de verdad (no lo que se escribio en pantalla): la primaria
+  creada, el VoBo de cada nivel, la secundaria, la universidad. En escritorio
+  la pagina se parte en dos paneles arrastrables (resumen | formulario) y el
+  resumen se puede colapsar; abajo de 1024px NO SE MONTA.
+
+ARCHIVOS, EN ORDEN DE COPIADO
+  1. frontend/src/components/inscripcion-form/ResumenCadena.tsx
+     ARCHIVO COMPLETO. Es el panel. Presentacional puro: recibe secciones ya
+     resueltas a texto. Si no hay secciones devuelve null.
+  2. frontend/src/hooks/useMediaQuery.ts
+     ARCHIVO COMPLETO. Decide si se monta. OJO: el useState tiene que leer
+     matchMedia en el PRIMER render (inicializador lazy). Si arranca en false,
+     el arbol se monta dos veces y se rompen refs, Embla y los paneles.
+  3. frontend/src/components/inscripcion-form/types.ts
+     CORTE_ESCRITORIO        -> el media query (1024px, el "lg" de Tailwind)
+     PANEL_RESUMEN           -> anchos del panel (la libreria los pide por prop)
+     ALTO_ENCABEZADO_ESCRITORIO
+  4. frontend/src/components/inscripcion-form/useInscripcionForm.ts
+     - Bloque del layout: esEscritorio, resumenPanelRef, resumenColapsado,
+       alternarResumen.
+     - Bloque "seccionesResumen": QUE muestra el panel. Es lo unico que hay que
+       reescribir si en el proyecto real el resumen lleva otros datos.
+     - Bloque de la animacion: cardRef, resumenRef, transformacion.
+  5. frontend/src/routes/inscripciones/FormularioInscripciones.tsx
+     - TransformacionPaso (el "fantasma" de la animacion).
+     - El ternario {esEscritorio ? ... : ...} con el ResizablePanelGroup.
+     - <ResumenCadena ref={resumenRef} secciones={seccionesResumen} />
+     - El boton de colapsar (PanelLeftOpen/Close) y el bloque {transformacion && ...}
+  6. frontend/src/index.css
+     --alto-wizard-escritorio (alto del marco de escritorio).
+
+DEPENDENCIAS QUE NO SON CODIGO PROPIO
+  - npm: react-resizable-panels (v4: la API es Group/Panel/Separator y los
+    tamanios son strings CSS, "280px", no numeros).
+  - frontend/src/components/ui/resizable.tsx (wrapper shadcn de esa libreria).
+  - tw-animate-css, para el fade+slide de cada seccion nueva.
+  - Nada del backend. El resumen solo relee lo que ya se pidio.
+
+TRAMPAS YA PISADAS (no repetirlas)
+  - onResize NO debe preguntarle isCollapsed() al handle imperativo: esa funcion
+    busca el panel en el store de la libreria y TIRA EXCEPCION si todavia/ya no
+    esta registrado. Usar el tamanio que llega por parametro (inPixels <= 0).
+  - El ResizablePanelGroup se pone height:100% por estilo inline: la altura real
+    va en el DIV PADRE, no en el grupo.
+  - La animacion es OPCIONAL. Se puede copiar el resumen sin ella (puntos 4c y
+    5a/5d) y funciona igual.
+
+
+-------------------------------------------------------------------------
+ 📌  PASOS DE NAVEGACION DINAMICOS (ACCION + AMBIENTE)
+-------------------------------------------------------------------------
+QUE ES
+  Cuantos pasos tiene el formulario, cuales, como se llaman y en que orden NO
+  esta escrito a mano: se calcula con dos entradas.
+    - accion   (?accion=lista|crear|actualizar|consultar, la elige el menu)
+    - ambiente (el de la inscripcion en curso)
+  Solo el ambiente PRINCIPAL lleva los pasos de checklist/pruebas/documentacion.
+  En cualquier otro, una inscripcion es nada mas sus datos:
+    crear                  ambiente principal 8 pasos / otro 5
+    actualizar/consultar   ambiente principal 7 pasos / otro 4
+  Y las peticiones HTTP se ajustan solas: el paso que no existe no dispara la
+  suya.
+
+ARCHIVOS, EN ORDEN DE COPIADO
+  1. frontend/src/components/inscripcion-form/types.ts
+     PasoCadena      -> el ID de cada paso. La regla de oro: en todo el front un
+                        paso se nombra, NUNCA se numera.
+     pasosDe()       -> la lista de pasos del flujo (aca entra el ambiente).
+     ETIQUETAS       -> el nombre visible de cada paso, por accion.
+     etiquetaPaso(), totalPasos()
+  2. frontend/src/components/inscripcion-form/useInscripcionForm.ts
+     idAmbientePrincipal() -> cual es el ambiente que lleva paneles.
+     llevaPaneles          -> la bandera.
+     pasos / ultimoPaso / pasoDe() / trasPaso()
+     el useEffect que recorta maxStep si el flujo se acorta.
+     alcanza(), dentro de enviarSecuenciaCadena: es lo que hace que la secuencia
+                           de peticiones cambie sola segun el ambiente.
+  3. frontend/src/components/inscripcion-form/PasosNavegacion.tsx
+     ARCHIVO COMPLETO. El stepper se dibuja desde totalPasos/etiquetaPaso.
+  4. frontend/src/components/inscripcion-form/BotonesCadena.tsx
+     hastaPaso/siguientePaso son INDICES del flujo actual.
+  5. frontend/src/routes/inscripciones/FormularioInscripciones.tsx
+     PieNivel y los tres {llevaPaneles && (<CarouselItem>...)}.
+
+COMO SE ELIGE EL AMBIENTE PRINCIPAL (IMPORTANTE)
+  Es el de ID MAS CHICO del catalogo, o sea la primera fila insertada.
+  NO es ambientes[0]: el cache del backend guarda los catalogos en un
+  ConcurrentHashMap y los sirve con List.copyOf(values()), asi que el ORDEN DE
+  LA LISTA ES INDEFINIDO y cambia entre despliegues. Tomar el [0] hacia que el
+  formulario perdiera o mostrara de mas los pasos de paneles.
+  Tampoco se compara contra un id fijo ("=== 1"): no hay seeder, y el id real
+  depende del orden de insercion de cada base.
+  -> Si en el proyecto real el ambiente principal NO es el de id mas chico,
+     cambiar idAmbientePrincipal() para resolverlo por NOMBRE, igual que
+     ESTADO_POR_DEFECTO = "Pendiente" resuelve el estado inicial.
+
+QUE NECESITA DEL BACKEND
+  - El catalogo de ambientes (MINIFORMAMB) en GET /api/catalogos-inscripcion.
+  - Nada mas. Los pasos son una decision de front.
+
+TRAMPA
+  Si el flujo se acorta a mitad de camino (el usuario cambia el ambiente, o
+  carga una solicitud de otro ambiente) hay que bajar maxStep y mover el
+  carrusel, o queda apuntando a un paso que ya no existe.
+
+
+-------------------------------------------------------------------------
+ 🔳  CREAR A PARTIR DE UNA SOLICITUD EXISTENTE (CLONADO)
+-------------------------------------------------------------------------
+QUE ES
+  En el primer paso de "crear", un boton "Crear a partir de una solicitud
+  existente" abre un selector; al elegir una, sus campos se vuelcan en el
+  formulario vacio. Despues se edita y se crea normal.
+
+COMO ESTA HECHO
+  NO hay endpoint de clonado. Es un GET de la solicitud elegida
+  (fetchSolicitud, el mismo que ya se usa) + form.reset(). La base de datos
+  nunca se entera: no existe ningun "clon" del lado del servidor.
+
+ARCHIVOS
+  1. frontend/src/components/inscripcion-form/useInscripcionForm.ts
+     clonarAbierto / setClonarAbierto -> si el selector esta abierto
+     clonarMutation                   -> el GET + el reset del formulario
+     clonarDesde(id)                  -> lo que llama la fila elegida
+     (ver tambien: useSolicitudes depende de clonarAbierto, para que la lista
+      este cargada cuando se abre el selector)
+  2. frontend/src/routes/inscripciones/FormularioInscripciones.tsx
+     El bloque marcado dentro del primer paso de "crear": el boton, el panel
+     punteado con CampoSelect + CampoVistaDetalle, y el "Cancelar".
+
+DECISIONES QUE SE VEN EN EL CODIGO
+  - Las fechas quedan VACIAS a proposito (casi siempre son distintas).
+  - Las formaciones complementarias NO se copian: son de otra solicitud.
+  - Mutacion propia, separada de buscarSolicitudMutation: esa esta cableada a
+    los efectos de actualizar/consultar y mezclarlas acopla cosas que no tienen
+    nada que ver.
+
+OJO CON EL BACKEND
+  Existen, del lado del servidor y SIN USO desde el front:
+     back/src/main/java/org/example/dinamicas/dto/ClonarInscripcionDto.java
+     InscripcionMapper.clonarDesde(origen, dto)
+     back/src/test/java/.../InscripcionMapperClonarTest.java
+  Son un clonado server-side por si algun dia se quiere hacer en el backend. Si
+  copias la funcionalidad tal como esta en el front, NO los necesitas.
+
+
+-------------------------------------------------------------------------
+ ⭐  CONTROL DEL ENVIO HTTP (CREAR / ACTUALIZAR)
+-------------------------------------------------------------------------
+QUE ES
+  Ni crear ni actualizar son UNA peticion: son dos envios. El primero
+  crea/actualiza la inscripcion de PRIMARIA; el segundo manda todo lo que
+  cuelga de ella (paneles de primaria, secundaria, sus paneles, universidad,
+  sus paneles). El segundo no puede salir sin el id que devolvio el primero.
+  Explicacion completa: DOCUMENTATION/comentarios/README.md, seccion "⭐".
+
+ARCHIVOS, EN ORDEN DE COPIADO
+  1. frontend/src/components/inscripcion-form/useInscripcionForm.ts
+     - crearSolicitudMutation            -> HTTP 1 de "crear" (POST primaria).
+       Su onSuccess desbloquea TODA la cadena, pero no envia nada mas.
+     - enviarSecuenciaCadena(hastaPaso)  -> HTTP 2. Una sola funcion async,
+       await tras await. Arranca leyendo crearSolicitudMutation.data?.solicitud.id
+       y TIRA si es undefined (ese es el candado).
+     - cadenaMutation                    -> envuelve lo anterior: un solo
+       isPending para apagar botones y navegacion.
+     - actualizarSolicitudMutation       -> HTTP 1 de "actualizar" (PUT primaria,
+       el unico nivel que manda formaciones complementarias).
+     - actualizarSecundaria/UniversidadMutation y guardarPanelesXMutation
+                                         -> HTTP 2 de "actualizar", una
+       instancia POR NIVEL, cada una gateada por su propio id.
+  2. frontend/src/components/inscripcion-form/BotonesCadena.tsx
+     ARCHIVO COMPLETO. El unico disparador del HTTP 2: manda "hastaPaso" y se
+     apaga solo con mutation.isPending.
+  3. frontend/src/routes/inscripciones/FormularioInscripciones.tsx
+     - El boton "Finalizar y crear" (unico disparador del HTTP 1).
+     - pasoEnCurso / bloqueadoGlobalmente en <PasosNavegacion>.
+
+TRAMPAS YA PISADAS
+  - El id de la primaria NO se guarda en un useState propio: se lee de la
+    respuesta del HTTP 1 (TanStack Query la cachea). Asi no puede quedar un id
+    viejo apuntando a una solicitud que ya no es la de esta pantalla.
+  - Cada peticion del HTTP 2 esta condicionada DOS veces: por alcanza(paso)
+    (📌, el paso tiene que existir en el flujo) y por tener el id del padre. Si
+    la secundaria no se creo, la universidad NO SE INTENTA (no es un error).
+  - Crear usa "=== null" como condicion: si el nivel ya tiene id, un segundo
+    envio lo saltea en vez de duplicarlo.
+  - NO hay transaccion: si un await intermedio falla, lo ya enviado queda
+    enviado. Reintentar continua donde quedo gracias a los ids en estado.
+  - En "actualizar" las mutaciones son una por nivel a proposito: compartir una
+    hace que el isPending/isError de un nivel se vea en otro.
+
+
+-------------------------------------------------------------------------
+ AGREGADO EN UiV2 / UiV2Fiction - RESUMEN POR EMOJI
+-------------------------------------------------------------------------
+ 🧭  NAVEGACION
+    frontend/src/components/navegacion/  (AppSidebar, useSecciones, BuscadorGlobal)
+    frontend/src/routes/RootLayout.tsx   (SidebarProvider + SidebarInset + barra)
+    frontend/src/routes/SeccionPage.tsx  (el submenu va en el contenido, no en el sidebar)
+    Depende de: npx shadcn add sidebar (trae sheet, tooltip, skeleton, use-mobile).
+    OJO: use-mobile.ts lee matchMedia en un efecto, no en el primer render. Ahi
+    esta contenido (el formulario es hermano, no hijo), pero es el MISMO patron
+    que causo el crash de escritorio -- ver useMediaQuery.ts, que ya lo arregla.
+
+ 📊  PANEL / TABLERO
+    frontend/src/components/panel-solicitud/   (directorio completo)
+    frontend/src/routes/inscripciones/PanelSolicitudPage.tsx  (ruta /solicitud/$id)
+    frontend/src/index.css                     (tokens --ciclo-*)
+    Todo sale de fetchSolicitud(id) + fetchSolicitudes(); no hay endpoints nuevos.
+    El pipeline se dibuja con la MISMA pasosDe() del wizard, asi que depende de 📌.
+
+ 📋  PLANTILLAS DE CHECKLIST  (unica funcionalidad con backend propio)
+    back/ .../model/InscripcionChecklistTemplateEty.java + ...Id.java
+    back/ .../repository, service, ejb, mapper, dto, rest (todos ...ChecklistTemplate...)
+    back/ .../estaticos/** CatTipoArquitectura*  (catalogo nuevo, tabla ya existente)
+    back/ .../general/ApplicationConfig.java     (2 endpoints nuevos)
+    frontend/src/api/{client,types}.ts, components/inscripcion-form/{types,ChecklistEditor,
+    useInscripcionForm}
+    La tabla SOL_N_INSCRIPCION_CHECKLIST_TEMPLATE YA EXISTIA: PK compuesta
+    (ORDEN, NOMBRE, ID_TIPO_ARQUITECTURA) + FK a CAT_TIPO_ARQUITECTURA y a
+    CAT_ETAPA_INSCRIPCION. La entidad se ajusta a ese DDL, no al reves.
+    Datos de ejemplo: DOCUMENTATION/plantillas-checklist-ejemplo.sh
+
+ 👤  PERFILES (FICTICIOS)
+    frontend/src/components/perfil/  (directorio completo)
+    No hay login: perfiles.ts es una lista en el codigo y el perfil activo se
+    guarda en localStorage. Si algun dia hay auth real, se reemplaza SOLO ese
+    archivo; el resto del front lee del contexto.
+
+ 📧  CORREOS (SIMULADOS)
+    frontend/src/components/correos/  (directorio completo)
+    frontend/src/routes/inscripciones/FormularioInscripciones.tsx (se abre sola
+    en los pasos de confirmacion)
+    NO se envia nada: no hay servicio de correo en el backend. El asunto y el
+    cuerpo se arman con datos reales de la solicitud y se firman con el perfil
+    activo (👤). El dialogo lo dice en pantalla a proposito.
+
+ ⏰  RECORDATORIOS DE FECHAS
+    frontend/src/components/inicio/useRecordatorios.ts
+    frontend/src/routes/HomePage.tsx
+    "Inicio" = fecha planteada de la Primaria; "Fin" = la del ultimo nivel de la
+    cadena. No hay columna de fecha de fin en la base: se calcula. Las
+    comparaciones son por DIA, no por instante.
+
+-------------------------------------------------------------------------
+ POR SI FALTO ALGO - COSAS FACILES DE NO VER
+-------------------------------------------------------------------------
+  1. El catalogo que usa todo esto se pide UNA vez en RootLayout.tsx
+     (prefetch de CATALOGOS_INSCRIPCION_QUERY). Sin eso, los selects y el
+     ambiente principal llegan vacios en el primer render.
+  2. La accion y el ambiente llegan por la URL (?accion=...&ambiente=...), los
+     valida router.tsx y los elige el submenu de HomePage (DrillMenu.tsx). Si en
+     el proyecto real no hay ese menu, hay que darle esas dos entradas al hook
+     por otro lado.
+  3. El carrusel es Embla con watchDrag:false y orientacion vertical; la altura
+     la pone --alto-pasos-wizard en index.css. Si los CarouselItem se montan y
+     desmontan (los pasos de paneles), Embla se reinicia solo (watchSlides).
+  4. Ids de catalogo: NUNCA se escriben a mano. idEtapa() resuelve por "orden",
+     ESTADO_POR_DEFECTO e idAmbientePrincipal por texto/id-mas-chico. No hay
+     seeder, los ids cambian de base en base.
+  5. Estas marcas estan sobre la rama "main". En "develop" el mismo codigo esta
+     refactorizado (FormularioInscripciones.tsx pasa de 1337 a 246 lineas y las
+     pantallas viven en PasoDatos.tsx / PasoPaneles.tsx / PasosSeleccion.tsx /
+     PasosConfirmacion.tsx / PieNivel.tsx, con la tabla PERFIL_PASO en types.ts
+     y perfilNivel() en el hook). Las marcas 📌 y 🔳 de la PAGINA no existen en
+     esa version porque ese archivo se reescribio; el resto (types.ts, el hook,
+     ResumenCadena, useMediaQuery, PasosNavegacion, BotonesCadena) es el mismo.
+     Si mergeas develop -> main, FormularioInscripciones.tsx va a dar conflicto
+     y hay que volver a marcar la version nueva.
+  6. El resumen, los pasos dinamicos y el clonado son independientes entre si:
+     se puede copiar uno sin los otros dos. El control del envio HTTP (⭐) NO:
+     es el motor de crear/actualizar, ya esta ahi si copias el formulario.

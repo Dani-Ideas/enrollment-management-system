@@ -5,17 +5,9 @@ import jakarta.inject.Inject;
 
 import java.util.logging.Logger;
 
-// ⭐ PRUEBA DE CORREO -- la implementacion. Son veinte lineas y esa es toda la gracia.
-//
-// No resuelve destinatarios: deja el CorreoDto SIN "to" y deja que el autoenvio de
-// TransmisionServiceImpl lo dirija al propio remitente. Asi el emisor y el receptor son el
-// mismo, que es justo lo que se pidio, y de paso se prueba el autoenvio mismo.
-//
-// Todo lo que decide queda escrito en el log de GlassFish con el prefijo [CORREO-PRUEBA]:
-// cuando algo no llega, el servidor es el unico que vio el camino completo.
+// ⭐ PRUEBA DE CORREO -- la implementacion.
 @Stateless
 public class PruebaCorreoServiceImpl implements PruebaCorreoService {
-
     private static final Logger LOG = Logger.getLogger(PruebaCorreoServiceImpl.class.getName());
 
     @Inject
@@ -35,7 +27,6 @@ public class PruebaCorreoServiceImpl implements PruebaCorreoService {
         CorreoDto correo = new CorreoDto();
         correo.setAsunto(CorreoPruebaDto.ASUNTO);
         correo.setCuerpoMensaje(cuerpo(peticion));
-        // Sin destinatarios A PROPOSITO: el emisor lo autoenvia al remitente.
         LOG.info("[CORREO-PRUEBA] 3/4 mensaje armado sin destinatarios: se autoenvia al remitente.");
 
         ResultadoCorreo resultado = transmisionService.enviarEmail(
@@ -54,8 +45,6 @@ public class PruebaCorreoServiceImpl implements PruebaCorreoService {
                 resultado.destinatarios());
     }
 
-    // El cuerpo fijo, y debajo lo que haya mandado el front. Si no mando nada, va solo el
-    // texto: el correo tiene que poder salir con el pedido vacio.
     private String cuerpo(CorreoPruebaDto.Peticion p) {
         if (p == null || p.vacia()) {
             return CorreoPruebaDto.CUERPO;

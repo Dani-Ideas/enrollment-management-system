@@ -7,21 +7,19 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.example.estaticos.service.CatalogoInscripcionCache;
+import org.example.estaticos.service.CatalogoImplantacionCache;
 
 import static org.example.general.ApplicationConfig.Endpoints.AMBIENTES;
 
-// Solo lectura: se sirve desde el cache en memoria (CatalogoInscripcionCache).
 @RequestScoped
 @Path(AMBIENTES)
 @Produces(MediaType.APPLICATION_JSON)
 public class MiniFormAmbController {
-
     @Inject
-    private CatalogoInscripcionCache catalogoInscripcionCache;
+    private CatalogoImplantacionCache catalogoImplantacionCache;
 
     @GET
     public Response listar() {
-        return Response.ok(catalogoInscripcionCache.listarAmbientes()).build();
+        return Response.ok(catalogoImplantacionCache.listarAmbientes()).build();
     }
 }

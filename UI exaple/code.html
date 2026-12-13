@@ -1,0 +1,813 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "on-error-container": "#93000a",
+          "tertiary": "#374559",
+          "inverse-surface": "#213145",
+          "primary-fixed": "#dce1ff",
+          "secondary-container": "#dae2fd",
+          "secondary-fixed": "#dae2fd",
+          "surface-container": "#e5eeff",
+          "on-secondary": "#ffffff",
+          "on-error": "#ffffff",
+          "secondary": "#565e74",
+          "inverse-on-surface": "#eaf1ff",
+          "on-tertiary-fixed": "#0d1c2e",
+          "on-secondary-fixed": "#131b2e",
+          "on-primary-fixed": "#001551",
+          "tertiary-fixed": "#d5e3fc",
+          "on-secondary-fixed-variant": "#3f465c",
+          "surface-container-highest": "#d3e4fe",
+          "surface": "#f8f9ff",
+          "tertiary-fixed-dim": "#b9c7df",
+          "surface-container-high": "#dce9ff",
+          "surface-container-low": "#eff4ff",
+          "on-tertiary": "#ffffff",
+          "error-container": "#ffdad6",
+          "on-surface-variant": "#434655",
+          "primary-container": "#1d4ed8",
+          "secondary-fixed-dim": "#bec6e0",
+          "outline-variant": "#c4c5d7",
+          "on-background": "#0b1c30",
+          "outline": "#747686",
+          "error": "#ba1a1a",
+          "surface-bright": "#f8f9ff",
+          "background": "#f8f9ff",
+          "primary-fixed-dim": "#b7c4ff",
+          "surface-tint": "#2151da",
+          "on-tertiary-fixed-variant": "#3a485b",
+          "tertiary-container": "#4f5d71",
+          "on-primary-container": "#cad3ff",
+          "surface-dim": "#cbdbf5",
+          "inverse-primary": "#b7c4ff",
+          "on-primary-fixed-variant": "#0039b5",
+          "surface-container-lowest": "#ffffff",
+          "on-surface": "#0b1c30",
+          "on-secondary-container": "#5c647a",
+          "on-tertiary-container": "#c7d6ee",
+          "surface-variant": "#d3e4fe",
+          "on-primary": "#ffffff",
+          "primary": "#0037b0"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin-desktop": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xs": "0.25rem",
+          "space-2xl": "2rem",
+          "space-md": "0.75rem",
+          "space-lg": "1rem",
+          "margin": "1rem",
+          "space-xl": "1.5rem",
+          "gutter-desktop": "1.5rem",
+          "gutter": "1rem"
+        },
+        "fontFamily": {
+          "label-md": [
+            "Geist"
+          ],
+          "headline-xl": [
+            "Geist"
+          ],
+          "headline-md": [
+            "Geist"
+          ],
+          "body-sm": [
+            "Geist"
+          ],
+          "code-sm": [
+            "JetBrains Mono"
+          ],
+          "headline-sm": [
+            "Geist"
+          ],
+          "headline-lg": [
+            "Geist"
+          ],
+          "label-sm": [
+            "Geist"
+          ],
+          "body-md": [
+            "Geist"
+          ],
+          "body-lg": [
+            "Geist"
+          ]
+        },
+        "fontSize": {
+          "label-md": [
+            "13px",
+            {
+              "lineHeight": "18px",
+              "letterSpacing": "0.01em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-xl": [
+            "32px",
+            {
+              "lineHeight": "40px",
+              "letterSpacing": "-0.025em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-md": [
+            "20px",
+            {
+              "lineHeight": "28px",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-sm": [
+            "13px",
+            {
+              "lineHeight": "18px",
+              "fontWeight": "400"
+            }
+          ],
+          "code-sm": [
+            "12px",
+            {
+              "lineHeight": "16px",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-sm": [
+            "16px",
+            {
+              "lineHeight": "24px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "24px",
+            {
+              "lineHeight": "32px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "label-sm": [
+            "11px",
+            {
+              "lineHeight": "14px",
+              "letterSpacing": "0.02em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "22px",
+              "fontWeight": "400"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "26px",
+              "fontWeight": "400"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center justify-between shadow-[0_1px_4px_rgba(0,0,0,0.02)]"><div class="flex items-center gap-space-sm"><img alt="FolioPress Editorial Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrBmyrJ1D6XuArEQChjoZ902gs0zsDnC2AIqe0FgF8CZyLi9QXgMz-k4UYduRzFx4QyguNenELxFWxT9lt0d1aM9mWI2FR6znqjAHeFqdr4LMMseEjxYQytMtBr8p1S-JTr2hJMMH0MSuA2BN7qodZeH92tbTs3J5KFCWjfP5v7rcdlQCSwZMthwEkxqvsEVLdWtWhvKpY3GoDCF9droGbYWdHCNAVF4V8Xem3g5f_M"><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight leading-none">FolioPress</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-none mt-1">Publishing Engine</span></div></div><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm">v3.4</span></div><div class="px-space-md py-space-sm"><div class="px-space-sm pt-space-sm pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-secondary">Lifecycle Nav</div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary font-medium rounded-lg shadow-sm"><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[18px]">dashboard</span><span class="font-label-md text-label-md">Dashboard</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="manuscripts-and-pipeline" href="#"><span class="material-symbols-outlined text-[18px]">menu_book</span><span class="font-label-md text-label-md">Manuscripts &amp; Pipeline</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="automation-and-email-triggers" href="#"><span class="material-symbols-outlined text-[18px]">mark_email_unread</span><span class="font-label-md text-label-md">Automation &amp; Triggers</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="queries-and-catalog" href="#"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span class="font-label-md text-label-md">Queries &amp; Catalog</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[18px]">tune</span><span class="font-label-md text-label-md">Settings</span></a></nav></div><div class="px-space-md py-space-sm"><div class="px-space-sm pb-space-xs flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary">Book Formats</span><span class="font-code-sm text-code-sm text-on-surface-variant">4 Filters</span></div><div class="flex flex-col gap-1.5 px-space-xs"><button class="flex items-center justify-between px-space-sm py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface transition-colors text-left" type="button"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-primary"></span><span class="font-body-sm text-body-sm">Literary Fiction</span></div><span class="font-code-sm text-code-sm text-secondary">28</span></button><button class="flex items-center justify-between px-space-sm py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface transition-colors text-left" type="button"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-secondary"></span><span class="font-body-sm text-body-sm">Academic &amp; Text</span></div><span class="font-code-sm text-code-sm text-secondary">14</span></button><button class="flex items-center justify-between px-space-sm py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface transition-colors text-left" type="button"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-tertiary-container"></span><span class="font-body-sm text-body-sm">Graphic Novel</span></div><span class="font-code-sm text-code-sm text-secondary">9</span></button><button class="flex items-center justify-between px-space-sm py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface transition-colors text-left" type="button"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-secondary-container"></span><span class="font-body-sm text-body-sm">Narrative Non-Fiction</span></div><span class="font-code-sm text-code-sm text-secondary">19</span></button></div></div></div><div class="p-space-md shadow-[0_-1px_4px_rgba(0,0,0,0.02)] bg-surface-container-lowest"><div class="flex items-center gap-space-sm p-space-sm rounded-lg bg-surface-container-low"><div class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></div><div class="flex flex-col flex-1"><span class="font-label-sm text-label-sm text-on-surface font-medium">Ingestion Queue</span><span class="font-body-sm text-body-sm text-on-surface-variant">Ready for proofing</span></div><span class="font-code-sm text-code-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface">100%</span></div></div></aside><div class="pl-64 flex flex-col min-h-screen"><header class="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-lg flex-1 max-w-2xl"><div class="relative flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span><input class="w-full h-9 pl-9 pr-14 rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" placeholder="Search ISBN, title, editor, author..." type="text"><span class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-code-sm text-code-sm shadow-sm">⌘K</span></div><div class="flex items-center gap-2 px-space-md py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors"><span class="material-symbols-outlined text-[18px] text-primary">calendar_month</span><span class="font-label-md text-label-md text-on-surface">Fall 2025 Catalog</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span></div></div><div class="flex items-center gap-space-md"><button class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span></button><div class="h-5 w-px bg-surface-container-high"></div><div class="flex items-center gap-space-sm pl-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuClc_FCCPhocPkdu0CSUC-lwFP95C38dPk4Wf4D8LI-vmHkJhAsD0JpFcWMZ_EPRetvGYTnP9nDocbmclZRPJ-LIgewJZrYX2XMkSNgnZn0IG5Hej9po86REydrzWSKjwyG8CiNFYYmUNmuyCnbHkbp4DdP_m0N-59a_Mw-QXNsCk3JWjGy29sC48CyODKH_vWUUCOCwW2J_TosbjLe5a5mC7_-gO9pPSeIRVJNVHo"><div class="flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-medium leading-none">Eleanor Vance</span><span class="font-label-sm text-label-sm text-primary font-medium leading-none mt-1">Managing Editor</span></div></div></div></header><main class="flex-1 w-full pt-16 bg-surface px-space-xl py-space-xl"><div class="flex flex-col w-full">
+<!-- Top Context / Breadcrumb / Actions Bar -->
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-space-md mb-space-lg">
+<div class="flex flex-col gap-1 min-w-0">
+<nav class="flex items-center gap-2 font-label-sm text-label-sm text-secondary">
+<a class="hover:text-primary transition-colors" href="#">Manuscripts</a>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Academic &amp; Higher Ed</a>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-on-surface truncate font-medium">Principles of Neurocomputing &amp; Bio-Informatics (3rd Ed.)</span>
+</nav>
+<div class="flex flex-wrap items-center gap-space-sm mt-1">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Principles of Neurocomputing &amp; Bio-Informatics</h1>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-primary font-code-sm text-code-sm font-semibold">3rd Edition</span>
+</div>
+</div>
+<!-- Quick Action Bar -->
+<div class="flex flex-wrap items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors shadow-sm font-label-md text-label-md" onclick="openDiffModal()" type="button">
+<span class="material-symbols-outlined text-[17px] text-secondary">difference</span>
+<span>Compare Versions (Diff)</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors shadow-sm font-label-md text-label-md" onclick="triggerManualNotify()" type="button">
+<span class="material-symbols-outlined text-[17px] text-secondary">outgoing_mail</span>
+<span>Trigger Manual Notification</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-all shadow-sm font-label-md text-label-md font-medium" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Create New Revision</span>
+</button>
+<!-- More Actions Dropdown simulated -->
+<div class="relative inline-block" id="moreActionsContainer">
+<button class="p-1.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low shadow-sm flex items-center justify-center" onclick="toggleDropdown('moreActionsMenu')" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+<div class="hidden absolute right-0 mt-1.5 w-52 rounded-lg bg-surface-container-lowest shadow-xl p-1 z-30 flex flex-col gap-0.5" id="moreActionsMenu">
+<button class="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-on-surface hover:bg-surface-container font-body-sm text-body-sm" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">history</span>
+            Rollback to v2.0
+          </button>
+<button class="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-on-surface hover:bg-surface-container font-body-sm text-body-sm" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">download</span>
+            Export Full Package (.zip)
+          </button>
+<button class="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-on-surface hover:bg-surface-container font-body-sm text-body-sm" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">archive</span>
+            Archive Edition
+          </button>
+<div class="h-px bg-surface-container my-1"></div>
+<button class="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-error hover:bg-error-container font-body-sm text-body-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+            Delete Record
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Manuscript Metadata Banner Card -->
+<div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm mb-space-xl">
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-space-md items-center">
+<!-- Item 1: Authors & Editor -->
+<div class="flex items-start gap-space-sm xl:col-span-2">
+<div class="w-12 h-16 rounded-md bg-surface-container-high flex-shrink-0 flex items-center justify-center shadow-inner text-primary">
+<span class="material-symbols-outlined text-[28px]">menu_book</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-headline-sm text-headline-sm text-on-surface">Dr. Marcus Vance, Dr. H. Lin</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">Authors</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+            Managing Editor: <strong class="text-on-surface font-medium">Sarah Jenkins</strong> (Acquisitions STM)
+          </span>
+<div class="flex items-center gap-3 mt-1.5 text-secondary font-code-sm text-code-sm">
+<span>ID: <code class="text-on-surface font-semibold">#ACAD-8841</code></span>
+<span>•</span>
+<span>Target: <strong class="text-on-surface font-medium">Nov 2025</strong></span>
+</div>
+</div>
+</div>
+<!-- Item 2: Status & ISBN Badges -->
+<div class="flex flex-col gap-1.5 xl:border-l xl:border-surface-container-high xl:pl-space-md">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary">Edition Identifier</span>
+<div class="flex items-center gap-2 font-code-sm text-code-sm text-on-surface bg-surface-container-low px-2 py-1 rounded w-fit">
+<span class="material-symbols-outlined text-[16px] text-secondary">barcode</span>
+<span>978-0-385-54734-4</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">LCCN: 2024-918230</span>
+</div>
+<!-- Item 3: Operational Pace & Milestone -->
+<div class="flex flex-col gap-1.5 xl:border-l xl:border-surface-container-high xl:pl-space-md">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary">Schedule Status</span>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-label-md text-label-md text-on-surface font-medium">On Schedule</span>
+<span class="text-secondary font-body-sm text-body-sm">(+4 days buffer)</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Next Hard Gate: Print Proof (Oct 14)</span>
+</div>
+<!-- Item 4: Active Stage Summary -->
+<div class="flex flex-col gap-1.5 bg-surface-container-low p-space-sm rounded-lg xl:border-none">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase font-semibold text-primary">Stage 4 of 7</span>
+<span class="font-code-sm text-code-sm font-semibold text-primary">78%</span>
+</div>
+<span class="font-label-md text-label-md font-medium text-on-surface truncate">Tech Copyedit &amp; Indexing</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 78%"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Dynamic Publishing Stepper Section -->
+<div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm mb-space-xl flex flex-col gap-space-lg">
+<!-- Top Stepper Filter/Workflow Switcher Bar -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm pb-space-sm bg-surface-container-lowest">
+<div class="flex items-center gap-2">
+<div class="w-2 h-6 bg-primary rounded-full"></div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Publishing Production Pipeline</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Active Workflow: <span class="font-medium text-on-surface">Academic &amp; Science Textbook (STM)</span> — Custom verification stages active.</p>
+</div>
+</div>
+<!-- Workflow Switcher Segmented Control -->
+<div class="flex items-center p-1 rounded-lg bg-surface-container-low self-start md:self-auto">
+<button class="px-3 py-1 rounded-md text-label-sm font-label-sm font-medium text-secondary hover:text-on-surface transition-all" id="btn-wf-academic" onclick="switchWorkflow('academic')" type="button">
+          Academic / STM (7 Steps)
+        </button>
+<button class="px-3 py-1 rounded-md text-label-sm font-label-sm font-medium text-secondary hover:text-on-surface transition-all" id="btn-wf-fiction" onclick="switchWorkflow('fiction')" type="button">
+          Fiction Standard (6 Steps)
+        </button>
+<button class="px-3 py-1 rounded-md text-label-sm font-label-sm font-medium bg-surface-container-lowest text-primary shadow-sm transition-all" id="btn-wf-graphic" onclick="switchWorkflow('graphic')" type="button">
+          Graphic Novel (8 Steps)
+        </button>
+</div>
+</div>
+<!-- Stepper Nodes Container -->
+<div class="relative overflow-x-auto pb-space-sm pt-2">
+<!-- Dynamic Container swapped via JS -->
+<div class="min-w-[940px] flex items-start justify-between relative" id="pipelineContainer">
+          <div class="absolute top-5 left-6 right-6 h-0.5 bg-surface-container-high -z-0"></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">check</span></div><span class="font-label-sm text-label-sm font-semibold mt-2">1. Script</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">check</span></div><span class="font-label-sm text-label-sm font-semibold mt-2">2. Pencils</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">check</span></div><span class="font-label-sm text-label-sm font-semibold mt-2">3. Inks</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-primary text-white ring-4 ring-primary-fixed flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">palette</span></div><span class="font-label-sm text-label-sm font-bold text-primary mt-2">4. Colorist</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-surface-container-high text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">title</span></div><span class="font-label-sm text-label-sm text-secondary mt-2">5. Lettering</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-surface-container-high text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">print_connect</span></div><span class="font-label-sm text-label-sm text-secondary mt-2">6. CMYK Sep</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-surface-container-high text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">rate_review</span></div><span class="font-label-sm text-label-sm text-secondary mt-2">7. Blueline</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-surface-container-high text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">flag</span></div><span class="font-label-sm text-label-sm text-secondary mt-2">8. Press</span></div>
+        </div>
+</div>
+</div>
+<!-- Two-Column Workbench Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Left Column: Active Stage Control & Editor Checklist (7 Cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-lg">
+<!-- Active Stage Card -->
+<div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+<div class="flex items-center justify-between pb-space-md bg-surface-container-lowest">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[24px] text-primary">draw</span>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Stage 4: Technical Copyedit &amp; LaTeX Indexing</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Focus: Formula precision, bio-informatic terminology normalization, cross-indexation.</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded bg-amber-50 text-amber-700 font-label-sm text-label-sm font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+            4 Days Remaining
+          </span>
+</div>
+<!-- Stage Sub-tasks / Interactive Checklist -->
+<div class="flex flex-col gap-2 mt-space-md">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Verification Gates</span>
+<!-- Task 1 (Checked) -->
+<label class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group">
+<div class="flex items-center gap-space-sm">
+<input checked="" class="w-4 h-4 rounded text-primary accent-primary cursor-pointer" type="checkbox">
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-on-surface font-medium line-through text-secondary">MathML &amp; LaTeX Syntax Validation</span>
+<span class="font-label-sm text-label-sm text-secondary">Zero parser errors across all 14 chapters (KaTeX engine tested)</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-code-sm text-code-sm">Passed</span>
+</label>
+<!-- Task 2 (Checked) -->
+<label class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group">
+<div class="flex items-center gap-space-sm">
+<input checked="" class="w-4 h-4 rounded text-primary accent-primary cursor-pointer" type="checkbox">
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-on-surface font-medium line-through text-secondary">Bibliography &amp; Citation Cross-Referencing</span>
+<span class="font-label-sm text-label-sm text-secondary">412 citations matched against PubMed &amp; IEEE Xplore APIs</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-code-sm text-code-sm">412/412 Verified</span>
+</label>
+<!-- Task 3 (In-Progress) -->
+<label class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group">
+<div class="flex items-center gap-space-sm">
+<input class="w-4 h-4 rounded text-primary accent-primary cursor-pointer" type="checkbox">
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-on-surface font-medium">Indexing Term Extraction &amp; Page Mapping</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Synaptic plasticity terms, neuromorphic tensors</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-code-sm text-code-sm font-semibold">148 / 190 Terms (78%)</span>
+</label>
+<!-- Task 4 (Pending) -->
+<label class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group">
+<div class="flex items-center gap-space-sm">
+<input class="w-4 h-4 rounded text-primary accent-primary cursor-pointer" type="checkbox">
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-on-surface font-medium">Glossary Sync with Digital Interactive Edition</span>
+<span class="font-label-sm text-label-sm text-secondary">Awaiting final author clarification for Ch. 12 appendix</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-code-sm text-code-sm">Pending</span>
+</label>
+</div>
+<!-- Assigned Editorial Staff for this Step -->
+<div class="mt-space-lg pt-space-md bg-surface-container-lowest">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Stage Collaborators</span>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm mt-2">
+<div class="flex items-center gap-space-sm p-2 rounded-lg bg-surface-container-low">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-bold text-xs">ER</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface font-medium truncate">Elena Rostova</span>
+<span class="font-label-sm text-label-sm text-secondary">Lead Technical Copyeditor</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-emerald-600 ml-auto">verified</span>
+</div>
+<div class="flex items-center gap-space-sm p-2 rounded-lg bg-surface-container-low">
+<div class="w-8 h-8 rounded-full bg-secondary text-white flex items-center justify-center font-bold text-xs">MV</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md text-on-surface font-medium truncate">Dr. Marcus Vance</span>
+<span class="font-label-sm text-label-sm text-secondary">Author (Query Contact)</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-primary ml-auto">chat</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Stage Automation & Email Trigger Rules Card -->
+<div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Stage 4 Automated Dispatch Trigger</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Executes automatically upon completion of verification gates.</p>
+</div>
+</div>
+<!-- Shadcn-style Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="automationToggle" onchange="toggleAutomationAlert(this)" type="checkbox">
+<div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<div class="mt-space-md p-space-md rounded-lg bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">rule</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Trigger Rule: Stage Completion (100%)</span>
+</div>
+<span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded font-medium">Active Listener</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            When all 4 checkmarks are verified, system locks <code class="font-code-sm text-code-sm bg-surface-container px-1 py-0.5 rounded">v2.4-proof</code> and dispatches the ready notification to:
+          </p>
+<div class="flex flex-wrap items-center gap-2 mt-1">
+<span class="px-2 py-1 rounded-md bg-surface-container text-on-surface font-code-sm text-code-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">mail</span> rachel.ross@foliopress.pub (Legal &amp; Permissions)
+            </span>
+<span class="px-2 py-1 rounded-md bg-surface-container text-on-surface font-code-sm text-code-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">mail</span> vance.neuro@columbia.edu (Author Rep)
+            </span>
+</div>
+<!-- Dynamic Email Preview Drawer / Snippet -->
+<div class="mt-3 pt-3 border-t border-surface-container flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary">Queued Outbound Message Payload</span>
+<button class="text-primary hover:underline font-label-sm text-label-sm font-medium flex items-center gap-0.5" onclick="openEmailPreviewModal()" type="button">
+<span>View Full Template</span>
+<span class="material-symbols-outlined text-[14px]">open_in_new</span>
+</button>
+</div>
+<div class="p-space-sm rounded bg-surface-container-lowest shadow-inner font-code-sm text-code-sm text-on-surface">
+<div class="text-secondary pb-1 mb-1 border-b border-surface-container-high">
+<strong>Subject:</strong> [FolioPress Alert] Technical Copyedit Complete for 'Principles of Neurocomputing' (ISBN 978-0-385-54734-4) - Stage 5 Legal Clearance Ready
+              </div>
+<div class="text-on-surface-variant line-clamp-2">
+                "Dear Rachel &amp; Marcus, Stage 4 (Technical Copyedit &amp; Indexing) has met all verification milestones. Manuscript build v2.4 has been compiled and is ready for Stage 5 Rights Clearance..."
+              </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Version Control, Diff Viewer & Revision History (5 Cols) -->
+<div class="lg:col-span-5 flex flex-col gap-space-lg">
+<div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">history_edu</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Version &amp; Revision Log</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container font-code-sm text-code-sm text-secondary">Git-LFS Backed</span>
+</div>
+<!-- Revision Toolbar -->
+<div class="flex items-center justify-between gap-1 p-1 bg-surface-container-low rounded-lg mt-space-sm">
+<button class="flex-1 py-1.5 px-2 rounded-md bg-surface-container-lowest text-primary text-center font-label-sm text-label-sm font-medium shadow-sm hover:bg-surface transition-all flex items-center justify-center gap-1" onclick="openDiffModal()" type="button">
+<span class="material-symbols-outlined text-[14px]">difference</span> Diff v2.2 vs v2.3
+          </button>
+<button class="py-1.5 px-3 rounded-md text-secondary hover:text-on-surface text-center font-label-sm text-label-sm font-medium transition-all flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">download</span> Source .tex
+          </button>
+<button class="py-1.5 px-3 rounded-md text-secondary hover:text-on-surface text-center font-label-sm text-label-sm font-medium transition-all flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">picture_as_pdf</span> Galley PDF
+          </button>
+</div>
+<!-- Revision History List -->
+<div class="flex flex-col gap-space-md mt-space-md">
+<!-- Item v2.3 (Current) -->
+<div class="p-space-md rounded-lg bg-surface-container-low shadow-sm flex flex-col gap-2 relative">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-code-sm text-code-sm font-bold">v2.3</span>
+<span class="font-label-sm text-label-sm font-semibold text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded">Current Head</span>
+</div>
+<span class="font-code-sm text-code-sm text-secondary">2 hours ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface font-medium">
+              "Updated Ch. 7 neural weights figures, corrected Eq. 4.12 derivation matrix."
+            </p>
+<div class="flex items-center justify-between pt-1 border-t border-surface-container text-secondary font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">person</span> E. Rostova
+              </span>
+<span class="text-emerald-700 font-code-sm font-medium">+124 / -18 lines</span>
+</div>
+</div>
+<!-- Item v2.2 -->
+<div class="p-space-md rounded-lg bg-surface-container-lowest hover:bg-surface-container-low transition-colors flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm font-semibold">v2.2</span>
+<span class="font-label-sm text-label-sm text-secondary">Author Commit</span>
+</div>
+<span class="font-code-sm text-code-sm text-secondary">Yesterday 16:40</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">
+              "Incorporated reviewer queries for Ch. 5 Bio-sensors section."
+            </p>
+<div class="flex items-center justify-between pt-1 text-secondary font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">person</span> Dr. M. Vance
+              </span>
+<div class="flex items-center gap-2">
+<button class="text-primary hover:underline text-[12px]" type="button">Restore</button>
+<button class="text-primary hover:underline text-[12px]" type="button">View Log</button>
+</div>
+</div>
+</div>
+<!-- Item v2.0 (Milestone) -->
+<div class="p-space-md rounded-lg bg-surface-container-lowest hover:bg-surface-container-low transition-colors flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-primary font-code-sm text-code-sm font-bold">v2.0</span>
+<span class="font-label-sm text-label-sm text-primary font-medium flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px]">flag</span> Milestone
+                </span>
+</div>
+<span class="font-code-sm text-code-sm text-secondary">Sept 04</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">
+              "Developmental sign-off freeze. TOC structure and index taxonomy locked."
+            </p>
+<div class="flex items-center justify-between pt-1 text-secondary font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">person</span> S. Jenkins
+              </span>
+<span class="font-code-sm text-code-sm text-secondary">Commit #b8f1a4e</span>
+</div>
+</div>
+<!-- Item v1.0 (Initial Intake) -->
+<div class="p-space-md rounded-lg bg-surface-container-lowest hover:bg-surface-container-low transition-colors flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-surface-container text-secondary font-code-sm text-code-sm font-semibold">v1.0</span>
+<span class="font-label-sm text-label-sm text-secondary">Raw Intake</span>
+</div>
+<span class="font-code-sm text-code-sm text-secondary">Aug 12</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              "Initial automated parsing of Word/LaTeX assets from author submission."
+            </p>
+<div class="flex items-center justify-between pt-1 text-secondary font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">smart_toy</span> Ingestion Daemon
+              </span>
+<span class="font-code-sm text-code-sm text-secondary">Root Node</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Manuscript Statistics Card -->
+<div class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-sm">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Production Asset Metrics</h4>
+<div class="grid grid-cols-2 gap-2 text-center mt-1">
+<div class="p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-code-sm text-code-sm text-secondary block">Word Count</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">142,850</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-code-sm text-code-sm text-secondary block">Vector Figures</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">184 / 184</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-code-sm text-code-sm text-secondary block">LaTeX Formulas</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">638</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-code-sm text-code-sm text-secondary block">Estimated Print Pages</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">512 pp</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive Modal 1: Split Diff Viewer (Hidden by default) -->
+<div class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-space-lg" id="diffModal"><div class="w-full max-w-5xl bg-surface-container-lowest rounded-xl shadow-2xl border border-surface-container-high overflow-hidden flex flex-col max-h-[90vh]"><div class="px-space-lg py-space-md bg-surface-container-lowest border-b border-surface-container flex flex-wrap items-center justify-between gap-3"><div class="flex flex-col gap-1.5"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[20px] text-primary">difference</span><h3 class="font-headline-sm text-headline-sm text-on-surface">Visual Diff Viewer — Ch. 7: Neural Weights &amp; Bio-Sensors</h3></div><div class="flex flex-wrap items-center gap-2 text-label-sm font-label-sm"><span class="px-2 py-0.5 rounded-md bg-surface-container-low border border-surface-container-high text-on-surface font-code-sm">v2.2 (Author Commit)</span><span class="material-symbols-outlined text-[14px] text-secondary">arrow_forward</span><span class="px-2 py-0.5 rounded-md bg-primary-fixed text-primary font-code-sm font-semibold">v2.3 (Current Head)</span><span class="ml-1 px-2 py-0.5 rounded-md bg-surface-container-low font-code-sm font-semibold"><span class="text-emerald-700">+124</span> / <span class="text-rose-800">-18</span> lines</span></div></div><div class="flex items-center gap-3"><div class="flex items-center p-0.5 rounded-lg bg-surface-container-low border border-surface-container"><button class="px-2.5 py-1 rounded-md bg-surface-container-lowest text-primary shadow-sm font-label-sm text-label-sm font-medium" type="button">Split View</button><button class="px-2.5 py-1 rounded-md text-secondary hover:text-on-surface font-label-sm text-label-sm font-medium" type="button">Unified View</button></div><button class="p-1.5 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container transition-colors" onclick="closeDiffModal()" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button></div></div><div class="px-space-lg py-2 bg-surface-container-low border-b border-surface-container flex flex-wrap items-center justify-between gap-2 font-label-sm text-label-sm"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px] text-secondary">description</span><select class="bg-surface-container-lowest border border-surface-container-high rounded-md px-2.5 py-1 font-code-sm text-code-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"><option>ch07_neural_weights.tex</option><option>ch05_biosensors.tex</option><option>appendix_glossary.tex</option></select></div><div class="flex flex-wrap items-center gap-3"><div class="flex items-center gap-1"><button class="px-2 py-1 rounded bg-surface-container-lowest border border-surface-container-high text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1" type="button"><span class="material-symbols-outlined text-[14px]">arrow_upward</span>Previous Change</button><span class="px-2 font-code-sm text-code-sm text-secondary">2 of 4 hunks</span><button class="px-2 py-1 rounded bg-surface-container-lowest border border-surface-container-high text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1" type="button">Next Change<span class="material-symbols-outlined text-[14px]">arrow_downward</span></button></div><label class="flex items-center gap-1.5 cursor-pointer text-on-surface-variant"><input class="w-3.5 h-3.5 rounded accent-primary" type="checkbox"><span>Show Whitespace</span></label></div></div><div class="grid grid-cols-1 md:grid-cols-2 flex-1 overflow-y-auto divide-y md:divide-y-0 md:divide-x divide-surface-container font-code-sm text-code-sm bg-surface-bright"><div class="p-space-md flex flex-col gap-1 overflow-x-auto"><div class="flex items-center justify-between pb-2 mb-1 border-b border-surface-container"><span class="text-secondary font-semibold uppercase tracking-wider text-label-sm">v2.2 — Dr. M. Vance, Yesterday 16:40</span></div><div class="text-on-surface-variant flex gap-3"><span class="text-secondary w-8 text-right select-none">411</span><span>\subsection{Synaptic Plasticity &amp; Bio-Sensor Coupling}</span></div><div class="text-on-surface-variant flex gap-3"><span class="text-secondary w-8 text-right select-none">412</span><span>The localized weight update follows Hebbian adaptation:</span></div><div class="bg-rose-50 text-rose-800 px-2 py-1 rounded -mx-1 flex gap-3"><span class="text-rose-800 w-8 text-right select-none">413</span><span>- \frac{\partial L}{\partial w_{ij}} = \eta \cdot \delta_j x_i</span></div><div class="bg-rose-50 text-rose-800 px-2 py-1 rounded -mx-1 flex gap-3"><span class="text-rose-800 w-8 text-right select-none">414</span><span>- % Legacy bio-probe impedance term (deprecated)</span></div><div class="text-on-surface-variant flex gap-3"><span class="text-secondary w-8 text-right select-none">415</span><span>Where $\eta$ denotes the learning threshold scalar.</span></div><div class="text-on-surface-variant flex gap-3"><span class="text-secondary w-8 text-right select-none">416</span><span>Notice that when eigenvalues diverge, the layer dampens.</span></div></div><div class="p-space-md flex flex-col gap-1 overflow-x-auto"><div class="flex items-center justify-between pb-2 mb-1 border-b border-surface-container"><span class="text-primary font-semibold uppercase tracking-wider text-label-sm">v2.3 — E. Rostova, 2 hours ago</span></div><div class="text-on-surface-variant flex gap-3"><span class="text-secondary w-8 text-right select-none">411</span><span>\subsection{Synaptic Plasticity &amp; Bio-Sensor Coupling}</span></div><div class="text-on-surface-variant flex gap-3"><span class="text-secondary w-8 text-right select-none">412</span><span>The localized weight update follows Hebbian adaptation:</span></div><div class="bg-emerald-50 text-emerald-800 px-2 py-1 rounded -mx-1 flex gap-3"><span class="text-emerald-800 w-8 text-right select-none">413</span><span>+ \nabla_{W} \mathcal{L} = \mathbf{J}_f^\top \mathbf{e}_k + \lambda \mathbf{W}</span></div><div class="bg-emerald-50 text-emerald-800 px-2 py-1 rounded -mx-1 flex gap-3"><span class="text-emerald-800 w-8 text-right select-none">414</span><span>+ % Updated Eq. 4.12 derivation matrix for bio-sensor array</span></div><div class="text-on-surface-variant flex gap-3"><span class="text-secondary w-8 text-right select-none">415</span><span>Where $\eta$ denotes the learning threshold scalar and $\lambda$ the decay weight.</span></div><div class="text-on-surface-variant flex gap-3"><span class="text-secondary w-8 text-right select-none">416</span><span>Notice that when eigenvalues diverge, the layer dampens.</span></div></div></div><div class="px-space-lg py-space-sm bg-surface-container-lowest border-t border-surface-container flex flex-wrap items-center justify-between gap-3"><span class="font-code-sm text-code-sm text-secondary flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-emerald-600">verified</span>Git-LFS Verified • Commit #a94f21c</span><div class="flex flex-wrap items-center gap-2"><button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-surface-container-high text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" type="button">Restore v2.2</button><button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-surface-container-high text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" type="button">Export Patch (.diff)</button><button class="px-4 py-1.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-medium shadow-sm transition-colors" onclick="closeDiffModal()" type="button">Approve &amp; Close</button></div></div></div></div>
+<!-- Interactive Modal 2: Outbound Email Preview Dialog -->
+<div class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden flex items-center justify-center p-space-lg" id="emailPreviewModal">
+<div class="w-full max-w-2xl bg-surface-container-lowest rounded-xl shadow-2xl overflow-hidden flex flex-col">
+<div class="px-space-lg py-space-md bg-surface-container-lowest flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-primary">mark_email_read</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Automated Notification Dispatch Preview</h3>
+</div>
+<button class="p-1 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container" onclick="closeEmailPreviewModal()" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="p-space-lg flex flex-col gap-3 bg-surface-container-lowest">
+<div class="grid grid-cols-4 gap-2 text-label-sm font-label-sm">
+<span class="text-secondary text-right font-medium">To:</span>
+<span class="col-span-3 text-on-surface font-mono">rachel.ross@foliopress.pub, vance.neuro@columbia.edu</span>
+<span class="text-secondary text-right font-medium">CC:</span>
+<span class="col-span-3 text-on-surface font-mono">editorial-stm@foliopress.pub</span>
+<span class="text-secondary text-right font-medium">Subject:</span>
+<span class="col-span-3 text-on-surface font-semibold">[FolioPress Alert] Technical Copyedit Complete for 'Principles of Neurocomputing' (ISBN 978-0-385-54734-4) - Stage 5 Legal Clearance Ready</span>
+</div>
+<div class="p-space-lg rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md flex flex-col gap-3">
+<p>Hello Rachel and Dr. Vance,</p>
+<p>This is an automated alert from the <strong>FolioPress Editorial Pipeline</strong>. All verification gates for <strong>Stage 4: Technical Copyedit &amp; LaTeX Indexing</strong> have been completed successfully by Elena Rostova.</p>
+<div class="p-space-sm rounded bg-surface-container-lowest shadow-sm flex flex-col gap-1 font-label-sm text-label-sm">
+<div><strong>Manuscript:</strong> Principles of Neurocomputing &amp; Bio-Informatics (3rd Edition)</div>
+<div><strong>Compiled Version:</strong> <code class="font-code-sm text-code-sm text-primary">v2.4-proof-oct</code></div>
+<div><strong>Citations:</strong> 412 verified with zero broken DOI references</div>
+<div><strong>Index Terms:</strong> 190 items categorized</div>
+</div>
+<p>The manuscript has automatically moved into <strong>Stage 5: Legal, Rights &amp; Permissions</strong>. Please execute the high-res figure permissions audit within the next 5 business days.</p>
+<div class="pt-2">
+<span class="inline-block px-4 py-2 rounded-lg bg-primary text-white font-label-md text-label-md font-medium cursor-pointer">Access Editorial Desk Galley</span>
+</div>
+</div>
+</div>
+<div class="px-space-lg py-space-sm bg-surface-container-lowest flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-secondary">Trigger: Event.STAGE_4_CHECKLIST_COMPLETE</span>
+<button class="px-4 py-1.5 rounded-lg bg-primary text-white font-label-md text-label-md" onclick="closeEmailPreviewModal()" type="button">Close Preview</button>
+</div>
+</div>
+</div>
+<!-- Interactive JavaScript logic for toggles and pipeline swapping -->
+<script>
+    function toggleDropdown(menuId) {
+      const menu = document.getElementById(menuId);
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    function openDiffModal() {
+      document.getElementById('diffModal').classList.remove('hidden');
+    }
+
+    function closeDiffModal() {
+      document.getElementById('diffModal').classList.add('hidden');
+    }
+
+    function openEmailPreviewModal() {
+      document.getElementById('emailPreviewModal').classList.remove('hidden');
+    }
+
+    function closeEmailPreviewModal() {
+      document.getElementById('emailPreviewModal').classList.add('hidden');
+    }
+
+    function triggerManualNotify() {
+      openEmailPreviewModal();
+    }
+
+    function toggleAutomationAlert(checkbox) {
+      if (!checkbox.checked) {
+        alert('Automated triggers paused for Step 4. Manual sign-off will be required to proceed to Legal Clearance.');
+      }
+    }
+
+    function switchWorkflow(type) {
+      const btnAcad = document.getElementById('btn-wf-academic');
+      const btnFict = document.getElementById('btn-wf-fiction');
+      const btnGraph = document.getElementById('btn-wf-graphic');
+      const container = document.getElementById('pipelineContainer');
+
+      // Reset button classes
+      [btnAcad, btnFict, btnGraph].forEach(btn => {
+        btn.className = "px-3 py-1 rounded-md text-label-sm font-label-sm font-medium text-secondary hover:text-on-surface transition-all";
+      });
+
+      if (type === 'academic') {
+        btnAcad.className = "px-3 py-1 rounded-md text-label-sm font-label-sm font-medium bg-surface-container-lowest text-primary shadow-sm transition-all";
+        container.innerHTML = `
+          <div class="absolute top-5 left-8 right-8 h-0.5 bg-surface-container-high -z-0"></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-36 group cursor-pointer">
+            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md"><span class="material-symbols-outlined text-[20px]">check</span></div>
+            <span class="font-label-md text-label-md text-on-surface font-semibold mt-2.5">1. Ingestion</span>
+            <span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full mt-1">Completed</span>
+            <span class="font-code-sm text-code-sm text-secondary mt-1">Aug 12</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-36 group cursor-pointer">
+            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md"><span class="material-symbols-outlined text-[20px]">check</span></div>
+            <span class="font-label-md text-label-md text-on-surface font-semibold mt-2.5">2. Peer Review</span>
+            <span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full mt-1">Double-Blind 3/3</span>
+            <span class="font-code-sm text-code-sm text-secondary mt-1">Aug 28</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-36 group cursor-pointer">
+            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md"><span class="material-symbols-outlined text-[20px]">check</span></div>
+            <span class="font-label-md text-label-md text-on-surface font-semibold mt-2.5">3. Developmental</span>
+            <span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full mt-1">Sign-off</span>
+            <span class="font-code-sm text-code-sm text-secondary mt-1">Sept 04</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-44 group cursor-pointer">
+            <div class="w-10 h-10 rounded-full bg-primary text-on-primary ring-4 ring-primary-fixed flex items-center justify-center shadow-lg"><span class="material-symbols-outlined text-[20px]">data_saver_on</span></div>
+            <span class="font-label-md text-label-md text-primary font-bold mt-2.5">4. Copyedit & Index</span>
+            <span class="font-label-sm text-label-sm text-primary bg-primary-fixed px-2 py-0.5 rounded-full mt-1 font-semibold">Active: 78%</span>
+            <span class="font-code-sm text-code-sm text-on-surface font-medium mt-1">Target Sept 25</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-36 group cursor-pointer">
+            <div class="w-10 h-10 rounded-full bg-surface-container-high text-secondary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">policy</span></div>
+            <span class="font-label-md text-label-md text-secondary font-medium mt-2.5">5. Legal & Rights</span>
+            <span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full mt-1">Queued</span>
+            <span class="font-code-sm text-code-sm text-secondary mt-1">Oct 02</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-36 group cursor-pointer">
+            <div class="w-10 h-10 rounded-full bg-surface-container-high text-secondary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">rate_review</span></div>
+            <span class="font-label-md text-label-md text-secondary font-medium mt-2.5">6. Galley Proof</span>
+            <span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full mt-1">Pending</span>
+            <span class="font-code-sm text-code-sm text-secondary mt-1">Oct 18</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-36 group cursor-pointer">
+            <div class="w-10 h-10 rounded-full bg-surface-container-high text-secondary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">print</span></div>
+            <span class="font-label-md text-label-md text-secondary font-medium mt-2.5">7. Press Lock</span>
+            <span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full mt-1">Pre-flight</span>
+            <span class="font-code-sm text-code-sm text-secondary mt-1">Nov 04</span>
+          </div>
+        `;
+      } else if (type === 'fiction') {
+        btnFict.className = "px-3 py-1 rounded-md text-label-sm font-label-sm font-medium bg-surface-container-lowest text-primary shadow-sm transition-all";
+        container.innerHTML = `
+          <div class="absolute top-5 left-12 right-12 h-0.5 bg-surface-container-high -z-0"></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-40">
+            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md"><span class="material-symbols-outlined text-[20px]">check</span></div>
+            <span class="font-label-md text-label-md text-on-surface font-semibold mt-2.5">1. Manuscript Intake</span>
+            <span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full mt-1">Complete</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-40">
+            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md"><span class="material-symbols-outlined text-[20px]">check</span></div>
+            <span class="font-label-md text-label-md text-on-surface font-semibold mt-2.5">2. Editorial Pass</span>
+            <span class="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full mt-1">Complete</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-40">
+            <div class="w-10 h-10 rounded-full bg-primary text-on-primary ring-4 ring-primary-fixed flex items-center justify-center shadow-lg"><span class="material-symbols-outlined text-[20px]">draw</span></div>
+            <span class="font-label-md text-label-md text-primary font-bold mt-2.5">3. Line & Copyedit</span>
+            <span class="font-label-sm text-label-sm text-primary bg-primary-fixed px-2 py-0.5 rounded-full mt-1 font-semibold">Active</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-40">
+            <div class="w-10 h-10 rounded-full bg-surface-container-high text-secondary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">format_shapes</span></div>
+            <span class="font-label-md text-label-md text-secondary font-medium mt-2.5">4. Interior Design</span>
+            <span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full mt-1">Upcoming</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-40">
+            <div class="w-10 h-10 rounded-full bg-surface-container-high text-secondary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">verified</span></div>
+            <span class="font-label-md text-label-md text-secondary font-medium mt-2.5">5. Proofreading</span>
+            <span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full mt-1">Upcoming</span>
+          </div>
+          <div class="flex flex-col items-center text-center relative z-10 w-40">
+            <div class="w-10 h-10 rounded-full bg-surface-container-high text-secondary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">publish</span></div>
+            <span class="font-label-md text-label-md text-secondary font-medium mt-2.5">6. Release & Print</span>
+            <span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full mt-1">Upcoming</span>
+          </div>
+        `;
+      } else if (type === 'graphic') {
+        btnGraph.className = "px-3 py-1 rounded-md text-label-sm font-label-sm font-medium bg-surface-container-lowest text-primary shadow-sm transition-all";
+        container.innerHTML = `
+          <div class="absolute top-5 left-6 right-6 h-0.5 bg-surface-container-high -z-0"></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">check</span></div><span class="font-label-sm text-label-sm font-semibold mt-2">1. Script</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">check</span></div><span class="font-label-sm text-label-sm font-semibold mt-2">2. Pencils</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">check</span></div><span class="font-label-sm text-label-sm font-semibold mt-2">3. Inks</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-primary text-white ring-4 ring-primary-fixed flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">palette</span></div><span class="font-label-sm text-label-sm font-bold text-primary mt-2">4. Colorist</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-surface-container-high text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">title</span></div><span class="font-label-sm text-label-sm text-secondary mt-2">5. Lettering</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-surface-container-high text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">print_connect</span></div><span class="font-label-sm text-label-sm text-secondary mt-2">6. CMYK Sep</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-surface-container-high text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">rate_review</span></div><span class="font-label-sm text-label-sm text-secondary mt-2">7. Blueline</span></div>
+          <div class="flex flex-col items-center text-center relative z-10 w-32"><div class="w-9 h-9 rounded-full bg-surface-container-high text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">flag</span></div><span class="font-label-sm text-label-sm text-secondary mt-2">8. Press</span></div>
+        `;
+      }
+    }
+
+    // Close dropdown on outside click
+    document.addEventListener('click', function(event) {
+      const container = document.getElementById('moreActionsContainer');
+      const menu = document.getElementById('moreActionsMenu');
+      if (container && !container.contains(event.target) && menu && !menu.classList.contains('hidden')) {
+        menu.classList.add('hidden');
+      }
+    });
+  </script>
+</div></main></div>
+
+</body></html>

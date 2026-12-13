@@ -7,11 +7,8 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import org.example.comun.ReglaDeNegocioException;
 
-// ReglaDeNegocioException -> 409 con el mensaje real. Ningun Controller necesita try/catch:
-// la excepcion escapa hasta aca sola.
 @Provider
 public class ReglaDeNegocioExceptionMapper implements ExceptionMapper<ReglaDeNegocioException> {
-
     @Context
     private UriInfo uriInfo;
 

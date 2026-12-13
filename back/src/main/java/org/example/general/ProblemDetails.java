@@ -5,10 +5,6 @@ import jakarta.ws.rs.core.UriInfo;
 
 import java.util.Map;
 
-// Cuerpo UNICO de todas las respuestas de error (RFC 9457, "application/problem+json"): el
-// cliente lee siempre "detail" (y "errores" cuando hay errores por campo), sin importar que
-// ExceptionMapper respondio. Sin "type": el RFC lo interpreta como "about:blank", y entonces
-// "title" es la frase estandar del status HTTP. Los campos null no se serializan.
 public record ProblemDetails(
         String title,
         int status,
@@ -16,10 +12,8 @@ public record ProblemDetails(
         String instance,
         Map<String, String> errores
 ) {
-
     public static final String MEDIA_TYPE = "application/problem+json";
 
-    // Response.Status no trae constante para 422 (RFC 9110 §15.5.21).
     public static final Response.StatusType UNPROCESSABLE_CONTENT = new Response.StatusType() {
         @Override
         public int getStatusCode() {

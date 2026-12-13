@@ -6,16 +6,15 @@ import org.example.estaticos.repository.MiniFormSisRepository;
 import org.example.comun.ReferenciaInvalidaException;
 import org.example.estaticos.model.MiniFormSisEty;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
-// Ver MiniFormEstMapper -- mismo criterio: desdeId() resuelve la FK contra la base aca
-// mismo, via CDI, en vez de devolver un stub.
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI)
 public abstract class MiniFormSisMapper {
-
     @Inject
     private MiniFormSisRepository miniFormSisRepository;
 
+    @Mapping(target = "idSistema", source = "id")
     public abstract MiniFormSisDto toDto(MiniFormSisEty sistema);
 
     public MiniFormSisEty desdeId(Long id) {
