@@ -19,6 +19,8 @@ export function CampoCatalogo({
   ambientesQuery,
   mostrarPlaceholder = true,
   disabled = false,
+  estadoSoloLectura = false,
+  ambienteSoloLectura = false,
   marcarFaltantes = false,
 }: {
   form: FormImplantacion
@@ -28,9 +30,22 @@ export function CampoCatalogo({
   ambientesQuery: ConsultaAmbientes
   mostrarPlaceholder?: boolean
   disabled?: boolean
+  // 🔒 SOLO LECTURA POR CAMPO: en el alta, estado y ambiente ya vienen decididos (el
+  // estado por ID_ESTADO_INICIAL, el ambiente por la hoja del menu que se eligio), asi que
+  // se muestran en gris como en "consultar" en vez de dejar cambiar algo que no se decide
+  // en esta pantalla. `disabled` sigue siendo el candado de los TRES juntos.
+  estadoSoloLectura?: boolean
+  ambienteSoloLectura?: boolean
   // 🎨 PALETA: prende el ambar de --alerta en los campos que siguen vacios.
   marcarFaltantes?: boolean
 }) {
+  // Un campo se bloquea solo si YA tiene valor. Bloquearlo vacio dejaria la solicitud
+  // imposible de crear: catalogoCompleto exige estado, sistema y ambiente, y hay un camino
+  // real en el que el ambiente llega vacio (el menu inyecta "crear" sin ambiente cuando
+  // los catalogos todavia no cargaron, ver menuSolicitudes.tsx).
+  function bloqueado(soloLectura: boolean, valor: string): boolean {
+    return disabled || (soloLectura && valor !== '')
+  }
   // @container: las columnas dependen del ancho de ESTE bloque, no de la ventana --
   // estos campos se usan dentro de paneles y celdas de anchos muy distintos.
   return (
@@ -49,7 +64,7 @@ export function CampoCatalogo({
                   field.state.value === '',
                   marcarFaltantes,
                 )}
-                disabled={disabled}
+                disabled={bloqueado(estadoSoloLectura, field.state.value)}
               >
                 {mostrarPlaceholder && (
                   <option value="">
@@ -111,7 +126,7 @@ export function CampoCatalogo({
                   field.state.value === '',
                   marcarFaltantes,
                 )}
-                disabled={disabled}
+                disabled={bloqueado(ambienteSoloLectura, field.state.value)}
               >
                 {mostrarPlaceholder && (
                   <option value="">

@@ -117,6 +117,59 @@ export interface CamposFormulario {
   fechaReal: string
 }
 
+// 📌 ESTADO INICIAL DEL ALTA: toda solicitud nueva nace en el primer estado del catalogo
+// MINIFORMEST (Pendiente / En progreso / Completada / Cancelada).
+//
+// Se busca por ID y no por nombre a proposito: el nombre es texto libre del catalogo y
+// cualquier retoque de redaccion ("Pendiente" -> "Pendiente de revision") dejaria la
+// busqueda sin resultado y el campo vacio, sin que nada avise. El ID es la PK, no cambia.
+//
+// Igual se BUSCA en el catalogo que ya llego del backend en vez de escribir el '1' en el
+// campo: si esa fila no existe en esta base, el <select> no tendria ninguna <option> con
+// ese value y el formulario quedaria mostrando el placeholder con un valor invisible
+// adentro. Sin coincidencia devuelve '' y el usuario elige a mano, como antes.
+export const ID_ESTADO_INICIAL = 1
+
+export function estadoInicialId(estados: CatEstadoDto[] | undefined): string {
+  const inicial = estados?.find((e) => e.idEstado === ID_ESTADO_INICIAL)
+  return inicial === undefined ? '' : String(inicial.idEstado)
+}
+
+// 👔 TIPO DE ROL DEL RESPONSABLE (MINIFORMRESP.ID_TIPO_ROL): hay dos, jefe y
+// empleado, y el 1 es el jefe.
+//
+// Regla: SOLO un jefe puede ser Responsable de Proyecto. Desarrollo e Implantacion no
+// filtran nada -- ahi entra cualquiera de los dos tipos.
+//
+// El corte es <= ID_TIPO_ROL_JEFE y no ==: cuenta como jefe todo rol con id menor o igual
+// al del jefe, asi que un rol mas alto que se agregue con un id mas chico (0, o el que
+// sea) entra solo, sin tocar esta funcion.
+//
+// La REGLA vive solo en el front; la columna la manda el backend (MINIFORMRESP.ID_TIPO_ROL
+// -> MiniFormRespDto.idTipoRol), pero es nullable y arranca en null en toda la tabla, asi
+// que filtrarJefes() se apaga sola mientras nadie la traiga cargada. Sin esa salida el
+// <select> de Responsable de Proyecto quedaria vacio y no habria con que crear una
+// solicitud.
+export const ID_TIPO_ROL_JEFE = 1
+
+export function filtrarJefes(
+  responsables: CatResponsableDto[] | undefined,
+): CatResponsableDto[] {
+  const lista = responsables ?? []
+  const alguienTraeElRol = lista.some((r) => esRol(r.idTipoRol))
+  if (!alguienTraeElRol) return lista
+  return lista.filter(
+    (r) => esRol(r.idTipoRol) && r.idTipoRol <= ID_TIPO_ROL_JEFE,
+  )
+}
+
+// El null se descarta ANTES de comparar: en JS `null <= 1` es true (null se convierte en
+// 0), asi que sin esta guarda una fila sin rol pasaria por jefe en una lista donde las
+// demas si lo traen.
+function esRol(idTipoRol: number | null | undefined): idTipoRol is number {
+  return idTipoRol !== undefined && idTipoRol !== null
+}
+
 export const CAMPOS_VACIOS: CamposFormulario = {
   estadoId: '',
   sistemaId: '',

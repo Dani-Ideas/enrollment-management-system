@@ -414,6 +414,11 @@ export function FormularioImplantaciones({
                 sistemasQuery={sistemasQuery}
                 responsablesQuery={responsablesQuery}
                 ambientesQuery={ambientesQuery}
+                /* 🔒 En el alta estos dos no se eligen aca: el estado nace en
+                   ID_ESTADO_INICIAL y el ambiente lo fijo la hoja del menu. Se ven en
+                   gris, como en "consultar". */
+                estadoSoloLectura
+                ambienteSoloLectura
                 componentes={componentesNuevos}
                 onAgregarComponente={agregarComponenteNuevo}
                 onCambiarComponente={cambiarComponenteNuevo}

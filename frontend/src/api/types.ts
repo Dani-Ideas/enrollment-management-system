@@ -49,9 +49,26 @@ export interface CatAmbienteDto {
 // MINIFORMRESP
 //   ID_MINIFORMRESP  PK
 //   NOMBRE_LARGO     VARCHAR(255)  NOT NULL
+//   CORREO           VARCHAR(255)  NULL
+//   ID_TIPO_ROL      NUMBER        NULL  (1 = jefe, 2 = empleado)
+//   ACTIVO           BOOLEAN       NULL
+//
+// Los tres ultimos son NULLABLE en la base (ver MiniFormRespEty: una columna nueva NOT NULL
+// sobre una tabla con filas rompe todo insert posterior), asi que aca van como opcionales y
+// cada regla que los usa decide que hacer con el null. Ninguno se declara obligatorio: este
+// archivo describe lo que LLEGA, no lo que nos gustaria que llegara.
 export interface CatResponsableDto {
   idResponsable: number // ID_MINIFORMRESP
   nombreLargo: string // NOMBRE_LARGO VARCHAR(255)
+  // 📧 A donde se le avisa la implantacion. El que resuelve destinatarios es el
+  // backend (NotificacionImplantacionServiceImpl); aca llega solo para poder mostrarlo.
+  correo?: string | null // CORREO VARCHAR(255)
+  // 👔 1 = jefe, 2 = empleado. Lo usa filtrarJefes() en
+  // components/Sol-Implantacion-Form/types.ts: solo un jefe puede ser Responsable de
+  // Proyecto. Si llega en null el filtro se apaga solo.
+  idTipoRol?: number | null // ID_TIPO_ROL
+  // ✅ Si la persona sigue vigente. Un null es "nunca se dijo" y cuenta como activo.
+  activo?: boolean | null // ACTIVO
 }
 
 // CAT_TIPO_PRUEBA

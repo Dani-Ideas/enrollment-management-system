@@ -32,6 +32,7 @@ import {
   componenteValido,
   CORTE_ESCRITORIO,
   DOCUMENTO_VACIO,
+  estadoInicialId,
   filaChecklistADto,
   filaPruebaADto,
   pasosDe,
@@ -240,6 +241,11 @@ export function useSolImplantacionForm({
 
   function elegirAccion(nueva: Accion, ambienteInicial?: string) {
     setAccion(nueva)
+    // 📌 ESTADO INICIAL: cada entrada a "crear" vuelve a pedirlo. Lo pone el efecto de
+    // abajo y no esta linea, porque aca el catalogo puede estar todavia en vuelo.
+    if (nueva === 'crear') {
+      estadoInicialPuestoRef.current = false
+    }
     if (ambienteInicial !== undefined && ambienteInicial !== '') {
       // Va al FILTRO, no al campo del formulario: en "actualizar"/"consultar" todavia no
       // hay solicitud elegida y el campo tiene que quedar vacio hasta que se cargue una.
@@ -255,6 +261,33 @@ export function useSolImplantacionForm({
     ultimoPasoRef.current = 0
     api?.scrollTo(0)
   }
+
+  // 📌 ESTADO INICIAL DEL ALTA (ver ID_ESTADO_INICIAL en types.ts): el alta arranca con el
+  // estado inicial ya elegido, buscado POR ID dentro del catalogo. Antes el campo nacia
+  // vacio y el wizard no dejaba avanzar hasta que alguien eligiera a mano el unico valor
+  // que tiene sentido en una solicitud que recien se crea.
+  //
+  // El ref hace que se ponga UNA vez por entrada a "crear": sin el, el efecto volveria a
+  // escribirlo cada vez que el usuario elige el placeholder del <select> y no habria forma
+  // de dejarlo vacio. Lo reinician elegirAccion() y crearOtra(), que son los dos lugares
+  // donde empieza un alta nueva.
+  const estadoInicialPuestoRef = useRef(false)
+
+  function ponerEstadoInicial() {
+    const inicial = estadoInicialId(estadosQuery.data)
+    // Catalogo todavia sin cargar, o sin esa fila: no se toca el campo y se reintenta
+    // cuando llegue (estadosQuery.data es dependencia del efecto).
+    if (inicial === '') return
+    form.setFieldValue('estadoId', inicial)
+    estadoInicialPuestoRef.current = true
+  }
+
+  useEffect(() => {
+    if (accion !== 'crear') return
+    if (estadoInicialPuestoRef.current) return
+    ponerEstadoInicial()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accion, estadosQuery.data])
 
   // La accion y el ambiente pueden llegar por la URL (?accion=&ambiente=) o por props
   // cuando la pantalla se inyecta debajo de un menu. Un solo efecto para los dos casos.
@@ -755,6 +788,11 @@ export function useSolImplantacionForm({
 
   function crearOtra() {
     form.reset(CAMPOS_VACIOS)
+    // 📌 ESTADO INICIAL: el reset deja el campo vacio, asi que el alta siguiente lo
+    // recupera aca mismo. actualizarOtra() NO lo hace: ahi el estado lo trae la solicitud
+    // que se cargue.
+    estadoInicialPuestoRef.current = false
+    ponerEstadoInicial()
     setComponentesNuevos([{ ...COMPONENTE_VACIO }])
     setSolicitudIdActual(null)
     crearImplantacionMutation.reset()

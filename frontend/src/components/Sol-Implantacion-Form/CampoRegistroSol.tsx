@@ -88,6 +88,8 @@ export function CampoRegistroSol({
   ambientesQuery,
   mostrarPlaceholder = true,
   mostrarEjemplos = true,
+  estadoSoloLectura = false,
+  ambienteSoloLectura = false,
   componentes,
   onAgregarComponente,
   onCambiarComponente,
@@ -109,6 +111,9 @@ export function CampoRegistroSol({
   ambientesQuery: ConsultaAmbientes
   mostrarPlaceholder?: boolean
   mostrarEjemplos?: boolean
+  // 🔒 Pasan tal cual a CampoCatalogo: este componente no decide nada, solo los lleva.
+  estadoSoloLectura?: boolean
+  ambienteSoloLectura?: boolean
   componentes: ComponenteEditable[]
   onAgregarComponente: () => void
   onCambiarComponente: (
@@ -249,6 +254,8 @@ export function CampoRegistroSol({
                 sistemasQuery={sistemasQuery}
                 ambientesQuery={ambientesQuery}
                 mostrarPlaceholder={mostrarPlaceholder}
+                estadoSoloLectura={estadoSoloLectura}
+                ambienteSoloLectura={ambienteSoloLectura}
                 marcarFaltantes={intento}
               />
             </FieldSet>
