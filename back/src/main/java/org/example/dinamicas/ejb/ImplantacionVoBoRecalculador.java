@@ -20,7 +20,19 @@ import java.util.List;
 
 @Stateless
 public class ImplantacionVoBoRecalculador {
-    private static final String ESTADO_TERMINAL = "Completada";
+    // ✅ QUE CUENTA COMO "terminado", POR ID.
+    //
+    // Por ID y no por nombre: el nombre es texto libre del catalogo y cualquier retoque de
+    // redaccion ("Completada" -> "Completado") dejaria el Vo.Bo. sin completarse NUNCA, en
+    // silencio y sin que nada avise. La PK no cambia.
+    //
+    // Son dos ids porque hay dos catalogos de estado en juego: el general (MINIFORMEST con
+    // id < 100, que usan las pruebas y la solicitud) y el exclusivo del checklist (id >=
+    // 100, los "---CHKL"). Se aceptan los dos en las dos listas a proposito: las filas de
+    // checklist guardadas ANTES de que existieran los "---CHKL" tienen el id 3 y tienen que
+    // seguir contando, o el Vo.Bo. de esas solicitudes se caeria solo.
+    private static final long ID_COMPLETADA = 3L;
+    private static final long ID_COMPLETADA_CHECKLIST = 102L;
 
     @Inject
     private ImplantacionChecklistRepository checklistRepository;
@@ -78,6 +90,10 @@ public class ImplantacionVoBoRecalculador {
     }
 
     private boolean esTerminal(MiniFormEstEty estado) {
-        return estado != null && ESTADO_TERMINAL.equalsIgnoreCase(estado.getEstado());
+        if (estado == null || estado.getId() == null) {
+            return false;
+        }
+        long id = estado.getId();
+        return id == ID_COMPLETADA || id == ID_COMPLETADA_CHECKLIST;
     }
 }

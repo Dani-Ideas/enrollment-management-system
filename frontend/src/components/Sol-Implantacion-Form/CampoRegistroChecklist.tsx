@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Spinner } from '@/components/ui/spinner'
 import {
   COLUMNAS,
+  filtrarEstadosChecklist,
   type ChecklistFilaEditable,
   type ConsultaEstados,
   type ConsultaEtapas,
@@ -241,7 +242,9 @@ export function CampoRegistroChecklist({
                 <option value="">
                   {estadosQuery.isLoading ? 'Cargando…' : 'Seleccioná…'}
                 </option>
-                {estadosQuery.data?.map((es) => (
+                {/* ✅ Solo los estados propios del checklist (MINIFORMEST id >= 100,
+                    los "---CHKL"). Ver filtrarEstadosChecklist en types.ts. */}
+                {filtrarEstadosChecklist(estadosQuery.data).map((es) => (
                   <option key={es.idEstado} value={es.idEstado}>
                     {es.estado}
                   </option>

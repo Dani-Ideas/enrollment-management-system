@@ -175,6 +175,8 @@ export function FormularioImplantaciones({
     aviso,
     setAviso,
     voBo,
+    voBoMutation,
+    actualizarEstadoVoBo,
     cadenaMutation,
     enviarCadena,
     continuarCadena,
@@ -799,7 +801,12 @@ export function FormularioImplantaciones({
               documentación se marcan solas cuando están completas (IMPL_VOBO).
             </p>
             {voBo !== null ? (
-              <CampoVoBo voBo={voBo} />
+              <CampoVoBo
+                voBo={voBo}
+                estadosQuery={estadosQuery}
+                onCambiarEstado={actualizarEstadoVoBo}
+                disabled={soloLectura || voBoMutation.isPending}
+              />
             ) : (
               <p className="text-sm text-muted-foreground">
                 Todavía no se envió nada de la verificación, así que no hay

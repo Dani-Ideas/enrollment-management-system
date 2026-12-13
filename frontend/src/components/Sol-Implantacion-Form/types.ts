@@ -163,6 +163,91 @@ export function filtrarJefes(
   )
 }
 
+// ✅ ESTADOS EXCLUSIVOS DEL CHECKLIST (MINIFORMEST, id >= 100).
+//
+// La tabla de estados sigue siendo UNA sola y no se agrega ninguna: el checklist usa filas
+// de MINIFORMEST con id de 100 para arriba ("pendiente---CHKL", "en progreso---CHKL",
+// "completada---CHKL", "cancelada---CHKL"), y la solicitud y las pruebas usan las de abajo
+// de 100.
+//
+// El corte es por ID y no por el sufijo del nombre, por lo mismo que ID_ESTADO_INICIAL: el
+// nombre es texto libre del catalogo y cualquier retoque de redaccion dejaria el filtro sin
+// efecto, sin que nada avise. El sufijo "---CHKL" existe para que se distingan A LA VISTA
+// en el <select>, no para filtrar.
+export const ID_ESTADO_CHECKLIST_DESDE = 100
+
+export function esEstadoDeChecklist(idEstado: number): boolean {
+  return (
+    idEstado >= ID_ESTADO_CHECKLIST_DESDE && idEstado < ID_ESTADO_VOBO_DESDE
+  )
+}
+
+// ✅ ESTADOS EXCLUSIVOS DEL VO.BO. (MINIFORMEST, id >= 400): la revision humana, aparte
+// de las tres banderas que calcula el servidor.
+//
+//   400 sin revisar      <- el que se muestra cuando todavia no hay ninguno elegido
+//   401 en revision
+//   402 aprobado
+//   403 desaprobado
+//
+// Tercer tramo del MISMO catalogo, sin tablas nuevas: < 100 la solicitud y las pruebas,
+// 100-399 el checklist, >= 400 el Vo.Bo.
+export const ID_ESTADO_VOBO_DESDE = 400
+export const ID_ESTADO_VOBO_SIN_REVISAR = 400
+
+export function esEstadoDeVoBo(idEstado: number): boolean {
+  return idEstado >= ID_ESTADO_VOBO_DESDE
+}
+
+export function filtrarEstadosVoBo(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto[] {
+  return (estados ?? []).filter((e) => esEstadoDeVoBo(e.idEstado))
+}
+
+// El que se muestra mientras el Vo.Bo. no tiene estado guardado (ID_ESTADO es nullable y
+// el recalculador crea la fila sin revisar nada). Si la base todavia no tiene la fila 400
+// devuelve null y la pantalla no preselecciona nada.
+export function estadoVoBoPorDefecto(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto | null {
+  return (
+    estados?.find((e) => e.idEstado === ID_ESTADO_VOBO_SIN_REVISAR) ?? null
+  )
+}
+
+// Los del checklist. Si la base todavia no tiene ninguno, devuelve la lista entera: con el
+// filtro aplicado a secas el <select> quedaria VACIO y no habria forma de guardar una fila
+// (checklistItemValido() exige estado), que es la misma trampa que CAT_ETAPA_IMPLANTACION.
+// Falla abierto, igual que filtrarJefes().
+export function filtrarEstadosChecklist(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto[] {
+  const lista = estados ?? []
+  const propios = lista.filter((e) => esEstadoDeChecklist(e.idEstado))
+  return propios.length === 0 ? lista : propios
+}
+
+// Los de todo lo demas -- la solicitud y las pruebas -- o sea los de abajo de 100. Aca no
+// hay salida de emergencia a proposito: si no quedara ninguno con id < 100 el catalogo
+// estaria vacio de verdad, y mostrar los del checklist en el estado de la solicitud seria
+// peor que mostrar nada.
+export function filtrarEstadosGenerales(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto[] {
+  return (estados ?? []).filter((e) => !esEstadoDeChecklist(e.idEstado))
+}
+
+// 🔢 VERSION: solo digitos.
+//
+// inputMode="numeric" NO restringe nada: es una pista para el teclado del telefono, y en un
+// teclado fisico deja escribir puntos, comas, signos y letras igual. La restriccion de
+// verdad va en el onChange, que es lo unico que ve TODAS las formas de escribir (tipeo,
+// pegado, arrastre de texto, autocompletado).
+export function soloDigitos(valor: string): string {
+  return valor.replace(/\D/g, '')
+}
+
 // El null se descarta ANTES de comparar: en JS `null <= 1` es true (null se convierte en
 // 0), asi que sin esta guarda una fila sin rol pasaria por jefe en una lista donde las
 // demas si lo traen.

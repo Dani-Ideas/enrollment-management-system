@@ -10,7 +10,12 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
-import { COLUMNAS, type CampoComponente, type ComponenteEditable } from './types'
+import {
+  COLUMNAS,
+  soloDigitos,
+  type CampoComponente,
+  type ComponenteEditable,
+} from './types'
 
 // Las filas de IMPL_COMPONENTE. Minimo una con nombre y version: el backend contesta 409
 // si llega sin ninguna, asi que la pantalla avisa antes de dejar avanzar.
@@ -104,11 +109,18 @@ export function SolNImplantacionComponente({
                 <FieldLabel htmlFor={`version-${indice}`}>Versión</FieldLabel>
                 <Input
                   id={`version-${indice}`}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9.]*"
                   value={componente.version}
                   onChange={(e) =>
-                    actualizarComponente(indice, 'version', e.target.value)
+                    actualizarComponente(
+                      indice,
+                      'version',
+                      soloDigitos(e.target.value),
+                    )
                   }
-                  placeholder="Ej. 2.1.0"
+                  placeholder="Ej. 210"
                   maxLength={COLUMNAS.componente.version}
                   required
                 />

@@ -1,7 +1,12 @@
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { claseFaltante, COLUMNAS, type FormImplantacion } from "./types"
+import {
+  claseFaltante,
+  COLUMNAS,
+  soloDigitos,
+  type FormImplantacion,
+} from "./types"
 
 export function CampoDatosProyecto({
   form,
@@ -49,12 +54,15 @@ export function CampoDatosProyecto({
             {(field) => (
               <Input
                 id={`${idPrefix}-version`}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9.]*"
                 value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
+                onChange={(e) => field.handleChange(soloDigitos(e.target.value))}
                 onBlur={field.handleBlur}
                 className={claseFaltante(field.state.value.trim() === "", marcarFaltantes)}
                 disabled={disabled}
-                placeholder={mostrarEjemplos ? "Ej. 1.0.0" : undefined}
+                placeholder={mostrarEjemplos ? "Ej. 100" : undefined}
                 maxLength={COLUMNAS.solicitud.version}
                 required
               />

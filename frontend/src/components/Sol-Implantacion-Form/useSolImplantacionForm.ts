@@ -255,6 +255,10 @@ export function useSolImplantacionForm({
         form.setFieldValue('ambienteId', ambienteInicial)
       }
     }
+    // Cada entrada a una accion empieza SIN solicitud cargada. Si no se limpia, el
+    // baseline de la consulta anterior sobrevive y vuelve a abrir la cadena entera.
+    setBaseline(null)
+    baselineIdRef.current = null
     maxStepRef.current = 0
     setMaxStep(0)
     setCurrent(0)
@@ -453,6 +457,23 @@ export function useSolImplantacionForm({
         pruebas: nuevo.pruebas,
         checklist: nuevo.checklist,
         documentacion: nuevo.documentacion,
+        idEstado: nuevo.estado?.idEstado ?? null,
+      },
+    })
+  }
+
+  // ✅ El estado de la revision (MINIFORMEST id >= 400). Las tres banderas se mandan tal
+  // como estan: las calcula el servidor y el PUT no las decide, solo las acompaña.
+  function actualizarEstadoVoBo(idEstado: number) {
+    if (voBoId === null || voBo === null) return
+    voBoMutation.mutate({
+      id: voBoId,
+      dto: {
+        id: voBoId,
+        pruebas: voBo.pruebas,
+        checklist: voBo.checklist,
+        documentacion: voBo.documentacion,
+        idEstado,
       },
     })
   }
@@ -472,8 +493,13 @@ export function useSolImplantacionForm({
       queryClient.invalidateQueries({ queryKey: ['implantaciones'] })
       setSolicitudIdActual(data.implantacion.idImplantacion)
       setVoBoId(data.implantacion.idImplantacion)
-      const indice = pasoDe('confirmar-creacion')
-      if (indice !== -1) desbloquearHasta(indice)
+      // Creada la solicitud, TODA la cadena queda a la vista de una sola vez: ya hay
+      // id_implantacion, que es lo unico que los paneles necesitaban esperar.
+      //
+      // El boton "Continuar con el checklist" del paso de confirmacion sigue estando y
+      // sigue sirviendo: ahora lleva al checklist en vez de desbloquearlo, que es lo que
+      // hace tambien el stepper de arriba. Son dos caminos al mismo paso, no uno solo.
+      desbloquearHasta(ultimoPaso)
     },
   })
 
@@ -600,11 +626,19 @@ export function useSolImplantacionForm({
   // acompaña cuando aparecen. Sin el, cargar una solicitud de produccion dejaba
   // Documentacion y Vo.Bo. bloqueados: cuando corrio la carga, llevaPaneles todavia era
   // false (el ambiente lo pone el form.reset de esa misma carga, un render despues).
+  //
+  // ⚠️ Solo corre en las acciones que CARGAN una solicitud. En "crear" la cadena se abre
+  // paso a paso (el alta desbloquea hasta confirmar-creacion, y de ahi sigue el boton
+  // "Continuar con el checklist"), asi que este efecto no tiene nada que hacer ahi. Sin
+  // esta guarda, entrar a "crear" viniendo de "consultar" dejaba baselineIdRef con el id
+  // anterior, y el primer cambio de ultimoPaso -- elegir el ambiente, que es lo primero que
+  // pasa en el alta -- desbloqueaba el alta ENTERA sin tocar ningun boton.
   useEffect(() => {
+    if (accion !== 'actualizar' && accion !== 'consultar') return
     if (baselineIdRef.current === null) return
     desbloquearHasta(ultimoPaso)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ultimoPaso, baseline])
+  }, [accion, ultimoPaso, baseline])
 
   const huboCambios =
     baseline !== null && JSON.stringify(campos) !== JSON.stringify(baseline)
@@ -802,6 +836,10 @@ export function useSolImplantacionForm({
     ponerEstadoInicial()
     setComponentesNuevos([{ ...COMPONENTE_VACIO }])
     setSolicitudIdActual(null)
+    // Misma limpieza que en elegirAccion(): un alta nueva no arrastra la solicitud que se
+    // haya cargado antes, que es lo que reabria la cadena entera.
+    setBaseline(null)
+    baselineIdRef.current = null
     crearImplantacionMutation.reset()
     resetearPaneles()
     maxStepRef.current = 0
@@ -860,6 +898,14 @@ export function useSolImplantacionForm({
     const vistaResumen = camposAVistaPrevia(campos)
     const o = (valor: string | null): string =>
       valor === null || valor.trim() === '' ? '—' : valor
+    // La descripcion se RESUME aca: en el resumen se pintan los 10 primeros caracteres y
+    // nada mas. Lo que se guarda y lo que viaja al backend sigue siendo el texto completo
+    // (el campo es el del formulario, esto solo recorta la fila del resumen), asi que el
+    // recorte no se puede hacer en camposAVistaPrevia(), que tambien alimenta el detalle.
+    const recorte = (valor: string | null, limite: number): string => {
+      const texto = o(valor)
+      return texto === '—' ? texto : texto.slice(0, limite)
+    }
     // Cualquier campo de la solicitud con algo escrito alcanza para mostrar la seccion:
     // se mira el formulario crudo y no la vista, porque un catalogo elegido ya cuenta
     // aunque su texto todavia no haya llegado del backend.
@@ -882,7 +928,7 @@ export function useSolImplantacionForm({
         },
         { etiqueta: 'Fecha planteada', valor: o(vistaResumen.fechaPlanteada) },
         { etiqueta: 'Fecha real', valor: o(vistaResumen.fechaReal) },
-        { etiqueta: 'Descripción', valor: o(vistaResumen.descripcion) },
+        { etiqueta: 'Descripción', valor: recorte(vistaResumen.descripcion, 10) },
       ]
     }
 
@@ -1154,6 +1200,7 @@ export function useSolImplantacionForm({
     voBoId,
     setVoBoId,
     actualizarVoBo,
+    actualizarEstadoVoBo,
     voBoMutation,
     voBoLoading: voBoQuery.isLoading,
 

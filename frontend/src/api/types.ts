@@ -388,12 +388,17 @@ export interface SolNImplantacionVOBODto {
   pruebas: boolean // PRUEBAS       NOT NULL
   checklist: boolean // CHECKLIST     NOT NULL
   documentacion: boolean // DOCUMENTACION NOT NULL
+  // ID_ESTADO, nullable: la revision humana, aparte de las tres banderas. Son filas
+  // exclusivas de MINIFORMEST con id >= 400. null se lee como "sin revisar".
+  estado?: CatEstadoDto | null
 }
 export interface SolNImplantacionVOBORequestDto {
   id: number
   pruebas: boolean
   checklist: boolean
   documentacion: boolean
+  // Solo el id. null = no se toca el estado guardado (el backend lo ignora).
+  idEstado?: number | null
 }
 
 // =============================================================================
