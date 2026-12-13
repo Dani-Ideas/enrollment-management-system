@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { traza } from '@/lib/traza'
 import {
   type Accion,
   CampoAvisoVersiones,
@@ -99,6 +100,16 @@ export function FormularioImplantaciones({
   // Inyectado debajo de un menu: la pantalla que lo contiene ya tiene titulo y forma de
   // volver, asi que el encabezado propio sobra y se ve duplicado.
 } = {}) {
+  // 🔎 TRAZA TEMPORAL: ¿llega a montarse este componente y se queda, o se monta y se
+  // desmonta en el acto? El cleanup es la mitad que importa.
+  useEffect(() => {
+    traza("FormularioImplantaciones MONTADO", {
+      accionProp: accionProp ?? null,
+      ambienteProp: ambienteProp ?? null,
+    })
+    return () => traza("FormularioImplantaciones DESMONTADO")
+  }, [accionProp, ambienteProp])
+
   const wizard = useSolImplantacionForm({
     accion: accionProp,
     ambiente: ambienteProp,
@@ -182,6 +193,8 @@ export function FormularioImplantaciones({
     consultarOtra,
     cadenaLista,
     solicitudIdActual,
+    // 🔎 TRAZA TEMPORAL
+    catalogosListos,
   } = wizard
 
   // 📧 CORREOS DE AVISO: PASOS_CON_CORREO sale de plantillasCorreo.ts -- cambiar ESA lista
@@ -780,6 +793,15 @@ export function FormularioImplantaciones({
       </CardFooter>
     </Card>
   )
+
+  // 🔎 TRAZA TEMPORAL: con accion en null, pasosDe() devuelve [] y el carrusel se dibuja
+  // sin un solo slide -- la pantalla queda "en blanco" sin ningun error.
+  traza("FormularioImplantaciones render", {
+    accion,
+    cuantosPasos: pasos.length,
+    pasos,
+    catalogosListos,
+  })
 
   return (
     <section className="mb-12 w-full">

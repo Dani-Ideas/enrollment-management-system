@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { traza } from '@/lib/traza'
 import type { PanelImperativeHandle } from 'react-resizable-panels'
 import { useForm, useStore } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -293,6 +294,12 @@ export function useSolImplantacionForm({
   // cuando la pantalla se inyecta debajo de un menu. Un solo efecto para los dos casos.
   const accionAplicadaRef = useRef<string | null>(null)
   useEffect(() => {
+    // 🔎 TRAZA TEMPORAL: si esto no corre, accion se queda en null y pasosDe() devuelve [].
+    traza("efecto accion/ambiente", {
+      accionUrl: accionUrl ?? null,
+      ambienteUrl: ambienteUrl ?? null,
+      yaAplicado: accionAplicadaRef.current,
+    })
     if (accionUrl === undefined) return
     const clave = `${accionUrl}|${ambienteUrl ?? ''}`
     if (accionAplicadaRef.current === clave) return
