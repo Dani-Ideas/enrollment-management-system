@@ -101,15 +101,26 @@ public class TransmisionServiceImpl implements TransmisionService {
 
         // 1. La bandera primero: si el envio esta apagado no se arma nada ni se toca el
         //    SMTP. Mismo chequeo que enviarEmail() de proyectoDebut.
+        // 📋 LOG: el servidor es el unico que ve el camino completo, asi que cada decision
+        //    queda escrita con el prefijo [CORREO] y se sigue con
+        //    `tail -f server.log | grep CORREO`.
+        LOG.info(() -> "[CORREO] 1/5 pedido: asunto=\"" + msj.getAsunto() + "\""
+                + " to=" + msj.getTo() + " cc=" + msj.getCc()
+                + " bandera=" + parametroHabilitado);
+
         if (!parametros.consultaValorBoolean(parametroHabilitado, true)) {
-            LOG.warning("El envio de correos esta deshabilitado: " + parametroHabilitado);
+            LOG.warning("[CORREO] 2/5 CORTADO: el envio esta deshabilitado por " + parametroHabilitado
+                    + " (recurso JNDI booleano). Borra el recurso o ponelo en true para habilitarlo.");
             return ResultadoCorreo.deshabilitado();
         }
+        LOG.info(() -> "[CORREO] 2/5 bandera " + parametroHabilitado + ": habilitado.");
 
         // 2. El remitente se completa ACA, no en quien redacta: es configuracion del
         //    servidor, no parte del mensaje. Va ANTES del chequeo de destinatarios porque
         //    el remitente es, justamente, el ultimo destinatario posible.
         completarRemitente(msj);
+        LOG.info(() -> "[CORREO] 3/5 remitente: " + msj.getRemitenteCorreo()
+                + " (" + msj.getRemitenteNombre() + ")");
 
         // 3. SIN DESTINATARIOS -> AUTOENVIO AL REMITENTE.
         //
@@ -126,29 +137,37 @@ public class TransmisionServiceImpl implements TransmisionService {
             String remitente = msj.getRemitenteCorreo();
             if (remitente == null || remitente.isBlank()) {
                 // Ni remitente hay: recien aca no queda nada que hacer.
-                LOG.fine("Correo omitido: no hay destinatarios ni remitente configurado.");
+                LOG.warning("[CORREO] 3/5 CORTADO: no hay destinatarios NI remitente ("
+                        + ConstanteCorreo.REMITENTE_CORREO + "). El correo no sale.");
                 return ResultadoCorreo.sinDestinatarios();
             }
-            LOG.info(() -> "Sin destinatarios: el aviso se autoenvia al remitente " + remitente);
+            LOG.info(() -> "[CORREO] 3/5 sin destinatarios: AUTOENVIO al remitente " + remitente);
             msj.setTo(List.of(remitente));
         }
 
         Session sesion = obtenerSesion(msj);
         if (sesion == null) {
+            LOG.warning("[CORREO] 4/5 SIN SESION: no existe el recurso " + ConstanteCorreo.SESION_MAIL
+                    + " ni hay hostServer en el mensaje. El correo queda SIMULADO (completo en este log)."
+                    + " Crealo con: asadmin create-javamail-resource ... " + ConstanteCorreo.SESION_MAIL);
             registrarSimulado(msj);
             return ResultadoCorreo.simulado(msj.todosLosDestinatarios(),
                     "No hay recurso de correo (" + ConstanteCorreo.SESION_MAIL + "): el mensaje quedo en el log.");
         }
 
+        LOG.info(() -> "[CORREO] 4/5 sesion lista, hablando con el SMTP...");
+
         try {
             Transport.send(armarMensaje(sesion, msj));
-            LOG.info(() -> "Correo enviado a " + msj.todosLosDestinatarios() + ": " + msj.getAsunto());
+            LOG.info(() -> "[CORREO] 5/5 ENVIADO a " + msj.todosLosDestinatarios()
+                    + " | asunto=\"" + msj.getAsunto() + "\"");
             return ResultadoCorreo.enviado(msj.todosLosDestinatarios());
 
         } catch (MessagingException | UnsupportedEncodingException | RuntimeException e) {
             // Se loguea con el mensaje completo para poder reenviarlo a mano, y se
             // devuelve el fallo en vez de lanzarlo (ver ResultadoCorreo).
-            LOG.log(Level.WARNING, "No se pudo enviar el correo: " + msj.getAsunto(), e);
+            LOG.log(Level.WARNING, "[CORREO] 5/5 RECHAZADO por el servidor de correo: "
+                    + msj.getAsunto(), e);
             registrarSimulado(msj);
             return ResultadoCorreo.fallo(msj.todosLosDestinatarios(),
                     e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());

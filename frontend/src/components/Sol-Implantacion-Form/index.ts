@@ -32,6 +32,7 @@ export * from './types'
 export { CampoCorreoAviso } from './CampoCorreoAviso'
 export {
   contextoDelPaso,
+  pedidoDeCorreo,
   plantillaCorreo,
   referenciaSolicitud,
   PASOS_CON_CORREO,

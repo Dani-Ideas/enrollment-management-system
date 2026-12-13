@@ -1,7 +1,9 @@
 import { useState } from "react"
-import { CheckIcon, MailIcon, RotateCcwIcon, SendIcon, XIcon } from "lucide-react"
+import { CheckIcon, MailIcon, RotateCcwIcon, SendIcon, SparklesIcon, XIcon } from "lucide-react"
 import {
   enviarCorreo,
+  enviarPruebaDeCorreo,
+  estadoDePrueba,
   type CorreoBorrador,
   type CorreoRequest,
   type CorreoResultado,
@@ -13,6 +15,7 @@ import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import {
+  pedidoDeCorreo,
   plantillaCorreo,
   PLANTILLAS,
   PLANTILLA_POR_DEFECTO,
@@ -111,6 +114,9 @@ export function CampoCorreoAviso({
   const [plantilla, setPlantilla] = useState<PlantillaId>(PLANTILLA_POR_DEFECTO)
   const [borrador, setBorrador] = useState<CorreoBorrador | null>(null)
   const [enviando, setEnviando] = useState(false)
+  // ⭐ La prueba minima corre aparte del envio de verdad: su propio estado para que un
+  // boton no bloquee al otro.
+  const [probando, setProbando] = useState(false)
   const [enviado, setEnviado] = useState(false)
 
   // La plantilla se arma al ABRIR y al CAMBIAR de plantilla, no al montar: asi toma los
@@ -135,33 +141,10 @@ export function CampoCorreoAviso({
     setBorrador((anterior) => (anterior === null ? anterior : { ...anterior, [campo]: valor }))
   }
 
-  // El pedido que viaja al backend: los datos de la solicitud y del paso (con los que el
-  // servidor arma el correo si hace falta) mas el borrador tal como quedo en pantalla.
-  // Es el espejo exacto de NotificacionImplantacionRequestDto.
+  // El pedido que viaja al backend lo arma pedidoDeCorreo(), compartido con el envio
+  // automatico de FormularioImplantaciones: un solo lugar donde se decide que se manda.
   function pedido(editado: CorreoBorrador): CorreoRequest {
-    return {
-      solicitudId: solicitud.solicitudId,
-      proyecto: solicitud.proyecto,
-      version: solicitud.version,
-      sistema: solicitud.sistema,
-      ambiente: solicitud.ambiente,
-      estado: solicitud.estado,
-      descripcion: solicitud.descripcion,
-      fechaPlanteada: solicitud.fechaPlanteada,
-      fechaReal: solicitud.fechaReal,
-      responsableProyecto: solicitud.responsableProyecto,
-      responsableDesarrollo: solicitud.responsableDesarrollo,
-      responsableImplantacion: solicitud.responsableImplantacion,
-      paso: contextoPaso.paso,
-      tituloPaso: contextoPaso.titulo,
-      resumenPaso: contextoPaso.resumen,
-      detalles: contextoPaso.detalles,
-      pendientes: contextoPaso.pendientes,
-      plantilla,
-      asunto: editado.asunto,
-      cuerpo: editado.cuerpo,
-      para: editado.para,
-    }
+    return pedidoDeCorreo(solicitud, contextoPaso, plantilla, editado)
   }
 
   async function enviar() {
@@ -191,12 +174,57 @@ export function CampoCorreoAviso({
     }
   }
 
+  // ⭐ LA VERSION MINIMA. No comparte NADA con enviar(): ni plantilla, ni borrador, ni
+  // destinatarios. Esa es toda la gracia -- si este correo llega y el otro no, el problema
+  // esta justo en lo que no comparten.
+  async function probar() {
+    setProbando(true)
+    try {
+      const resultado = await enviarPruebaDeCorreo({
+        pantalla: "FormularioImplantaciones",
+        paso: contextoPaso.paso,
+        solicitudId: solicitud.solicitudId,
+        nota: `Prueba disparada desde el paso "${contextoPaso.titulo}"`,
+      })
+      toast.add({
+        type: resultado.fallo ? "error" : resultado.simulado ? "warning" : "success",
+        title: `⭐ Prueba: ${estadoDePrueba(resultado)}`,
+        description: [
+          `Asunto: ${resultado.asunto}`,
+          `Para: ${resultado.destinatarios.join(", ") || "(ninguno)"}`,
+          resultado.mensaje,
+          "El detalle del camino esta en el log del servidor: grep CORREO server.log",
+        ].join("\n"),
+      })
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "⭐ La prueba de correo no llego al servidor",
+        description: (error as Error).message,
+      })
+    } finally {
+      setProbando(false)
+    }
+  }
+
   if (!abierto) {
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={abrir} disabled={disabled} className="w-fit">
           <MailIcon />
           {enviado ? "Volver a preparar el correo" : "Preparar un correo de aviso"}
+        </Button>
+        {/* ⭐ Visible tambien con el panel cerrado: es la herramienta que se usa JUSTO
+            cuando lo demas no anda. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={probar}
+          disabled={probando}
+          className="w-fit"
+        >
+          <SparklesIcon />
+          {probando ? "Probando…" : "Probar envio"}
         </Button>
         {enviado && (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">

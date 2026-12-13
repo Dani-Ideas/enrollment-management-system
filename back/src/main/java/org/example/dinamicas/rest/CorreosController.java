@@ -9,6 +9,8 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.example.comun.correo.CorreoPruebaDto;
+import org.example.comun.correo.PruebaCorreoService;
 import org.example.dinamicas.dto.NotificacionImplantacionDto;
 import org.example.dinamicas.dto.NotificacionImplantacionRequestDto;
 import org.example.dinamicas.service.NotificacionImplantacionService;
@@ -42,6 +44,9 @@ public class CorreosController {
     @Inject
     private NotificacionImplantacionService notificacionImplantacionService;
 
+    @Inject
+    private PruebaCorreoService pruebaCorreoService;
+
     // POST /api/v2/correos/implantacion
     //
     // Devuelve 200 cuando el correo salio; tambien cuando quedo en modo simulado, cuando
@@ -56,6 +61,34 @@ public class CorreosController {
     public Response enviarNotificacionImplantacion(@Valid NotificacionImplantacionRequestDto request) {
         NotificacionImplantacionDto respuesta =
                 notificacionImplantacionService.generarCorreoImplantacion(request);
+
+        if (respuesta.fallo()) {
+            return Response.status(Response.Status.BAD_GATEWAY).entity(respuesta).build();
+        }
+        return Response.ok(respuesta).build();
+    }
+
+    // ⭐ POST /v2/correos/prueba -- LA VERSION MINIMA.
+    //
+    // El front manda la señal y nada mas (el cuerpo puede ser {} ). El backend arma un
+    // correo de asunto y texto FIJOS y se lo manda al propio remitente, sin plantillas,
+    // sin solicitud y sin resolver destinatarios.
+    //
+    // Para que sirve: cuando el aviso de implantacion no llega, esto dice EN QUE MITAD
+    // esta el problema. Si este correo llega, el canal (remitente, sesion, SMTP) funciona
+    // y hay que mirar la pantalla, el texto o los destinatarios. Si tampoco llega, no vale
+    // la pena revisar nada de eso: es el canal.
+    //
+    // Todo lo que pasa queda en el log de GlassFish con el prefijo [CORREO-PRUEBA].
+    //
+    // Mismo criterio de codigos que /implantacion: 502 solo si el SMTP lo rechazo.
+    @POST
+    @Path("/prueba")
+    public Response enviarCorreoDePrueba(CorreoPruebaDto.Peticion peticion) {
+        CorreoPruebaDto.Respuesta respuesta = pruebaCorreoService.enviarPrueba(
+                peticion == null
+                        ? new CorreoPruebaDto.Peticion(null, null, null, null)
+                        : peticion);
 
         if (respuesta.fallo()) {
             return Response.status(Response.Status.BAD_GATEWAY).entity(respuesta).build();

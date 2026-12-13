@@ -26,6 +26,8 @@ import type {
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
   SolRImplantacionChecklistTemplateDto,
+  CorreoPruebaDto,
+  CorreoPruebaRequestDto,
   NotificacionImplantacionDto,
   NotificacionImplantacionRequestDto,
 } from './types'
@@ -64,6 +66,7 @@ const RUTAS = {
 
   // 📧 Correos de aviso
   correosImplantacion: '/correos/implantacion',
+  correosPrueba: '/correos/prueba',
 } as const
 // control de errores
 
@@ -433,6 +436,20 @@ export function enviarNotificacionImplantacion(
   payload: NotificacionImplantacionRequestDto,
 ): Promise<NotificacionImplantacionDto> {
   return request<NotificacionImplantacionDto>(`${V2}${RUTAS.correosImplantacion}`, {
+    method: "POST",
+    data: payload,
+    validateStatus: (status) => status === 200 || status === 502,
+  });
+}
+
+// ⭐ POST /api/v2/correos/prueba -- la version minima.
+//
+// Mismo trato del 502 que el envio de verdad: el cuerpo trae el motivo del rechazo y hay
+// que poder leerlo, asi que no se convierte en excepcion.
+export function enviarCorreoDePrueba(
+  payload: CorreoPruebaRequestDto = {},
+): Promise<CorreoPruebaDto> {
+  return request<CorreoPruebaDto>(`${V2}${RUTAS.correosPrueba}`, {
     method: "POST",
     data: payload,
     validateStatus: (status) => status === 200 || status === 502,

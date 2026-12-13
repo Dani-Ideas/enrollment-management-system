@@ -1,5 +1,7 @@
-import { enviarNotificacionImplantacion } from "./client"
-import type { NotificacionImplantacionDto, NotificacionImplantacionRequestDto } from "./types"
+import { enviarCorreoDePrueba, enviarNotificacionImplantacion } from "./client"
+import type {
+  CorreoPruebaDto,
+  CorreoPruebaRequestDto, NotificacionImplantacionDto, NotificacionImplantacionRequestDto } from "./types"
 
 // 📧 CORREOS DE AVISO -- ARCHIVO COMPLETO: el envío de correo, ahora de verdad.
 //
@@ -129,4 +131,44 @@ export async function historialCorreos(solicitudId: number | null): Promise<Corr
   // misma pestaña.
   if (solicitudId === null) return []
   return ENVIADOS.filter((c) => c.solicitudId === solicitudId)
+}
+
+// =============================================================================
+// ⭐ LA VERSION MINIMA: el correo automatizado de prueba
+// =============================================================================
+//
+// El front NO arma nada: manda la señal y, como mucho, un par de datos para reconocer de
+// donde salio. El asunto ("⭐ Mensaje automatizado") y el cuerpo los pone el backend, y el
+// correo se autoenvia al propio remitente.
+//
+// Para que sirve: si el aviso de implantacion no llega, esto parte el problema en dos. Si
+// ESTE llega, el canal funciona y hay que mirar la pantalla, el texto o los destinatarios.
+// Si tampoco llega, no hace falta revisar nada de eso: es el remitente o el SMTP. El
+// detalle completo del camino queda en el log de GlassFish con el prefijo [CORREO].
+export async function enviarPruebaDeCorreo(
+  datos: CorreoPruebaRequestDto = {},
+): Promise<CorreoPruebaDto> {
+  console.groupCollapsed("⭐ [correo-prueba] enviando…")
+  console.log("datos del front:", datos)
+  try {
+    const resultado = await enviarCorreoDePrueba(datos)
+    console.log("estado:", estadoDePrueba(resultado))
+    console.log("destinatarios:", resultado.destinatarios)
+    console.log("mensaje del servidor:", resultado.mensaje)
+    console.log("respuesta:", resultado)
+    console.groupEnd()
+    return resultado
+  } catch (error) {
+    console.error("⭐ [correo-prueba] la petición falló", error)
+    console.groupEnd()
+    throw error
+  }
+}
+
+// Mismas cuatro salidas que estadoDe(), sobre la respuesta de la prueba.
+export function estadoDePrueba(resultado: CorreoPruebaDto): string {
+  if (resultado.fallo) return "RECHAZADO POR EL SERVIDOR DE CORREO"
+  if (resultado.simulado) return "SIMULADO (no salió a la red)"
+  if (resultado.destinatarios.length === 0) return "SIN DESTINATARIOS"
+  return "ENVIADO"
 }

@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { enviarCorreo, estadoDe } from '@/api/notificaciones'
 import { traza } from '@/lib/traza'
 import {
   type Accion,
@@ -23,6 +24,9 @@ import {
   type ContextoSolicitud,
   type DatosPasos,
   PASOS_CON_CORREO,
+  pedidoDeCorreo,
+  plantillaCorreo,
+  PLANTILLA_POR_DEFECTO,
   tiposPruebaRepetidos,
   useSolImplantacionForm,
   vistaDesdeDto,
@@ -36,6 +40,7 @@ import {
   CarouselItem,
 } from '@/components/ui/carousel'
 import { Spinner } from '@/components/ui/spinner'
+import { toast } from '@/components/ui/toast'
 import {
   CheckCircle2Icon,
   RotateCcwIcon,
@@ -264,6 +269,68 @@ export function FormularioImplantaciones({
     }
     return esNotificable(paso) ? [paso] : []
   }
+
+  // 📧 ENVIO AUTOMATICO -- la meta del modulo: el aviso sale SOLO, sin que nadie abra el
+  // panel ni escriba un destinatario.
+  //
+  // El disparador es el exito de cadenaMutation, que es el UNICO momento en que la
+  // verificacion (checklist, pruebas, documentacion, aviso) quedo guardada en el backend:
+  // antes de eso no hay nada que contar, y despues de eso ya no vuelve a cambiar hasta el
+  // proximo envio. Enganchado al montaje o al render se mandarian tres correos al entrar
+  // al wizard, porque el carrusel monta TODOS los pasos a la vez.
+  //
+  // Se manda uno por paso notificable, con la plantilla por defecto y el "para" VACIO: los
+  // destinatarios los decide el backend (su lista configurada y, si no hay ninguna, el
+  // propio remitente). La pantalla no elige a quien le llega.
+  const autoEnviadoRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (soloLectura) return
+    if (!cadenaMutation.isSuccess) return
+    // submittedAt cambia en cada mutacion: con el, un re-render no reenvia, y un segundo
+    // guardado si vuelve a avisar.
+    const marca = cadenaMutation.submittedAt
+    if (autoEnviadoRef.current === marca) return
+    autoEnviadoRef.current = marca
+
+    const notificables = pasos.filter(esNotificable)
+    if (notificables.length === 0) return
+
+    void (async () => {
+      const resumen: string[] = []
+      for (const paso of notificables) {
+        const contextoPaso = contextoDelPaso(paso, datosPasos)
+        const borrador = plantillaCorreo(
+          PLANTILLA_POR_DEFECTO,
+          contextoSolicitud,
+          contextoPaso,
+        )
+        try {
+          const { resultado } = await enviarCorreo(
+            // para vacio a proposito: ver el comentario de arriba.
+            pedidoDeCorreo(contextoSolicitud, contextoPaso, PLANTILLA_POR_DEFECTO, {
+              ...borrador,
+              para: '',
+            }),
+          )
+          resumen.push(
+            `${contextoPaso.titulo}: ${estadoDe(resultado)}` +
+              (resultado.destinatarios.length > 0
+                ? ` -> ${resultado.destinatarios.join(', ')}`
+                : ''),
+          )
+        } catch (error) {
+          resumen.push(`${contextoPaso.titulo}: falló (${(error as Error).message})`)
+        }
+      }
+      // UN solo toast con el comprobante de todos: uno por correo taparia la pantalla.
+      toast.add({
+        type: 'info',
+        title: `Avisos automáticos (${resumen.length})`,
+        description: resumen.join('\n'),
+      })
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cadenaMutation.isSuccess, cadenaMutation.submittedAt])
 
   function bloqueCorreos(paso: PasoCadena): ReactNode {
     const correos = correosDelPaso(paso)

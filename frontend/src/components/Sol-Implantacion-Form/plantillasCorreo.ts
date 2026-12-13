@@ -1,5 +1,5 @@
 import type { SolNImplantacionVOBODto } from "@/api/types"
-import type { CorreoBorrador } from "@/api/notificaciones"
+import type { CorreoBorrador, CorreoRequest } from "@/api/notificaciones"
 import type {
   AvisoVersionEditable,
   ChecklistItemEditable,
@@ -363,5 +363,49 @@ export function plantillaCorreo(
         ]),
       }
     }
+  }
+}
+
+// =============================================================================
+// 📧 EL PEDIDO QUE VIAJA AL BACKEND
+// =============================================================================
+//
+// Vive aca y no en la pantalla porque lo arman DOS: el panel de correo (lo que el usuario
+// edito) y el envio automatico al guardar la verificacion (la plantilla tal cual). Que
+// cada uno lo armara por su lado era garantia de que un dia dejaran de coincidir.
+//
+// Es el espejo exacto de NotificacionImplantacionRequestDto. El backend puede rearmar el
+// correo el solo con todo esto: si asunto y cuerpo llegan vacios, los genera con la MISMA
+// plantilla (TemplateImplantacion).
+export function pedidoDeCorreo(
+  s: ContextoSolicitud,
+  p: ContextoPaso,
+  plantilla: PlantillaId,
+  borrador: CorreoBorrador,
+): CorreoRequest {
+  return {
+    solicitudId: s.solicitudId,
+    proyecto: s.proyecto,
+    version: s.version,
+    sistema: s.sistema,
+    ambiente: s.ambiente,
+    estado: s.estado,
+    descripcion: s.descripcion,
+    fechaPlanteada: s.fechaPlanteada,
+    fechaReal: s.fechaReal,
+    responsableProyecto: s.responsableProyecto,
+    responsableDesarrollo: s.responsableDesarrollo,
+    responsableImplantacion: s.responsableImplantacion,
+    paso: p.paso,
+    tituloPaso: p.titulo,
+    resumenPaso: p.resumen,
+    detalles: p.detalles,
+    pendientes: p.pendientes,
+    plantilla,
+    asunto: borrador.asunto,
+    cuerpo: borrador.cuerpo,
+    // Vacio = "no pido a nadie": el backend usa su lista configurada y, si no hay, se lo
+    // manda al propio remitente. Ningun destinatario se inventa en la pantalla.
+    para: borrador.para,
   }
 }

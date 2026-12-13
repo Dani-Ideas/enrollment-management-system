@@ -533,3 +533,24 @@ export interface NotificacionImplantacionDto {
   // A quién le llegó de verdad.
   destinatarios: string[]
 }
+
+// ⭐ PRUEBA DE CORREO -- POST /v2/correos/prueba.
+//
+// La version minima del envio: el front solo manda la señal. El asunto y el cuerpo los
+// pone el backend (son fijos) y el correo se autoenvia al propio remitente. Todos los
+// campos son opcionales: se puede mandar {} .
+export interface CorreoPruebaRequestDto {
+  pantalla?: string
+  paso?: string
+  solicitudId?: number | null
+  nota?: string
+}
+
+export interface CorreoPruebaDto {
+  enviado: boolean
+  simulado: boolean
+  fallo: boolean
+  mensaje: string
+  asunto: string
+  destinatarios: string[]
+}
