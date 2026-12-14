@@ -336,16 +336,14 @@ export interface SolNImplantacionPruebasRequestIdDto {
 // =============================================================================
 //
 // IMPL_DOCUMENTO
-//   ID_IMPLANTACION_DOCUMENTO  PK, secuencia IMPL_DOCUMENTO_SEQ
-//   ID_IMPLANTACION            FK -> SOL_N_IMPLANTACION  NOT NULL, UNIQUE
+//   ID_IMPLANTACION_DOCUMENTO  PK **y** FK -> SOL_N_IMPLANTACION (una sola columna)
 //   COMPLETO                   BOOLEAN                   NOT NULL  default false
 //   COMENTARIO                 VARCHAR(100)              NOT NULL
 //
-// UNIQUE en ID_IMPLANTACION: hay a lo sumo UNA fila por solicitud. Por eso el endpoint es
-// un PUT y no un POST.
+// ⭐ La PK es TAMBIÉN la FK: hay a lo sumo UNA fila por solicitud sin ningún UNIQUE aparte,
+// y el id de la fila ES el id de la solicitud. Por eso el endpoint es un PUT y no un POST.
 export interface SolNImplantacionDocumentoDto {
-  id: number // ID_IMPLANTACION_DOCUMENTO
-  idImplantacion: number // ID_IMPLANTACION NOT NULL UNIQUE
+  id: number // ID_IMPLANTACION_DOCUMENTO = el id de la solicitud
   completo: boolean // COMPLETO   NOT NULL
   comentario: string // COMENTARIO VARCHAR(100) NOT NULL
 }
@@ -355,12 +353,13 @@ export interface SolNImplantacionDocumentoDto {
 // =============================================================================
 //
 // IMPL_AVISO_VERSIONES
-//   ID_IMPLANTACION_AVISO_VERSIONES  PK, secuencia IMPL_AVISO_VERSIONES_SEQ
-//   ID_IMPLANTACION                  FK -> SOL_N_IMPLANTACION  NOT NULL, UNIQUE
+//   ID_IMPLANTACION_AVISO_VERSIONES  PK **y** FK -> SOL_N_IMPLANTACION (una sola columna)
 //   REPORTE                          VARCHAR(100)              NOT NULL
+//
+// ⭐ La PK es TAMBIÉN la FK, igual que en IMPL_DOCUMENTO: el id de la fila ES el id de la
+// solicitud.
 export interface SolNImplantacionAvisoVersionesDto {
-  id: number // ID_IMPLANTACION_AVISO_VERSIONES
-  idImplantacion: number // ID_IMPLANTACION NOT NULL UNIQUE
+  id: number // ID_IMPLANTACION_AVISO_VERSIONES = el id de la solicitud
   reporte: string // REPORTE VARCHAR(100) NOT NULL
 }
 
@@ -375,30 +374,31 @@ export interface SolNImplantacionAvisoVersionesUpdateDto {
 // =============================================================================
 //
 // IMPL_VOBO
-//   ID_IMPLANTACION_VOBO  PK, secuencia IMPL_VOBO_SEQ
-//   ID_IMPLANTACION       FK -> SOL_N_IMPLANTACION  NOT NULL, UNIQUE
+//   ID_IMPLANTACION_VOBO  PK **y** FK -> SOL_N_IMPLANTACION (una sola columna)
 //   PRUEBAS               BOOLEAN  NOT NULL  default false
 //   CHECKLIST             BOOLEAN  NOT NULL  default false
 //   DOCUMENTACION         BOOLEAN  NOT NULL  default false
 //
+// ⭐ La PK es TAMBIÉN la FK: el id de la fila ES el id de la solicitud.
+//
+// ❗ LA TABLA ES ESTO Y NADA MÁS: el id y tres booleanos. No hay columna de estado. Hubo un
+// `estado` (MINIFORMEST con id >= 400: "sin revisar"/"en revisión"/"aprobado"/
+// "desaprobado") que era invención de la imitación; ese tramo del catálogo no existe. No
+// reintroducirlo.
+//
 // Las tres banderas las calcula el SERVIDOR cuando se guarda un panel; no se aceptan del
-// cliente. La pantalla las lee y nada mas.
+// cliente. La pantalla las lee y nada más.
 export interface SolNImplantacionVOBODto {
-  id: number // ID_IMPLANTACION_VOBO
+  id: number // ID_IMPLANTACION_VOBO = el id de la solicitud
   pruebas: boolean // PRUEBAS       NOT NULL
   checklist: boolean // CHECKLIST     NOT NULL
   documentacion: boolean // DOCUMENTACION NOT NULL
-  // ID_ESTADO, nullable: la revision humana, aparte de las tres banderas. Son filas
-  // exclusivas de MINIFORMEST con id >= 400. null se lee como "sin revisar".
-  estado?: CatEstadoDto | null
 }
 export interface SolNImplantacionVOBORequestDto {
   id: number
   pruebas: boolean
   checklist: boolean
   documentacion: boolean
-  // Solo el id. null = no se toca el estado guardado (el backend lo ignora).
-  idEstado?: number | null
 }
 
 // =============================================================================
@@ -460,47 +460,19 @@ export type SolRImplantacionChecklistTemplateDto =
   SolRImplantacionChecklistTemplateFilaDto[]
 
 // =============================================================================
-// 🧾 ENVIO AGREGADO DE LA VERIFICACION -- POST /api/v2/solicitudesImplVerificacion
+// 🧾 LECTURA DE LA VERIFICACION -- GET /api/v2/solicitudesImplVerificacion/{id}
 // =============================================================================
 //
-// Espejo de ImplantacionVerificacionRequestDto / ImplantacionVerificacionDto del backend
-// (back/.../dinamicas/dto/). Si allá cambia un campo, cambia acá.
+// Espejo de ImplantacionVerificacionDto del backend (back/.../dinamicas/dto/). Si allá
+// cambia un campo, cambia acá.
 //
-// ⭐ Es UN solo POST que reemplaza la secuencia de N POST por fila que hacía el front
-//    contra /solicitudesImplChecklist y /solicitudesNImplPruebas. Las rutas viejas siguen
-//    existiendo y declaradas: esta se suma, no las borra.
-//
-// ❗ PAYLOAD PARCIAL: cada panel es OPCIONAL. Clave ausente = "ese paso no se diligenció",
-//    y el backend no lo toca. Pueden ir los cuatro, uno solo, o ninguno -- cuando alcanza
-//    con el alta de la solicitud, no hace falta llamar a este endpoint.
-//
-// ❗ El Vo.Bo. NO va en el request: es salida, lo calcula el backend. Vuelve ya recalculado
-//    en la respuesta, así que después de enviar no hace falta el GET a /solicitudesImplVOBO.
-
-// Fila de checklist SIN idImplantacion: el id del padre viaja una sola vez, en la raíz del
-// SolNImplantacionVerificacionRequestDto. Los catálogos siguen siendo objetos bajo nombres
-// que dicen "id" -- es el contrato de producción, igual que en la ruta por panel.
-export interface SolNImplantacionChecklistFilaRequestDto {
-  idEtapaImplantacion: CatEtapaImplantacionDto
-  idEstado: CatEstadoDto
-  idResponsable: CatResponsableDto
-  seccion: string
-  actividad: string
-  descripcion: string
-  conexion: string
-  comentario: string | null
-}
-
-// Fila de prueba SIN idImplantacion. Acá los catálogos son números pelados y no objetos:
-// la incoherencia es de producción, no de este archivo.
-export interface SolNImplantacionPruebasFilaRequestDto {
-  idTipoPrueba: number
-  idEstado: number
-  ruta: string
-  alcance: string
-  resultado: string
-  comentario: string
-}
+// ❗ ACÁ ESTABAN LOS TIPOS DEL ENVÍO AGREGADO y ya no están:
+//    SolNImplantacionVerificacionRequestDto con sus dos filas sin idImplantacion
+//    (SolNImplantacionChecklistFilaRequestDto, SolNImplantacionPruebasFilaRequestDto).
+//    Se fueron con el POST/PUT agregado: cada paso se guarda contra la ruta de su panel y
+//    esas filas SÍ llevan su idImplantacion, así que alcanzan los *RequestDto por panel.
+//    El GET es lo único que queda, porque no tiene reemplazo -- el GET de cada panel es por
+//    id de FILA, no por solicitud.
 
 // IMPL_DOCUMENTO es 1:1 con la solicitud, así que el cuerpo no lleva ningún id: el backend
 // hace upsert buscando por ID_IMPLANTACION.
@@ -515,16 +487,7 @@ export interface SolNImplantacionAvisoVersionesRequestDto {
   reporte: string // VARCHAR(100) NOT NULL
 }
 
-export interface SolNImplantacionVerificacionRequestDto {
-  idImplantacion: number
-  checklist?: SolNImplantacionChecklistFilaRequestDto[]
-  pruebas?: SolNImplantacionPruebasFilaRequestDto[]
-  documento?: SolNImplantacionDocumentoRequestDto
-  avisoVersiones?: SolNImplantacionAvisoVersionesRequestDto
-}
-
-// ❗ `checklist` y `pruebas` traen lo CREADO en esta llamada, no todo lo que tiene la
-//    solicitud. `documento` y `avisoVersiones` son 1:1, así que ahí sí es el estado final.
+// La respuesta del GET: el estado completo de la verificación de una solicitud.
 export interface SolNImplantacionVerificacionDto {
   idImplantacion: number
   checklist: SolNImplantacionChecklistDto[]

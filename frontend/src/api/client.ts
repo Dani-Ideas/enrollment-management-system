@@ -15,16 +15,17 @@ import type {
   SolNImplantacionConComponentesRequestDto,
   SolNImplantacionAvisoVersionesUpdateDto,
   SolNImplantacionAvisoVersionesDto,
+  SolNImplantacionAvisoVersionesRequestDto,
   SolNImplantacionChecklistDto,
   SolNImplantacionChecklistRequestDto,
   SolNImplantacionDocumentoDto,
+  SolNImplantacionDocumentoRequestDto,
   SolNImplantacionPruebasRequestIdDto,
   SolNImplantacionPruebasDto,
   SolNImplantacionPruebasRequestDto,
   SolNImplantacionResultadoDto,
   SolNImplantacionResultadoRequestDto,
   SolNImplantacionVerificacionDto,
-  SolNImplantacionVerificacionRequestDto,
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
   SolRImplantacionChecklistTemplateDto,
@@ -62,7 +63,8 @@ const RUTAS = {
   solicitudesImplAvisoVersiones: '/solicitudesImplAvisoVersiones',
   solicitudesImplVOBO: '/solicitudesImplVOBO',
 
-  // ⭐ Envío agregado de la verificación: los pasos dinámicos diligenciados en UN POST.
+  // ⭐ Lectura del estado completo de la verificación. SOLO GET: el POST/PUT agregado se
+  // sacó, cada paso se guarda contra la ruta de su panel.
   // ❗ No es del contrato de producción (es la segunda ruta propia, junto con /correos).
   solicitudesImplVerificacion: '/solicitudesImplVerificacion',
 
@@ -308,10 +310,29 @@ export function consultarSolicitudesImplAvisoVersiones(id: number): Promise<SolN
 
 /**
  * PUT /api/v2/solicitudesImplAvisoVersiones
+ *
+ * ⚠️ OJO: pega en la ruta SIN el id, y el controller es @PUT @Path("/{id}"). Queda
+ * declarada porque es la forma del contrato viejo, pero NO la uses: para guardar el aviso
+ * de un paso está guardarSolNImplAvisoVersionesPorId(), acá abajo.
  */
 export function actualizarSolicitudesImplAvisoVersiones(solicitud: SolNImplantacionAvisoVersionesUpdateDto): Promise<SolNImplantacionAvisoVersionesDto> {
   return axiosClient
       .put<SolNImplantacionAvisoVersionesDto>(`${V2}${RUTAS.solicitudesImplAvisoVersiones}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ * PUT /api/v2/solicitudesImplAvisoVersiones/{id}  -- el id ES el de la solicitud.
+ *
+ * Upsert: el backend busca la fila por solicitud y la crea o la actualiza. Es el guardado
+ * del paso 'aviso-versiones'.
+ */
+export function guardarSolNImplAvisoVersionesPorId(
+  id: number,
+  dto: SolNImplantacionAvisoVersionesRequestDto,
+): Promise<SolNImplantacionAvisoVersionesDto> {
+  return axiosClient
+      .put<SolNImplantacionAvisoVersionesDto>(`${V2}${RUTAS.solicitudesImplAvisoVersiones}/${id}`, dto)
       .then((res) => res.data);
 }
 
@@ -361,7 +382,10 @@ export  function consultarSolNImplantacionDocumento(id: number): Promise<SolNImp
 /**
  *  PUT	/api/v2/solicitudesNImplDocumento/{id}
  * */
-export function actualizarSolNImplantacionDocumento(id: number, solicitud: SolNImplantacionDocumentoDto): Promise<SolNImplantacionDocumentoDto>{
+export function actualizarSolNImplantacionDocumento(
+  id: number,
+  solicitud: SolNImplantacionDocumentoRequestDto,
+): Promise<SolNImplantacionDocumentoDto> {
   return axiosClient.put<SolNImplantacionDocumentoDto>(`${V2}${RUTAS.solicitudesNImplDocumento}/${id}`, solicitud)
       .then((res) => res.data);
 }
@@ -378,6 +402,25 @@ export function consultarSolNImplantacionDocumentoPorImplantacion(solicitud: Sol
  * */
 export function crearSolNImplantacionPruebas(solicitud: SolNImplantacionPruebasRequestDto):Promise<SolNImplantacionPruebasDto>{
   return axiosClient.post<SolNImplantacionPruebasDto>(`${V2}${RUTAS.solicitudesNImplPruebas}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ *  PUT /api/v2/solicitudesNImplPruebas/{id}  -- el id es el de LA FILA, no el de la solicitud.
+ * */
+export function actualizarSolNImplantacionPruebasPorId(
+  id: number,
+  solicitud: SolNImplantacionPruebasRequestDto,
+): Promise<SolNImplantacionPruebasDto> {
+  return axiosClient.put<SolNImplantacionPruebasDto>(`${V2}${RUTAS.solicitudesNImplPruebas}/${id}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ *  DELETE /api/v2/solicitudesNImplPruebas/{id}  -- el id es el de LA FILA.
+ * */
+export function eliminarSolNImplantacionPruebasPorId(id: number): Promise<boolean> {
+  return axiosClient.delete<boolean>(`${V2}${RUTAS.solicitudesNImplPruebas}/${id}`)
       .then((res) => res.data);
 }
 
@@ -471,67 +514,33 @@ export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImpla
 //  Falta este endpoint
 
 // =============================================================================
-// 🧾 POST /api/v2/solicitudesImplVerificacion
+// 🧾 GET /api/v2/solicitudesImplVerificacion/{id}  -- SOLO LECTURA
 // =============================================================================
 //
-// ⭐ EL "HTTP 2" DE LA PANTALLA, AHORA EN UNA SOLA REQUEST.
+// ⭐ EL ESTADO COMPLETO DE LA VERIFICACION, por ID_IMPLANTACION: checklist, pruebas,
+// documento, aviso de versiones y Vo.Bo., en un viaje.
 //
-// Antes esto eran N POST secuenciales (uno por fila de checklist + uno por fila de prueba)
-// disparados a mano desde useSolImplantacionForm. Problemas que tenía y que esta ruta
-// resuelve del lado del backend:
+// Por qué existe: el GET de cada panel es por id de FILA, no por solicitud. Un "actualizar"
+// que abre una solicitud no tendría cómo enterarse de qué checklist y qué pruebas ya tiene
+// guardadas, y los editores arrancarían vacíos aunque la solicitud tuviera filas.
 //
-//   - sin transacción: un 409 en la fila 3 de 5 dejaba las dos primeras guardadas;
-//   - documento y aviso de versiones nunca se enviaban (no estaba claro qué id esperaba el
-//     PUT). Acá van en el mismo cuerpo y el backend hace upsert por ID_IMPLANTACION;
-//   - el Vo.Bo. había que ir a buscarlo con otro GET. Ahora vuelve en la respuesta.
+// ❗ ACÁ ESTABAN EL POST Y EL PUT DEL ENVÍO AGREGADO, el viejo "HTTP 2": un solo cuerpo con
+//    los cuatro paneles, POST para agregar y PUT para sincronizar. Se sacaron. Cada paso del
+//    wizard se guarda SOLO, contra la ruta de su panel:
 //
-// Va por request() y no por axiosClient directo para que los errores salgan como ErrorHttp
-// con su status: el 409 de tipo de prueba repetido hay que poder distinguirlo del 422.
-export function crearImplantacionVerificacion(
-  dto: SolNImplantacionVerificacionRequestDto,
-): Promise<SolNImplantacionVerificacionDto> {
-  return request<SolNImplantacionVerificacionDto>(
-    `${V2}${RUTAS.solicitudesImplVerificacion}`,
-    { method: "POST", data: dto },
-  );
-}
-
-// GET /api/v2/solicitudesImplVerificacion/{id}
+//      checklist        crearImplChecklistPorId / actualizarImplChecklistPorId / eliminar…
+//      pruebas          crearSolNImplantacionPruebas / actualizar…PorId / eliminar…PorId
+//      documentación    actualizarSolNImplantacionDocumento
+//      aviso            guardarSolNImplAvisoVersionesPorId
 //
-// ⭐ EL ESTADO COMPLETO DE LA VERIFICACION, por ID_IMPLANTACION.
-//
-// No existia forma de leer esto: el GET de cada panel es por id de FILA. Un "actualizar"
-// que abria una solicitud no tenia como enterarse de que checklist y que pruebas ya tenia
-// guardadas, y por eso los editores arrancaban vacios aunque la solicitud tuviera filas.
-//
-// Es el paso previo obligatorio al PUT: el PUT reemplaza con lo recibido, asi que primero
-// hay que leer el lote entero, editarlo y devolverlo completo.
+//    Lo que se perdió al sacarlo es la transacción: antes un 409 en la fila 3 de 5 se
+//    llevaba las dos primeras. Ahora no, y lo compensa el front quedándose con el id de cada
+//    fila creada, así reintentar actualiza en vez de duplicar. No reintroducir el agregado
+//    sin hablarlo: la pantalla ya no lo llama.
 export function fetchImplantacionVerificacion(
   id: number,
 ): Promise<SolNImplantacionVerificacionDto> {
   return request<SolNImplantacionVerificacionDto>(
     `${V2}${RUTAS.solicitudesImplVerificacion}/${id}`,
-  );
-}
-
-// PUT /api/v2/solicitudesImplVerificacion
-//
-// ⭐ EL "HTTP 2" DE ACTUALIZAR: sincroniza en vez de agregar.
-//
-// La solicitud queda con EXACTAMENTE las filas que van en el cuerpo; las que tenia y no van,
-// se borran. Es lo que hace falta para actualizar: con el POST, reenviar el mismo checklist
-// lo duplicaba (IMPL_CHECKLIST no tiene UNIQUE que lo frene) y reenviar las pruebas chocaba
-// contra UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA).
-//
-// ❗ Manda SIEMPRE el lote completo, salido de fetchImplantacionVerificacion(). Mandar medio
-//    lote borra la otra mitad, que es exactamente lo que "reemplazar" significa.
-//
-// El id va en el cuerpo y no en la URL, como en el resto de los paneles de esta API.
-export function actualizarImplantacionVerificacion(
-  dto: SolNImplantacionVerificacionRequestDto,
-): Promise<SolNImplantacionVerificacionDto> {
-  return request<SolNImplantacionVerificacionDto>(
-    `${V2}${RUTAS.solicitudesImplVerificacion}`,
-    { method: "PUT", data: dto },
   );
 }

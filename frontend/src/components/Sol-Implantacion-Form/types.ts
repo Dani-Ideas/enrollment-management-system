@@ -5,16 +5,13 @@ import type {
   CatResponsableDto,
   CatSistemaDto,
   CatTipoPruebaDto,
-  SolNImplantacionChecklistFilaRequestDto,
   SolNImplantacionChecklistRequestDto,
   SolNImplantacionComponenteRequestDto,
   SolNImplantacionConComponentesRequestDto,
   SolNImplantacionDto,
-  SolNImplantacionPruebasFilaRequestDto,
   SolNImplantacionPruebasRequestDto,
   SolNImplantacionRequestDto,
   SolNImplantacionVerificacionDto,
-  SolNImplantacionVerificacionRequestDto,
   SolNImplantacionVOBODto,
 } from '@/api/types'
 import type {
@@ -180,44 +177,14 @@ export function filtrarJefes(
 // en el <select>, no para filtrar.
 export const ID_ESTADO_CHECKLIST_DESDE = 100
 
+// Sin cota superior: el checklist se queda con TODO el tramo de 100 para arriba.
+//
+// ❗ Hubo un tercer tramo (id >= 400) para un "estado del Vo.Bo." -- sin revisar / en
+//    revision / aprobado / desaprobado -- que servia de cota de arriba. Era invencion de la
+//    imitacion: IMPL_VOBO no tiene columna de estado (es el id y tres booleanos), asi que
+//    esas filas de catalogo no existen y el tramo tampoco. No reintroducirlo.
 export function esEstadoDeChecklist(idEstado: number): boolean {
-  return (
-    idEstado >= ID_ESTADO_CHECKLIST_DESDE && idEstado < ID_ESTADO_VOBO_DESDE
-  )
-}
-
-// ✅ ESTADOS EXCLUSIVOS DEL VO.BO. (MINIFORMEST, id >= 400): la revision humana, aparte
-// de las tres banderas que calcula el servidor.
-//
-//   400 sin revisar      <- el que se muestra cuando todavia no hay ninguno elegido
-//   401 en revision
-//   402 aprobado
-//   403 desaprobado
-//
-// Tercer tramo del MISMO catalogo, sin tablas nuevas: < 100 la solicitud y las pruebas,
-// 100-399 el checklist, >= 400 el Vo.Bo.
-export const ID_ESTADO_VOBO_DESDE = 400
-export const ID_ESTADO_VOBO_SIN_REVISAR = 400
-
-export function esEstadoDeVoBo(idEstado: number): boolean {
-  return idEstado >= ID_ESTADO_VOBO_DESDE
-}
-
-export function filtrarEstadosVoBo(
-  estados: CatEstadoDto[] | undefined,
-): CatEstadoDto[] {
-  return (estados ?? []).filter((e) => esEstadoDeVoBo(e.idEstado))
-}
-
-// El que se muestra mientras el Vo.Bo. no tiene estado guardado (ID_ESTADO es nullable y
-// el recalculador crea la fila sin revisar nada). Si la base todavia no tiene la fila 400
-// devuelve null y la pantalla no preselecciona nada.
-export function estadoVoBoPorDefecto(
-  estados: CatEstadoDto[] | undefined,
-): CatEstadoDto | null {
-  return (
-    estados?.find((e) => e.idEstado === ID_ESTADO_VOBO_SIN_REVISAR) ?? null
-  )
+  return idEstado >= ID_ESTADO_CHECKLIST_DESDE
 }
 
 // Los del checklist. Si la base todavia no tiene ninguno, devuelve la lista entera: con el
@@ -550,43 +517,10 @@ export function avisoValido(a: AvisoVersionEditable): boolean {
 // ámbar: checklistItemValido / pruebaItemValido / documentoValido / avisoValido. Si cambia
 // uno, cambian los dos comportamientos juntos y no se pueden desincronizar.
 
-// Fila de checklist sin la FK al padre: en el envío agregado el id va una sola vez, arriba.
-// Es filaChecklistADto() menos el idImplantacion, con el mismo criterio de validez.
-export function filaChecklistADtoSinId(
-  f: ChecklistFilaEditable,
-): SolNImplantacionChecklistFilaRequestDto | null {
-  if (!checklistItemValido(f)) return null
-  // Lo garantiza checklistItemValido; los if están para que TypeScript lo sepa también.
-  if (f.idEtapaImplantacion === null) return null
-  if (f.idEstado === null) return null
-  if (f.idResponsable === null) return null
-  return {
-    idEtapaImplantacion: f.idEtapaImplantacion,
-    idEstado: f.idEstado,
-    idResponsable: f.idResponsable,
-    seccion: f.seccion,
-    actividad: f.actividad,
-    descripcion: f.descripcion,
-    conexion: f.conexion,
-    comentario: f.comentario.trim() === '' ? null : f.comentario,
-  }
-}
-
-export function filaPruebaADtoSinId(
-  p: PruebaItemEditable,
-): SolNImplantacionPruebasFilaRequestDto | null {
-  if (!pruebaItemValido(p)) return null
-  if (p.idTipoPrueba === null) return null
-  if (p.idEstado === null) return null
-  return {
-    idTipoPrueba: p.idTipoPrueba,
-    idEstado: p.idEstado,
-    ruta: p.ruta,
-    alcance: p.alcance,
-    resultado: p.resultado,
-    comentario: p.comentario,
-  }
-}
+// ❗ ACA ESTABAN filaChecklistADtoSinId() y filaPruebaADtoSinId(): las filas sin la FK al
+//    padre, para el cuerpo del envio agregado. Se fueron con el. Las que quedan son
+//    filaChecklistADto() y filaPruebaADto(), que SI llevan el idImplantacion, porque las
+//    rutas por panel lo piden en cada fila.
 
 // Lo que la pantalla tiene cargado de los cuatro paneles, tal cual lo guarda el hook.
 export interface EstadoVerificacion {
@@ -596,40 +530,9 @@ export interface EstadoVerificacion {
   aviso: AvisoVersionEditable
 }
 
-// ⭐ EL CUERPO DEL POST. Devuelve solo las claves con algo adentro.
-//
-// Las listas se omiten cuando quedan vacías después de filtrar las filas incompletas: una
-// lista vacía y una clave ausente significan lo mismo para el backend ("no hay filas que
-// agregar"), pero omitirla deja el cuerpo diciendo exactamente lo que pasó.
-export function verificacionADto(
-  idImplantacion: number,
-  estado: EstadoVerificacion,
-): SolNImplantacionVerificacionRequestDto {
-  const checklist = estado.checklist
-    .map(filaChecklistADtoSinId)
-    .filter((d): d is SolNImplantacionChecklistFilaRequestDto => d !== null)
-
-  const pruebas = estado.pruebas
-    .map(filaPruebaADtoSinId)
-    .filter((d): d is SolNImplantacionPruebasFilaRequestDto => d !== null)
-
-  return {
-    idImplantacion,
-    ...(checklist.length > 0 ? { checklist } : {}),
-    ...(pruebas.length > 0 ? { pruebas } : {}),
-    ...(documentoValido(estado.documento)
-      ? {
-          documento: {
-            completo: estado.documento.completo,
-            comentario: estado.documento.comentario,
-          },
-        }
-      : {}),
-    ...(avisoValido(estado.aviso)
-      ? { avisoVersiones: { reporte: estado.aviso.reporte } }
-      : {}),
-  }
-}
+// ❗ ACA ESTABA verificacionADto(): armaba el cuerpo del POST agregado con las claves que
+//    tuvieran algo adentro. Se fue con el envio agregado. Hoy cada paso manda lo suyo y
+//    quien decide que viaja es el guardado del paso, en useSolImplantacionForm.
 
 // ⭐ EL CAMINO DE VUELTA: DTO -> lo que la pantalla edita.
 //
@@ -675,19 +578,9 @@ export function verificacionACampos(d: SolNImplantacionVerificacionDto): EstadoV
   }
 }
 
-// ¿Hay algo para mandar, aparte del id? Si no, el POST se saltea entero: "ninguno" es un
-// caso legítimo -- alcanzó con el alta de la solicitud (HTTP 1) y no hay verificación que
-// registrar. Pedirle al backend que no haga nada es una request al pedo.
-export function hayAlgoQueEnviar(
-  dto: SolNImplantacionVerificacionRequestDto,
-): boolean {
-  return (
-    dto.checklist !== undefined ||
-    dto.pruebas !== undefined ||
-    dto.documento !== undefined ||
-    dto.avisoVersiones !== undefined
-  )
-}
+// ❗ ACA ESTABA hayAlgoQueEnviar(): decidia si el POST agregado valia la pena o se
+//    salteaba entero. Se fue con el. Lo equivalente por paso es hayAlgoEn(), dentro del
+//    hook, que es lo que habilita o deshabilita cada boton de Guardar.
 
 export const VOBO_VACIO: SolNImplantacionVOBODto = {
   id: 0,
@@ -863,10 +756,9 @@ export function aFormatoJava(fecha: string): string {
 // demas no se firma documentacion ni Vo.Bo., asi que pedirlos dejaba el stepper con pasos
 // imposibles de completar y el flujo termina en pruebas.
 //
-// ⚠️ EL ENVIO VA EN EL ULTIMO PASO, y por eso el orden del cierre importa. El aviso de
-// versiones se carga en 'aviso-versiones', despues del Vo.Bo.: si el boton "Finalizar y
-// enviar" se quedara en 'vobo' como antes, el reporte del aviso todavia estaria vacio y
-// verificacionADto() lo omitiria del cuerpo. Mover el paso obliga a mover el envio.
+// ⚠️ YA NO HAY UN ENVIO FINAL. Cada paso se guarda solo, con su propio boton y contra la
+// ruta de su panel, asi que el orden del cierre ya no condiciona que viaja: lo que hubo en
+// 'aviso-versiones' se guarda ahi y nada mas. Ver PASOS_GUARDABLES mas abajo.
 export type PasoCadena =
   | 'elegir-solicitud'
   | 'registro'
@@ -879,6 +771,37 @@ export type PasoCadena =
   // rato: ahora tienen su case en el carrusel y entran en pasosDe() cuando conPaneles.
   | 'implantacion'
   | 'aviso-versiones'
+
+// 📌 LOS PASOS QUE SE GUARDAN SOLOS. Cada uno tiene su endpoint y su boton de guardar.
+//
+// 'vobo' NO esta: lo calcula el backend en cada guardado de los otros, no se manda.
+// 'implantacion' tampoco: son dos fechas de solo lectura.
+export type PasoGuardable = Extract<
+  PasoCadena,
+  'checklist' | 'pruebas' | 'documentacion' | 'aviso-versiones'
+>
+
+export const PASOS_GUARDABLES: PasoGuardable[] = [
+  'checklist',
+  'pruebas',
+  'documentacion',
+  'aviso-versiones',
+]
+
+export function esPasoGuardable(paso: PasoCadena): paso is PasoGuardable {
+  return (PASOS_GUARDABLES as PasoCadena[]).includes(paso)
+}
+
+// Lo que la pantalla necesita saber de un paso guardable.
+export interface EstadoGuardado {
+  // Hay algo escrito que todavia NO salio al backend -> el resumen lo pinta en ambar.
+  pendiente: boolean
+  // Hay algo que guardar (aunque sea identico a lo guardado): habilita el boton.
+  hayAlgo: boolean
+  guardando: boolean
+  error: string | null
+  guardado: boolean
+}
 
 // 📌 PASOS DINAMICOS: la lista de pasos del flujo actual.
 export function pasosDe(

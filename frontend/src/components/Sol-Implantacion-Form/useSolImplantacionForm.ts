@@ -4,11 +4,17 @@ import type { PanelImperativeHandle } from 'react-resizable-panels'
 import { useForm, useStore } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  actualizarImplChecklistPorId,
+  actualizarSolNImplantacionDocumento,
+  actualizarSolNImplantacionPruebasPorId,
   CATALOGOS_GENERALES_QUERY,
   crearImplantacionConComponentes,
-  actualizarImplantacionVerificacion,
-  crearImplantacionVerificacion,
+  crearImplChecklistPorId,
+  crearSolNImplantacionPruebas,
+  eliminarImplChecklistPorId,
+  eliminarSolNImplantacionPruebasPorId,
   fetchImplantacionVerificacion,
+  guardarSolNImplAvisoVersionesPorId,
   fetchSolicitudesImplantacion,
   fetchSolicitudImplantacionConComponete,
   fetchSolNImplVOBOPorId,
@@ -18,7 +24,6 @@ import {
 import type {
   SolNImplantacionConComponentesDto,
   SolNImplantacionDto,
-  SolNImplantacionVerificacionDto,
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
 } from '@/api/types'
@@ -36,11 +41,12 @@ import {
   CORTE_ESCRITORIO,
   DOCUMENTO_VACIO,
   estadoInicialId,
-  hayAlgoQueEnviar,
+  filaChecklistADto,
+  filaPruebaADto,
+  PASOS_GUARDABLES,
   pasosDe,
   PRUEBA_ITEM_VACIO,
   verificacionACampos,
-  verificacionADto,
   vistaDesdeCampos,
   vistaDesdeDto,
   type Accion,
@@ -51,8 +57,10 @@ import {
   type ChecklistFilaEditable,
   type ComponenteEditable,
   type DocumentoEditable,
+  type EstadoGuardado,
   type FilaResumen,
   type PasoCadena,
+  type PasoGuardable,
   type PlantillasChecklistApi,
   type PruebaItemEditable,
   type SeccionResumen,
@@ -74,8 +82,61 @@ import {
 //  2. Lo que la pantalla EDITA no es el DTO del backend. Una fila de checklist recien
 //     agregada no tiene etapa, estado ni responsable, y un DTO de request no admite esos
 //     huecos: por eso existen ChecklistFilaEditable / PruebaItemEditable, y la conversion
-//     pasa UNA vez, al enviar (verificacionADto, en ./types). Forzarlo con
+//     pasa al guardar, en filaChecklistADto / filaPruebaADto (./types). Forzarlo con
 //     `null as any` compilaba y mandaba basura al backend.
+// ⭐ LA HUELLA DE UN PASO: la foto de lo que hay escrito, para comparar contra lo ultimo
+// que se guardo. Si las dos no coinciden, el paso tiene algo SIN ENVIAR y el resumen lo
+// pinta en ambar.
+//
+// Vive fuera del hook a proposito: la usan dos lugares -- el guardado y la carga de una
+// solicitud existente -- y con dos copias de la formula bastaria que una cambiara para que
+// el resumen mintiera.
+//
+// ❗ Se compara el CONTENIDO, no los ids: una fila recien creada recibe su id del backend y
+//    eso no puede contar como "algo nuevo sin guardar". Por eso el idImplantacion va en 0:
+//    es un relleno, no viaja a ningun lado.
+interface DatosDePasos {
+  checklist: ChecklistFilaEditable[]
+  pruebas: PruebaItemEditable[]
+  documento: DocumentoEditable
+  aviso: AvisoVersionEditable
+}
+
+function huellaPaso(paso: PasoGuardable, d: DatosDePasos): string {
+  switch (paso) {
+    case 'checklist':
+      return JSON.stringify(d.checklist.map((f) => filaChecklistADto(f, 0)))
+    case 'pruebas':
+      return JSON.stringify(d.pruebas.map((p) => filaPruebaADto(p, 0)))
+    case 'documentacion':
+      return JSON.stringify(d.documento)
+    case 'aviso-versiones':
+      return JSON.stringify(d.aviso)
+  }
+}
+
+function huellasDe(d: DatosDePasos): Record<PasoGuardable, string> {
+  return {
+    checklist: huellaPaso('checklist', d),
+    pruebas: huellaPaso('pruebas', d),
+    documentacion: huellaPaso('documentacion', d),
+    'aviso-versiones': huellaPaso('aviso-versiones', d),
+  }
+}
+
+function huellasVacias(): Record<PasoGuardable, string | null> {
+  return {
+    checklist: null,
+    pruebas: null,
+    documentacion: null,
+    'aviso-versiones': null,
+  }
+}
+
+function idsDe(filas: { id: number | null }[]): number[] {
+  return filas.map((f) => f.id).filter((x): x is number => x !== null)
+}
+
 export function useSolImplantacionForm({
   accion: accionUrl,
   ambiente: ambienteUrl,
@@ -462,23 +523,6 @@ export function useSolImplantacionForm({
         pruebas: nuevo.pruebas,
         checklist: nuevo.checklist,
         documentacion: nuevo.documentacion,
-        idEstado: nuevo.estado?.idEstado ?? null,
-      },
-    })
-  }
-
-  // ✅ El estado de la revision (MINIFORMEST id >= 400). Las tres banderas se mandan tal
-  // como estan: las calcula el servidor y el PUT no las decide, solo las acompaña.
-  function actualizarEstadoVoBo(idEstado: number) {
-    if (voBoId === null || voBo === null) return
-    voBoMutation.mutate({
-      id: voBoId,
-      dto: {
-        id: voBoId,
-        pruebas: voBo.pruebas,
-        checklist: voBo.checklist,
-        documentacion: voBo.documentacion,
-        idEstado,
       },
     })
   }
@@ -539,6 +583,13 @@ export function useSolImplantacionForm({
       setPruebas(cargado.pruebas)
       setDocumento(cargado.documento)
       setAviso(cargado.aviso)
+      // ⭐ Lo recien cargado ES, por definicion, lo que el backend ya tiene: se registra
+      // como guardado para que el resumen no arranque marcando los cuatro pasos en ambar
+      // antes de que el usuario toque nada. Y se anotan los ids, que son con lo que
+      // despues se piden los DELETE de las filas que el usuario saque.
+      idsChecklistRef.current = idsDe(cargado.checklist)
+      idsPruebasRef.current = idsDe(cargado.pruebas)
+      setHuellaGuardada(huellasDe(cargado))
       queryClient.setQueryData(['vobo', data.idImplantacion], data.voBo)
     },
   })
@@ -754,88 +805,205 @@ export function useSolImplantacionForm({
       'Las plantillas de checklist todavía no tienen endpoints: falta el listado y el guardado.',
   }
 
-  // --- ⭐ EL "HTTP 2": el envio de la verificacion, en UNA sola request ---
+  // --- ⭐ EL "HTTP 2": UN GUARDADO POR PASO ---
   //
-  // Todo cuelga del MISMO id_implantacion (IMPL_CHECKLIST, IMPL_PRUEBAS, IMPL_DOCUMENTO,
-  // IMPL_AVISO_VERSIONES e IMPL_VOBO apuntan todas a SOL_N_IMPLANTACION), asi que el id
-  // viaja una vez sola, en la raiz del cuerpo, y el backend lo propaga a cada fila.
+  // Ya NO hay envio agregado. Cada paso dinamico se guarda SOLO, con su propio boton,
+  // contra su propio endpoint del contrato de produccion:
   //
-  // Esta funcion NO decide nada: arma el id, delega en verificacionADto() y manda. Las
-  // reglas que antes vivian aca ahora estan donde corresponden --
-  //   que viaja  -> verificacionADto() en ./types (lo diligenciado, nada mas);
-  //   que es valido -> checklistItemValido / pruebaItemValido / documentoValido /
-  //                    avisoValido, el mismo criterio con el que la pantalla marca en ambar;
-  //   el UNIQUE de tipo de prueba, el upsert 1:1 y el Vo.Bo. -> el backend.
+  //   checklist        POST/PUT/DELETE /solicitudesImplChecklist       (una request por fila)
+  //   pruebas          POST/PUT/DELETE /solicitudesNImplPruebas        (una request por fila)
+  //   documentacion    PUT /solicitudesNImplDocumento/{solicitud}      (upsert 1:1)
+  //   aviso-versiones  PUT /solicitudesImplAvisoVersiones/{solicitud}  (upsert 1:1)
   //
-  // Lo que ya NO hace, y es el punto del cambio: no recorre filas, no hace un POST por
-  // cada una, y no se queda a mitad de camino si una falla.
-  async function enviarVerificacion(): Promise<SolNImplantacionVerificacionDto | null> {
-    const id =
-      crearImplantacionMutation.data?.implantacion.idImplantacion ??
-      solicitudIdActual
-    if (id === null || id === undefined) {
-      throw new Error(
-        'Todavía no hay una solicitud a la que colgarle la verificación',
-      )
-    }
+  // El Vo.Bo. NO se guarda desde aca: el backend lo recalcula en CADA uno de esos
+  // guardados, asi que al terminar se invalida su query y vuelve solo.
+  //
+  // ❗ LO QUE SE PIERDE frente al envio agregado, y conviene tenerlo presente: la
+  //    transaccionalidad. En checklist y en pruebas, si una fila falla, las anteriores YA
+  //    quedaron guardadas. Lo que lo hace tolerable es que cada fila creada se queda con su
+  //    id en pantalla: al apretar Guardar de nuevo, esa fila se ACTUALIZA en vez de
+  //    duplicarse, asi que reintentar es seguro.
 
-    // ⭐ UN SOLO CUERPO, CON LO QUE ESTÉ DILIGENCIADO.
-    //
-    // verificacionADto() decide qué viaja; acá no hay ninguna regla de negocio. Antes esto
-    // era un for con un POST por fila de checklist y otro por fila de prueba, sin
-    // transacción: un 409 a mitad de camino dejaba media verificación guardada.
-    const dto = verificacionADto(id, { checklist, pruebas, documento, aviso })
+  // Los ids que el backend YA tiene para esta solicitud. Hace falta recordarlos aparte del
+  // array editable: si el usuario borra una fila de la pantalla, su id se va con ella y no
+  // quedaria con que pedir el DELETE.
+  const idsChecklistRef = useRef<number[]>([])
+  const idsPruebasRef = useRef<number[]>([])
 
-    // ⭐ CREAR AGREGA, ACTUALIZAR SINCRONIZA. Es la unica diferencia entre las dos acciones.
-    //
-    //   crear      -> POST: la solicitud nace vacia, cada panel se carga una sola vez.
-    //   actualizar -> PUT : la solicitud queda con EXACTAMENTE lo que esta en pantalla.
-    //
-    // Con POST, reenviar el mismo checklist al actualizar lo duplicaba (IMPL_CHECKLIST no
-    // tiene UNIQUE que lo frene) y reenviar las pruebas chocaba contra
-    // UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA).
-    if (accion !== 'crear') {
-      // ❗ Aca NO se saltea el envio cuando el cuerpo viene sin paneles, y es a proposito:
-      //    en "actualizar" un cuerpo vacio significa "la solicitud se queda sin filas", que
-      //    es lo que pasa si el usuario borro todo. Saltearlo haria que un borrado no se
-      //    guardara nunca.
-      return actualizarImplantacionVerificacion(dto)
-    }
+  const [huellaGuardada, setHuellaGuardada] = useState(huellasVacias)
 
-    // "Ninguno" es un caso válido: si alcanzó con el alta (HTTP 1) no hay nada que
-    // registrar y el POST se saltea. No es un error ni un envío vacío.
-    if (!hayAlgoQueEnviar(dto)) return null
+  // 📧 La señal para el aviso automatico: QUE paso se acaba de guardar, y CUANDO. La marca
+  // de tiempo es lo que distingue dos guardados seguidos del mismo paso -- sin ella, un
+  // re-render volveria a disparar el correo del guardado anterior.
+  const [ultimoGuardado, setUltimoGuardado] = useState<{
+    paso: PasoGuardable
+    marca: number
+  } | null>(null)
 
-    return crearImplantacionVerificacion(dto)
+  function datosDePasos(): DatosDePasos {
+    return { checklist, pruebas, documento, aviso }
   }
 
-  // ⭐ Un solo envio en vuelo: su isPending bloquea los botones y la navegacion.
-  const cadenaMutation = useMutation({
-    mutationFn: enviarVerificacion,
-    onSuccess: (data) => {
-      // ⭐ El Vo.Bo. llega YA RECALCULADO en la respuesta: se siembra en la caché en vez de
-      // pedirlo con otro GET. El backend es el único que sabe si los tres booleanos pasaron
-      // a true, y ahora lo dice en el mismo viaje.
-      //
-      // data === null = no se mandó nada (alcanzó con HTTP 1): no hay Vo.Bo. nuevo que
-      // sembrar y la caché se deja como está.
-      if (data !== null && voBoId !== null) {
-        queryClient.setQueryData(['vobo', voBoId], data.voBo)
-      }
-      // La lista sí se invalida: el alta de filas puede cambiar lo que muestra el tablero.
-      queryClient.invalidateQueries({ queryKey: ['implantaciones'] })
+  function huellaDe(paso: PasoGuardable): string {
+    return huellaPaso(paso, datosDePasos())
+  }
 
-      const indice = pasoDe('vobo')
-      if (indice !== -1) {
-        desbloquearHasta(indice)
-        api?.scrollTo(indice)
+  // ¿Hay algo que mandar en este paso? Con todo vacio el boton no tiene nada que hacer.
+  //
+  // ❗ Para checklist y pruebas tambien cuenta el caso "habia filas guardadas y el usuario
+  //    las borro todas": no queda nada escrito, pero SI hay algo que guardar (los DELETE).
+  function hayAlgoEn(paso: PasoGuardable): boolean {
+    switch (paso) {
+      case 'checklist':
+        return (
+          checklist.some((f) => filaChecklistADto(f, 0) !== null) ||
+          idsChecklistRef.current.length > 0
+        )
+      case 'pruebas':
+        return (
+          pruebas.some((p) => filaPruebaADto(p, 0) !== null) ||
+          idsPruebasRef.current.length > 0
+        )
+      case 'documentacion':
+        return documento.completo || documento.comentario.trim() !== ''
+      case 'aviso-versiones':
+        return aviso.reporte.trim() !== ''
+    }
+  }
+
+  function idDeLaSolicitud(): number | null {
+    return (
+      crearImplantacionMutation.data?.implantacion.idImplantacion ??
+      solicitudIdActual
+    )
+  }
+
+  // Las filas incompletas NO viajan: filaChecklistADto() devuelve null con el mismo criterio
+  // con el que la pantalla las marca en ambar, asi que el usuario ya sabe por que no salen.
+  async function guardarFilasChecklist(id: number): Promise<void> {
+    const actualizadas = [...checklist]
+    const conservados = new Set(idsDe(actualizadas))
+    for (const viejo of idsChecklistRef.current) {
+      if (!conservados.has(viejo)) await eliminarImplChecklistPorId(viejo)
+    }
+    const vivos = new Set<number>()
+    for (let i = 0; i < actualizadas.length; i++) {
+      const fila = actualizadas[i]
+      const dto = filaChecklistADto(fila, id)
+      if (dto === null) continue
+      if (fila.id === null) {
+        const creada = await crearImplChecklistPorId(dto)
+        actualizadas[i] = { ...fila, id: creada.id }
+        vivos.add(creada.id)
+      } else {
+        await actualizarImplChecklistPorId(fila.id, dto)
+        vivos.add(fila.id)
       }
+    }
+    idsChecklistRef.current = [...vivos]
+    setChecklist(actualizadas)
+  }
+
+  // ❗ Los DELETE van PRIMERO, y en pruebas no es cosmetico: IMPL_PRUEBAS tiene
+  //    UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA). Si el usuario borra la fila del tipo A y
+  //    agrega otra nueva con ese mismo tipo, crear antes de borrar choca contra el unique.
+  async function guardarFilasPruebas(id: number): Promise<void> {
+    const actualizadas = [...pruebas]
+    const conservados = new Set(idsDe(actualizadas))
+    for (const viejo of idsPruebasRef.current) {
+      if (!conservados.has(viejo)) await eliminarSolNImplantacionPruebasPorId(viejo)
+    }
+    const vivos = new Set<number>()
+    for (let i = 0; i < actualizadas.length; i++) {
+      const fila = actualizadas[i]
+      const dto = filaPruebaADto(fila, id)
+      if (dto === null) continue
+      if (fila.id === null) {
+        const creada = await crearSolNImplantacionPruebas(dto)
+        actualizadas[i] = { ...fila, id: creada.id }
+        vivos.add(creada.id)
+      } else {
+        await actualizarSolNImplantacionPruebasPorId(fila.id, dto)
+        vivos.add(fila.id)
+      }
+    }
+    idsPruebasRef.current = [...vivos]
+    setPruebas(actualizadas)
+  }
+
+  // ⭐ UNA sola mutacion para los cuatro pasos, con el paso como variable. Asi
+  // estadoDePaso() puede decir CUAL esta guardando (mutation.variables) sin cuatro
+  // mutaciones iguales copiadas.
+  const guardarPasoMutation = useMutation({
+    mutationFn: async (paso: PasoGuardable) => {
+      const id = idDeLaSolicitud()
+      if (id === null || id === undefined) {
+        throw new Error(
+          'Todavía no hay una solicitud a la que colgarle este paso',
+        )
+      }
+      // La huella se saca ANTES de los await: es la foto de lo que se esta por mandar, y es
+      // la que queda registrada como guardada si todo sale bien.
+      const huella = huellaDe(paso)
+      if (paso === 'checklist') {
+        await guardarFilasChecklist(id)
+      } else if (paso === 'pruebas') {
+        await guardarFilasPruebas(id)
+      } else if (paso === 'documentacion') {
+        await actualizarSolNImplantacionDocumento(id, {
+          completo: documento.completo,
+          comentario: documento.comentario,
+        })
+      } else {
+        await guardarSolNImplAvisoVersionesPorId(id, { reporte: aviso.reporte })
+      }
+      return { paso, huella }
+    },
+    onSuccess: ({ paso, huella }) => {
+      setHuellaGuardada((previo) => ({ ...previo, [paso]: huella }))
+      setUltimoGuardado({ paso, marca: Date.now() })
+      // El backend recalculo el Vo.Bo. en este mismo guardado: se lo vuelve a pedir en vez
+      // de adivinarlo. Antes llegaba dentro de la respuesta del envio agregado.
+      //
+      // El aviso de versiones queda afuera a proposito: las tres banderas del Vo.Bo. son
+      // checklist, pruebas y documentacion, asi que IMPL_AVISO_VERSIONES no lo mueve -- y
+      // su service es justamente el unico de los cuatro que NO llama al recalculador.
+      if (voBoId !== null && paso !== 'aviso-versiones') {
+        void queryClient.invalidateQueries({ queryKey: ['vobo', voBoId] })
+      }
+      void queryClient.invalidateQueries({ queryKey: ['implantaciones'] })
     },
   })
 
-  function enviarCadena() {
-    cadenaMutation.mutate()
+  function guardarPaso(paso: PasoGuardable) {
+    guardarPasoMutation.mutate(paso)
   }
+
+  function estadoDePaso(paso: PasoGuardable): EstadoGuardado {
+    const esteEnVuelo = guardarPasoMutation.variables === paso
+    const hayAlgo = hayAlgoEn(paso)
+    const alDia = huellaGuardada[paso] === huellaDe(paso)
+    return {
+      pendiente: hayAlgo && !alDia,
+      hayAlgo,
+      guardando: guardarPasoMutation.isPending && esteEnVuelo,
+      error:
+        guardarPasoMutation.isError && esteEnVuelo
+          ? (guardarPasoMutation.error as Error).message
+          : null,
+      guardado: alDia && huellaGuardada[paso] !== null,
+    }
+  }
+
+  // ⭐ Mientras vuela un guardado, la navegacion entera queda bloqueada -- igual que
+  // antes con el envio agregado, pero ahora dura lo que dura UN paso.
+  const guardandoAlgo = guardarPasoMutation.isPending
+
+  // ¿Queda algun paso con algo escrito sin enviar? Lo usa el cierre para avisar antes de
+  // salir.
+  const hayPasosSinGuardar = PASOS_GUARDABLES.some(
+    (paso) => estadoDePaso(paso).pendiente,
+  )
 
   function continuarCadena(siguientePaso: number) {
     desbloquearHasta(siguientePaso)
@@ -855,7 +1023,13 @@ export function useSolImplantacionForm({
     setDocumento({ ...DOCUMENTO_VACIO })
     setAviso({ ...AVISO_VERSION_VACIO })
     setVoBoId(null)
-    cadenaMutation.reset()
+    // Sin esto, una solicitud nueva heredaria los ids de la anterior y el primer Guardar
+    // intentaria borrar filas ajenas.
+    idsChecklistRef.current = []
+    idsPruebasRef.current = []
+    setHuellaGuardada(huellasVacias())
+    setUltimoGuardado(null)
+    guardarPasoMutation.reset()
     setErrorPlantilla(null)
   }
 
@@ -984,17 +1158,20 @@ export function useSolImplantacionForm({
       agregarSeccion('Solicitud', filasSolicitud(), true)
     }
 
-    const enviado = voBo !== null
-    const conChecklist = checklist.some(
-      (f) => f.seccion.trim() !== '' || f.actividad.trim() !== '',
-    )
-    const conPruebas = pruebas.some(
-      (p) => p.idTipoPrueba !== null || p.ruta.trim() !== '',
-    )
-    const conDocumento = documento.completo || documento.comentario.trim() !== ''
-    const conAviso = aviso.reporte.trim() !== ''
+    // ◽ RESUMEN -- UNA SECCION POR PASO GUARDABLE, cada una con su propio estado.
+    //
+    // ⭐ ESTE ES EL AVISO EN AMBAR: `pendiente` sale de estadoDePaso(paso).pendiente, o
+    //    sea "hay algo escrito en este paso que todavia NO salio al backend". Antes era un
+    //    unico `!enviado` para las tres secciones -- con el envio agregado eso alcanzaba,
+    //    porque o salia todo junto o no salia nada. Ahora cada paso se guarda por separado,
+    //    asi que cada seccion tiene que mirar SU propio guardado: si se guardo el checklist
+    //    y despues se escribio una prueba, la de pruebas queda en ambar y la de checklist no.
+    const estChecklist = estadoDePaso('checklist')
+    const estPruebas = estadoDePaso('pruebas')
+    const estDocumento = estadoDePaso('documentacion')
+    const estAviso = estadoDePaso('aviso-versiones')
 
-    if (conChecklist || enviado) {
+    if (estChecklist.hayAlgo || estChecklist.guardado) {
       agregarSeccion(
         'Checklist',
         [
@@ -1004,10 +1181,10 @@ export function useSolImplantacionForm({
             valor: voBo?.checklist === true ? 'Completo' : 'Pendiente',
           },
         ],
-        !enviado,
+        estChecklist.pendiente,
       )
     }
-    if (conPruebas || enviado) {
+    if (estPruebas.hayAlgo || estPruebas.guardado) {
       agregarSeccion(
         'Pruebas',
         [
@@ -1017,10 +1194,12 @@ export function useSolImplantacionForm({
             valor: voBo?.pruebas === true ? 'Completo' : 'Pendiente',
           },
         ],
-        !enviado,
+        estPruebas.pendiente,
       )
     }
-    if (conDocumento || conAviso || enviado) {
+    // Documentacion y aviso de versiones son DOS pasos distintos, con dos endpoints y dos
+    // botones: van en dos secciones, o una sola se pondria en ambar por culpa de la otra.
+    if (estDocumento.hayAlgo || estDocumento.guardado) {
       agregarSeccion(
         'Documentación',
         [
@@ -1029,15 +1208,22 @@ export function useSolImplantacionForm({
             valor: documento.completo ? 'Marcado' : 'Sin marcar',
           },
           {
-            etiqueta: 'Aviso de versiones',
-            valor: conAviso ? 'Cargado' : 'Sin cargar',
+            etiqueta: 'Comentario',
+            valor: recorte(documento.comentario, 10),
           },
           {
             etiqueta: 'Vo.Bo.',
             valor: voBo?.documentacion === true ? 'Completo' : 'Pendiente',
           },
         ],
-        !enviado,
+        estDocumento.pendiente,
+      )
+    }
+    if (estAviso.hayAlgo || estAviso.guardado) {
+      agregarSeccion(
+        'Aviso de versiones',
+        [{ etiqueta: 'Reporte', valor: recorte(aviso.reporte, 10) }],
+        estAviso.pendiente,
       )
     }
     if (voBo !== null) {
@@ -1232,18 +1418,20 @@ export function useSolImplantacionForm({
     voBoId,
     setVoBoId,
     actualizarVoBo,
-    actualizarEstadoVoBo,
     voBoMutation,
     voBoLoading: voBoQuery.isLoading,
 
     // ⭐ Envio de la verificacion
-    cadenaMutation,
-    enviarCadena,
-    enviarVerificacion,
+    // ⭐ EL GUARDADO POR PASO (reemplaza al envio agregado cadenaMutation/enviarCadena).
+    guardarPaso,
+    estadoDePaso,
+    ultimoGuardado,
+    guardandoAlgo,
+    hayPasosSinGuardar,
     continuarCadena,
   }
 }
 
-// El tipo de todo lo que devuelve el hook. BotonesEnvio y los Campo* lo usan para no
-// repetir firmas: SolImplantacionFormApi['form'], SolImplantacionFormApi['cadenaMutation'].
+// El tipo de todo lo que devuelve el hook. Los Campo* lo usan para no repetir firmas:
+// SolImplantacionFormApi['form'], SolImplantacionFormApi['estadoDePaso'].
 export type SolImplantacionFormApi = ReturnType<typeof useSolImplantacionForm>
