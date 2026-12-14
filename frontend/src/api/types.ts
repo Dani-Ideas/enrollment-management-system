@@ -388,12 +388,17 @@ export interface SolNImplantacionVOBODto {
   pruebas: boolean // PRUEBAS       NOT NULL
   checklist: boolean // CHECKLIST     NOT NULL
   documentacion: boolean // DOCUMENTACION NOT NULL
+  // ID_ESTADO, nullable: la revision humana, aparte de las tres banderas. Son filas
+  // exclusivas de MINIFORMEST con id >= 400. null se lee como "sin revisar".
+  estado?: CatEstadoDto | null
 }
 export interface SolNImplantacionVOBORequestDto {
   id: number
   pruebas: boolean
   checklist: boolean
   documentacion: boolean
+  // Solo el id. null = no se toca el estado guardado (el backend lo ignora).
+  idEstado?: number | null
 }
 
 // =============================================================================
@@ -453,6 +458,81 @@ export interface SolRImplantacionChecklistTemplateFilaDto {
 // hace quien las consume.
 export type SolRImplantacionChecklistTemplateDto =
   SolRImplantacionChecklistTemplateFilaDto[]
+
+// =============================================================================
+// 🧾 ENVIO AGREGADO DE LA VERIFICACION -- POST /api/v2/solicitudesImplVerificacion
+// =============================================================================
+//
+// Espejo de ImplantacionVerificacionRequestDto / ImplantacionVerificacionDto del backend
+// (back/.../dinamicas/dto/). Si allá cambia un campo, cambia acá.
+//
+// ⭐ Es UN solo POST que reemplaza la secuencia de N POST por fila que hacía el front
+//    contra /solicitudesImplChecklist y /solicitudesNImplPruebas. Las rutas viejas siguen
+//    existiendo y declaradas: esta se suma, no las borra.
+//
+// ❗ PAYLOAD PARCIAL: cada panel es OPCIONAL. Clave ausente = "ese paso no se diligenció",
+//    y el backend no lo toca. Pueden ir los cuatro, uno solo, o ninguno -- cuando alcanza
+//    con el alta de la solicitud, no hace falta llamar a este endpoint.
+//
+// ❗ El Vo.Bo. NO va en el request: es salida, lo calcula el backend. Vuelve ya recalculado
+//    en la respuesta, así que después de enviar no hace falta el GET a /solicitudesImplVOBO.
+
+// Fila de checklist SIN idImplantacion: el id del padre viaja una sola vez, en la raíz del
+// SolNImplantacionVerificacionRequestDto. Los catálogos siguen siendo objetos bajo nombres
+// que dicen "id" -- es el contrato de producción, igual que en la ruta por panel.
+export interface SolNImplantacionChecklistFilaRequestDto {
+  idEtapaImplantacion: CatEtapaImplantacionDto
+  idEstado: CatEstadoDto
+  idResponsable: CatResponsableDto
+  seccion: string
+  actividad: string
+  descripcion: string
+  conexion: string
+  comentario: string | null
+}
+
+// Fila de prueba SIN idImplantacion. Acá los catálogos son números pelados y no objetos:
+// la incoherencia es de producción, no de este archivo.
+export interface SolNImplantacionPruebasFilaRequestDto {
+  idTipoPrueba: number
+  idEstado: number
+  ruta: string
+  alcance: string
+  resultado: string
+  comentario: string
+}
+
+// IMPL_DOCUMENTO es 1:1 con la solicitud, así que el cuerpo no lleva ningún id: el backend
+// hace upsert buscando por ID_IMPLANTACION.
+export interface SolNImplantacionDocumentoRequestDto {
+  completo: boolean
+  comentario: string // VARCHAR(100) NOT NULL
+}
+
+// IMPL_AVISO_VERSIONES, también 1:1 y también sin id en el cuerpo. No confundir con
+// SolNImplantacionAvisoVersionesUpdateDto, que es el de la ruta vieja y sí lleva `id`.
+export interface SolNImplantacionAvisoVersionesRequestDto {
+  reporte: string // VARCHAR(100) NOT NULL
+}
+
+export interface SolNImplantacionVerificacionRequestDto {
+  idImplantacion: number
+  checklist?: SolNImplantacionChecklistFilaRequestDto[]
+  pruebas?: SolNImplantacionPruebasFilaRequestDto[]
+  documento?: SolNImplantacionDocumentoRequestDto
+  avisoVersiones?: SolNImplantacionAvisoVersionesRequestDto
+}
+
+// ❗ `checklist` y `pruebas` traen lo CREADO en esta llamada, no todo lo que tiene la
+//    solicitud. `documento` y `avisoVersiones` son 1:1, así que ahí sí es el estado final.
+export interface SolNImplantacionVerificacionDto {
+  idImplantacion: number
+  checklist: SolNImplantacionChecklistDto[]
+  pruebas: SolNImplantacionPruebasDto[]
+  documento: SolNImplantacionDocumentoDto | null
+  avisoVersiones: SolNImplantacionAvisoVersionesDto | null
+  voBo: SolNImplantacionVOBODto | null
+}
 
 // =============================================================================
 // 🧺 ImplantacionCompletaDTO -- armado en el FRONT, no es un endpoint

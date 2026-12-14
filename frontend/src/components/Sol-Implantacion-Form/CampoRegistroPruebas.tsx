@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import {
   COLUMNAS,
+  filtrarEstadosGenerales,
   tiposPruebaRepetidos,
   type ConsultaEstados,
   type ConsultaTiposPrueba,
@@ -101,7 +102,8 @@ export function CampoRegistroPruebas({
                 <option value="">
                   {estadosQuery.isLoading ? 'Cargando…' : 'Seleccioná…'}
                 </option>
-                {estadosQuery.data?.map((e) => (
+                {/* Los "---CHKL" (id >= 100) son exclusivos del checklist y aca no van. */}
+                {filtrarEstadosGenerales(estadosQuery.data).map((e) => (
                   <option key={e.idEstado} value={e.idEstado}>
                     {e.estado}
                   </option>

@@ -94,7 +94,6 @@ export function CampoRegistroSol({
   onAgregarComponente,
   onCambiarComponente,
   onQuitarComponente,
-  descripcionAyudaComponentes,
   componentesCargando = false,
   catalogoCompleto,
   responsablesCompletos,
@@ -122,7 +121,6 @@ export function CampoRegistroSol({
     valor: string,
   ) => void
   onQuitarComponente: (indice: number) => void
-  descripcionAyudaComponentes: string
   componentesCargando?: boolean
   catalogoCompleto: boolean
   responsablesCompletos: boolean
@@ -313,7 +311,6 @@ export function CampoRegistroSol({
           quitarComponente={onQuitarComponente}
           actualizarComponente={onCambiarComponente}
           componentesCompletos={componentesCompletos}
-          descripcionAyuda={descripcionAyudaComponentes}
           cargando={componentesCargando}
         />
       </div>

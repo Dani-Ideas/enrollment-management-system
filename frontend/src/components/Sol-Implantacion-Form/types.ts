@@ -5,12 +5,16 @@ import type {
   CatResponsableDto,
   CatSistemaDto,
   CatTipoPruebaDto,
+  SolNImplantacionChecklistFilaRequestDto,
   SolNImplantacionChecklistRequestDto,
   SolNImplantacionComponenteRequestDto,
   SolNImplantacionConComponentesRequestDto,
   SolNImplantacionDto,
+  SolNImplantacionPruebasFilaRequestDto,
   SolNImplantacionPruebasRequestDto,
   SolNImplantacionRequestDto,
+  SolNImplantacionVerificacionDto,
+  SolNImplantacionVerificacionRequestDto,
   SolNImplantacionVOBODto,
 } from '@/api/types'
 import type {
@@ -161,6 +165,100 @@ export function filtrarJefes(
   return lista.filter(
     (r) => esRol(r.idTipoRol) && r.idTipoRol <= ID_TIPO_ROL_JEFE,
   )
+}
+
+// ✅ ESTADOS EXCLUSIVOS DEL CHECKLIST (MINIFORMEST, id >= 100).
+//
+// La tabla de estados sigue siendo UNA sola y no se agrega ninguna: el checklist usa filas
+// de MINIFORMEST con id de 100 para arriba ("pendiente---CHKL", "en progreso---CHKL",
+// "completada---CHKL", "cancelada---CHKL"), y la solicitud y las pruebas usan las de abajo
+// de 100.
+//
+// El corte es por ID y no por el sufijo del nombre, por lo mismo que ID_ESTADO_INICIAL: el
+// nombre es texto libre del catalogo y cualquier retoque de redaccion dejaria el filtro sin
+// efecto, sin que nada avise. El sufijo "---CHKL" existe para que se distingan A LA VISTA
+// en el <select>, no para filtrar.
+export const ID_ESTADO_CHECKLIST_DESDE = 100
+
+export function esEstadoDeChecklist(idEstado: number): boolean {
+  return (
+    idEstado >= ID_ESTADO_CHECKLIST_DESDE && idEstado < ID_ESTADO_VOBO_DESDE
+  )
+}
+
+// ✅ ESTADOS EXCLUSIVOS DEL VO.BO. (MINIFORMEST, id >= 400): la revision humana, aparte
+// de las tres banderas que calcula el servidor.
+//
+//   400 sin revisar      <- el que se muestra cuando todavia no hay ninguno elegido
+//   401 en revision
+//   402 aprobado
+//   403 desaprobado
+//
+// Tercer tramo del MISMO catalogo, sin tablas nuevas: < 100 la solicitud y las pruebas,
+// 100-399 el checklist, >= 400 el Vo.Bo.
+export const ID_ESTADO_VOBO_DESDE = 400
+export const ID_ESTADO_VOBO_SIN_REVISAR = 400
+
+export function esEstadoDeVoBo(idEstado: number): boolean {
+  return idEstado >= ID_ESTADO_VOBO_DESDE
+}
+
+export function filtrarEstadosVoBo(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto[] {
+  return (estados ?? []).filter((e) => esEstadoDeVoBo(e.idEstado))
+}
+
+// El que se muestra mientras el Vo.Bo. no tiene estado guardado (ID_ESTADO es nullable y
+// el recalculador crea la fila sin revisar nada). Si la base todavia no tiene la fila 400
+// devuelve null y la pantalla no preselecciona nada.
+export function estadoVoBoPorDefecto(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto | null {
+  return (
+    estados?.find((e) => e.idEstado === ID_ESTADO_VOBO_SIN_REVISAR) ?? null
+  )
+}
+
+// Los del checklist. Si la base todavia no tiene ninguno, devuelve la lista entera: con el
+// filtro aplicado a secas el <select> quedaria VACIO y no habria forma de guardar una fila
+// (checklistItemValido() exige estado), que es la misma trampa que CAT_ETAPA_IMPLANTACION.
+// Falla abierto, igual que filtrarJefes().
+export function filtrarEstadosChecklist(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto[] {
+  const lista = estados ?? []
+  const propios = lista.filter((e) => esEstadoDeChecklist(e.idEstado))
+  return propios.length === 0 ? lista : propios
+}
+
+// Los de todo lo demas -- la solicitud y las pruebas -- o sea los de abajo de 100. Aca no
+// hay salida de emergencia a proposito: si no quedara ninguno con id < 100 el catalogo
+// estaria vacio de verdad, y mostrar los del checklist en el estado de la solicitud seria
+// peor que mostrar nada.
+export function filtrarEstadosGenerales(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto[] {
+  return (estados ?? []).filter((e) => !esEstadoDeChecklist(e.idEstado))
+}
+
+// 🔢 VERSION: digitos y puntos.
+//
+// Antes esto era soloDigitos() -- `replace(/\D/g, '')` -- y comia el punto, asi que no se
+// podia escribir "2.1.0" ni "1.5": quedaba "210" y "15". El `pattern="[0-9.]*"` del input
+// no lo salvaba, porque en un type="text" pattern NO bloquea el tipeo (solo marca el campo
+// invalido al validar el form), y el onChange ya habia borrado el punto.
+//
+// Dejar pasar el punto es seguro de punta a punta: VERSION es VARCHAR(50) en la base
+// (SolNImplantacionEty.version y ImplComponenteEty.version son String, y el request DTO
+// solo le pone @Size(max = 50)). Nunca se convierte a number en ningun lado.
+//
+// inputMode="numeric" NO restringe nada: es una pista para el teclado del telefono, y en un
+// teclado fisico deja escribir comas, signos y letras igual. La restriccion de verdad va en
+// el onChange, que es lo unico que ve TODAS las formas de escribir (tipeo, pegado, arrastre
+// de texto, autocompletado).
+export function soloVersion(valor: string): string {
+  return valor.replace(/[^0-9.]/g, '')
 }
 
 // El null se descarta ANTES de comparar: en JS `null <= 1` es true (null se convierte en
@@ -432,6 +530,165 @@ export function avisoValido(a: AvisoVersionEditable): boolean {
   return a.reporte.trim() !== ''
 }
 
+// =============================================================================
+// 🧾 EL PAYLOAD PARCIAL DE LA VERIFICACION
+// =============================================================================
+//
+// ⭐ Acá se arma el cuerpo del único POST que manda los pasos dinámicos. Una sola función
+//    decide QUÉ viaja, y la regla es una sola: **viaja lo que está diligenciado, y nada
+//    más**. Un paso sin completar no manda la clave; no manda la clave vacía.
+//
+// ❗ Lo que esta función NO mira, a propósito:
+//    - el ambiente. Si un ambiente no lleva documentación ni Vo.Bo., el usuario nunca llena
+//      esos campos y por eso no viajan. La consecuencia sale sola de los datos; no hay
+//      ningún `if (ambiente === 4)` acá ni tiene que haberlo;
+//    - los pasos del wizard. No le importa en qué paso se apretó el botón ni cuántos pasos
+//      tenía el flujo. Recibe el estado y lo traduce;
+//    - el Vo.Bo. No es entrada. Lo calcula el backend y vuelve en la respuesta.
+//
+// El criterio de "diligenciado" es el MISMO que usa la pantalla para pintar los campos en
+// ámbar: checklistItemValido / pruebaItemValido / documentoValido / avisoValido. Si cambia
+// uno, cambian los dos comportamientos juntos y no se pueden desincronizar.
+
+// Fila de checklist sin la FK al padre: en el envío agregado el id va una sola vez, arriba.
+// Es filaChecklistADto() menos el idImplantacion, con el mismo criterio de validez.
+export function filaChecklistADtoSinId(
+  f: ChecklistFilaEditable,
+): SolNImplantacionChecklistFilaRequestDto | null {
+  if (!checklistItemValido(f)) return null
+  // Lo garantiza checklistItemValido; los if están para que TypeScript lo sepa también.
+  if (f.idEtapaImplantacion === null) return null
+  if (f.idEstado === null) return null
+  if (f.idResponsable === null) return null
+  return {
+    idEtapaImplantacion: f.idEtapaImplantacion,
+    idEstado: f.idEstado,
+    idResponsable: f.idResponsable,
+    seccion: f.seccion,
+    actividad: f.actividad,
+    descripcion: f.descripcion,
+    conexion: f.conexion,
+    comentario: f.comentario.trim() === '' ? null : f.comentario,
+  }
+}
+
+export function filaPruebaADtoSinId(
+  p: PruebaItemEditable,
+): SolNImplantacionPruebasFilaRequestDto | null {
+  if (!pruebaItemValido(p)) return null
+  if (p.idTipoPrueba === null) return null
+  if (p.idEstado === null) return null
+  return {
+    idTipoPrueba: p.idTipoPrueba,
+    idEstado: p.idEstado,
+    ruta: p.ruta,
+    alcance: p.alcance,
+    resultado: p.resultado,
+    comentario: p.comentario,
+  }
+}
+
+// Lo que la pantalla tiene cargado de los cuatro paneles, tal cual lo guarda el hook.
+export interface EstadoVerificacion {
+  checklist: ChecklistFilaEditable[]
+  pruebas: PruebaItemEditable[]
+  documento: DocumentoEditable
+  aviso: AvisoVersionEditable
+}
+
+// ⭐ EL CUERPO DEL POST. Devuelve solo las claves con algo adentro.
+//
+// Las listas se omiten cuando quedan vacías después de filtrar las filas incompletas: una
+// lista vacía y una clave ausente significan lo mismo para el backend ("no hay filas que
+// agregar"), pero omitirla deja el cuerpo diciendo exactamente lo que pasó.
+export function verificacionADto(
+  idImplantacion: number,
+  estado: EstadoVerificacion,
+): SolNImplantacionVerificacionRequestDto {
+  const checklist = estado.checklist
+    .map(filaChecklistADtoSinId)
+    .filter((d): d is SolNImplantacionChecklistFilaRequestDto => d !== null)
+
+  const pruebas = estado.pruebas
+    .map(filaPruebaADtoSinId)
+    .filter((d): d is SolNImplantacionPruebasFilaRequestDto => d !== null)
+
+  return {
+    idImplantacion,
+    ...(checklist.length > 0 ? { checklist } : {}),
+    ...(pruebas.length > 0 ? { pruebas } : {}),
+    ...(documentoValido(estado.documento)
+      ? {
+          documento: {
+            completo: estado.documento.completo,
+            comentario: estado.documento.comentario,
+          },
+        }
+      : {}),
+    ...(avisoValido(estado.aviso)
+      ? { avisoVersiones: { reporte: estado.aviso.reporte } }
+      : {}),
+  }
+}
+
+// ⭐ EL CAMINO DE VUELTA: DTO -> lo que la pantalla edita.
+//
+// Hace falta para "actualizar". Sin esto los editores de checklist y pruebas arrancaban
+// VACIOS aunque la solicitud ya tuviera filas guardadas, y eso con un PUT que reemplaza es
+// catastrofico: enviar sin cargar borraria todo lo que habia.
+//
+// El `id` de cada fila se conserva aunque el request no lo mande: la pantalla lo usa como
+// clave de React, y tenerlo distingue una fila que vino de la base de una recien agregada.
+export function verificacionACampos(d: SolNImplantacionVerificacionDto): EstadoVerificacion {
+  return {
+    checklist: d.checklist.map((f) => ({
+      id: f.id,
+      idEtapaImplantacion: f.idEtapaImplantacion,
+      idEstado: f.idEstado,
+      idResponsable: f.idResponsable,
+      seccion: f.seccion,
+      actividad: f.actividad,
+      descripcion: f.descripcion,
+      conexion: f.conexion,
+      // La columna es nullable pero el editor trabaja con string: null se lee como vacio.
+      comentario: f.comentario ?? '',
+    })),
+    // Las respuestas anidan el catalogo y los editores guardan el id pelado.
+    pruebas: d.pruebas.map((p) => ({
+      id: p.id,
+      idTipoPrueba: p.idTipoPrueba.id,
+      idEstado: p.idEstado.idEstado,
+      ruta: p.ruta,
+      alcance: p.alcance,
+      resultado: p.resultado,
+      comentario: p.comentario,
+    })),
+    // Los 1:1 pueden no existir todavia: ahi va el vacio, no null.
+    documento:
+      d.documento === null
+        ? { ...DOCUMENTO_VACIO }
+        : { completo: d.documento.completo, comentario: d.documento.comentario },
+    aviso:
+      d.avisoVersiones === null
+        ? { ...AVISO_VERSION_VACIO }
+        : { reporte: d.avisoVersiones.reporte },
+  }
+}
+
+// ¿Hay algo para mandar, aparte del id? Si no, el POST se saltea entero: "ninguno" es un
+// caso legítimo -- alcanzó con el alta de la solicitud (HTTP 1) y no hay verificación que
+// registrar. Pedirle al backend que no haga nada es una request al pedo.
+export function hayAlgoQueEnviar(
+  dto: SolNImplantacionVerificacionRequestDto,
+): boolean {
+  return (
+    dto.checklist !== undefined ||
+    dto.pruebas !== undefined ||
+    dto.documento !== undefined ||
+    dto.avisoVersiones !== undefined
+  )
+}
+
 export const VOBO_VACIO: SolNImplantacionVOBODto = {
   id: 0,
   pruebas: false,
@@ -597,12 +854,19 @@ export function aFormatoJava(fecha: string): string {
 // (IMPL_CHECKLIST, IMPL_PRUEBAS, IMPL_DOCUMENTO, IMPL_AVISO_VERSIONES e IMPL_VOBO apuntan
 // todas a SOL_N_IMPLANTACION).
 //
-//     crear:                registro -> confirmar-creacion -> checklist -> pruebas [-> documentacion -> vobo]
-//     actualizar/consultar: elegir-solicitud -> registro    -> checklist -> pruebas [-> documentacion -> vobo]
+//     crear:                registro -> confirmar-creacion -> checklist -> pruebas [-> cierre]
+//     actualizar/consultar: elegir-solicitud -> registro    -> checklist -> pruebas [-> cierre]
 //
-// Los dos ultimos pasos son solo de los ambientes que llevan paneles (ver
-// ambienteConPaneles): en los demas no se firma documentacion ni Vo.Bo., asi que pedirlos
-// dejaba el stepper con dos pasos imposibles de completar.
+//     cierre (SOLO produccion) = documentacion -> vobo -> implantacion -> aviso-versiones
+//
+// El cierre es solo de los ambientes que llevan paneles (ver ambienteConPaneles): en los
+// demas no se firma documentacion ni Vo.Bo., asi que pedirlos dejaba el stepper con pasos
+// imposibles de completar y el flujo termina en pruebas.
+//
+// ⚠️ EL ENVIO VA EN EL ULTIMO PASO, y por eso el orden del cierre importa. El aviso de
+// versiones se carga en 'aviso-versiones', despues del Vo.Bo.: si el boton "Finalizar y
+// enviar" se quedara en 'vobo' como antes, el reporte del aviso todavia estaria vacio y
+// verificacionADto() lo omitiria del cuerpo. Mover el paso obliga a mover el envio.
 export type PasoCadena =
   | 'elegir-solicitud'
   | 'registro'
@@ -611,8 +875,8 @@ export type PasoCadena =
   | 'pruebas'
   | 'documentacion'
   | 'vobo'
-  // 👀 Todavia sin pantalla: no estan en ninguna lista de pasosDe(). Se quedan en el tipo
-  // para que el dia que existan alcance con agregarlos a la lista y a ETIQUETAS.
+  // Los dos ultimos del cierre de produccion. Estuvieron declarados sin pantalla un buen
+  // rato: ahora tienen su case en el carrusel y entran en pasosDe() cuando conPaneles.
   | 'implantacion'
   | 'aviso-versiones'
 
@@ -622,8 +886,16 @@ export function pasosDe(
   conPaneles: boolean,
 ): PasoCadena[] {
   if (accion === null) return []
-  const cierre: PasoCadena[] = conPaneles ? ['documentacion', 'vobo'] : []
+  // 📌 PASOS DINAMICOS: el cierre de produccion, en orden. 'aviso-versiones' va ultimo
+  // porque ahi vive el boton de envio (ver el diagrama de arriba).
+  const cierre: PasoCadena[] = conPaneles
+    ? ['documentacion', 'vobo', 'implantacion', 'aviso-versiones']
+    : []
   if (accion === 'crear') {
+    // Los cuatro del cierre NO se escriben aca: salen de `cierre`, que ya sabe si este
+    // ambiente los lleva. Escribirlos sueltos ademas de "...cierre" los duplicaba en
+    // produccion -- y el carrusel usa el nombre del paso como key de React, asi que dos
+    // 'vobo' en la lista son dos CarouselItem con la misma key.
     return ['registro', 'confirmar-creacion', 'checklist', 'pruebas', ...cierre]
   }
   // Actualizar y consultar son el mismo recorrido: lo que cambia es que uno deja editar.
@@ -665,11 +937,30 @@ export function totalPasos(accion: Accion | null, conPaneles: boolean): number {
 // Los tres pasos que el VoBo mide, en el mismo orden que las columnas de IMPL_VOBO.
 export const PASOS_VOBO = ['checklist', 'pruebas', 'documentacion'] as const
 
-// 📌 PASOS DINAMICOS: que ambiente lleva documentacion y Vo.Bo. Por ID, como estaba: en
-// esta base el 4 es produccion.
-export function ambienteConPaneles(ambienteId: string | undefined): boolean {
+// 📌 PASOS DINAMICOS: que ambiente lleva el cierre (documentacion, Vo.Bo., implantacion y
+// aviso de versiones).
+//
+// ⚠️ POR NOMBRE, NO POR ID, y es la correccion de un bug real. Antes esto era
+// `ambienteId === '4'` con el comentario "en esta base el 4 es produccion". En esta base
+// Produccion es el 3 (MINIFORMAMB tiene Desarrollo=1, QA=2, Produccion=3), asi que la
+// comparacion daba false SIEMPRE y el cierre no aparecia nunca: ni documentacion, ni Vo.Bo.,
+// ni los dos pasos nuevos. El stepper se quedaba en cuatro pasos en cualquier ambiente.
+//
+// El id de un catalogo depende de con que datos se cargo la base y cambia entre entornos;
+// el nombre es lo que el usuario eligio. esAmbienteProduccion() ya normaliza acentos y
+// mayusculas y descarta "preproduccion", asi que esto es resolver el id contra el catalogo
+// y preguntarle a ese helper.
+//
+// Devuelve false mientras el catalogo no llego. No es problema: el efecto de
+// useSolImplantacionForm que vigila ultimoPaso desbloquea los pasos que aparecen cuando
+// llevaPaneles pasa a true un render despues.
+export function ambienteConPaneles(
+  ambienteId: string | undefined,
+  ambientes: CatAmbienteDto[] | undefined,
+): boolean {
   if (!ambienteId) return false
-  return ambienteId === '4'
+  const nombre = ambientes?.find((a) => String(a.id) === ambienteId)?.nombre
+  return esAmbienteProduccion(nombre)
 }
 
 // La misma pregunta pero por NOMBRE, para quien tenga el ambiente aplanado a texto y no su

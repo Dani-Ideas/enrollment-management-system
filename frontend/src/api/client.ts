@@ -23,6 +23,8 @@ import type {
   SolNImplantacionPruebasRequestDto,
   SolNImplantacionResultadoDto,
   SolNImplantacionResultadoRequestDto,
+  SolNImplantacionVerificacionDto,
+  SolNImplantacionVerificacionRequestDto,
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
   SolRImplantacionChecklistTemplateDto,
@@ -59,6 +61,10 @@ const RUTAS = {
   solicitudesImplResultado: '/solicitudesImplResultado',
   solicitudesImplAvisoVersiones: '/solicitudesImplAvisoVersiones',
   solicitudesImplVOBO: '/solicitudesImplVOBO',
+
+  // ⭐ Envío agregado de la verificación: los pasos dinámicos diligenciados en UN POST.
+  // ❗ No es del contrato de producción (es la segunda ruta propia, junto con /correos).
+  solicitudesImplVerificacion: '/solicitudesImplVerificacion',
 
   // Solicitudes de Nueva Implantación
   solicitudesNImplDocumento: '/solicitudesNImplDocumento',
@@ -463,3 +469,69 @@ export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImpla
 }
 
 //  Falta este endpoint
+
+// =============================================================================
+// 🧾 POST /api/v2/solicitudesImplVerificacion
+// =============================================================================
+//
+// ⭐ EL "HTTP 2" DE LA PANTALLA, AHORA EN UNA SOLA REQUEST.
+//
+// Antes esto eran N POST secuenciales (uno por fila de checklist + uno por fila de prueba)
+// disparados a mano desde useSolImplantacionForm. Problemas que tenía y que esta ruta
+// resuelve del lado del backend:
+//
+//   - sin transacción: un 409 en la fila 3 de 5 dejaba las dos primeras guardadas;
+//   - documento y aviso de versiones nunca se enviaban (no estaba claro qué id esperaba el
+//     PUT). Acá van en el mismo cuerpo y el backend hace upsert por ID_IMPLANTACION;
+//   - el Vo.Bo. había que ir a buscarlo con otro GET. Ahora vuelve en la respuesta.
+//
+// Va por request() y no por axiosClient directo para que los errores salgan como ErrorHttp
+// con su status: el 409 de tipo de prueba repetido hay que poder distinguirlo del 422.
+export function crearImplantacionVerificacion(
+  dto: SolNImplantacionVerificacionRequestDto,
+): Promise<SolNImplantacionVerificacionDto> {
+  return request<SolNImplantacionVerificacionDto>(
+    `${V2}${RUTAS.solicitudesImplVerificacion}`,
+    { method: "POST", data: dto },
+  );
+}
+
+// GET /api/v2/solicitudesImplVerificacion/{id}
+//
+// ⭐ EL ESTADO COMPLETO DE LA VERIFICACION, por ID_IMPLANTACION.
+//
+// No existia forma de leer esto: el GET de cada panel es por id de FILA. Un "actualizar"
+// que abria una solicitud no tenia como enterarse de que checklist y que pruebas ya tenia
+// guardadas, y por eso los editores arrancaban vacios aunque la solicitud tuviera filas.
+//
+// Es el paso previo obligatorio al PUT: el PUT reemplaza con lo recibido, asi que primero
+// hay que leer el lote entero, editarlo y devolverlo completo.
+export function fetchImplantacionVerificacion(
+  id: number,
+): Promise<SolNImplantacionVerificacionDto> {
+  return request<SolNImplantacionVerificacionDto>(
+    `${V2}${RUTAS.solicitudesImplVerificacion}/${id}`,
+  );
+}
+
+// PUT /api/v2/solicitudesImplVerificacion
+//
+// ⭐ EL "HTTP 2" DE ACTUALIZAR: sincroniza en vez de agregar.
+//
+// La solicitud queda con EXACTAMENTE las filas que van en el cuerpo; las que tenia y no van,
+// se borran. Es lo que hace falta para actualizar: con el POST, reenviar el mismo checklist
+// lo duplicaba (IMPL_CHECKLIST no tiene UNIQUE que lo frene) y reenviar las pruebas chocaba
+// contra UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA).
+//
+// ❗ Manda SIEMPRE el lote completo, salido de fetchImplantacionVerificacion(). Mandar medio
+//    lote borra la otra mitad, que es exactamente lo que "reemplazar" significa.
+//
+// El id va en el cuerpo y no en la URL, como en el resto de los paneles de esta API.
+export function actualizarImplantacionVerificacion(
+  dto: SolNImplantacionVerificacionRequestDto,
+): Promise<SolNImplantacionVerificacionDto> {
+  return request<SolNImplantacionVerificacionDto>(
+    `${V2}${RUTAS.solicitudesImplVerificacion}`,
+    { method: "PUT", data: dto },
+  );
+}
