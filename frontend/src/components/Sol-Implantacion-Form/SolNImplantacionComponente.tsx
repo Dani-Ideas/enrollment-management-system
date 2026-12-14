@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import {
   COLUMNAS,
-  soloDigitos,
+  soloVersion,
   type CampoComponente,
   type ComponenteEditable,
 } from './types'
@@ -117,7 +117,7 @@ export function SolNImplantacionComponente({
                     actualizarComponente(
                       indice,
                       'version',
-                      soloDigitos(e.target.value),
+                      soloVersion(e.target.value),
                     )
                   }
                   placeholder="Ej. 210"

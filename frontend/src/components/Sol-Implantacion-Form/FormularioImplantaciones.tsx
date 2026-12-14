@@ -262,7 +262,8 @@ export function FormularioImplantaciones({
   //     existe y cada panel que se toca es algo que avisar en el momento.
   //   - crear: NINGUNO hasta el final. Durante el alta todavia no hay numero de solicitud
   //     ni paneles cargados, asi que los correos que correspondan se preparan juntos en el
-  //     ULTIMO paso del flujo (pruebas fuera de produccion, Vo.Bo. en produccion).
+  //     ULTIMO paso del flujo (pruebas fuera de produccion, aviso-versiones en
+  //     produccion -- era el Vo.Bo. antes de que el cierre creciera).
   //   - consultar: ninguno, es de solo lectura.
   function correosDelPaso(paso: PasoCadena): PasoCadena[] {
     if (soloLectura || accion === null) return []
@@ -505,7 +506,6 @@ export function FormularioImplantaciones({
                 onAgregarComponente={agregarComponenteNuevo}
                 onCambiarComponente={cambiarComponenteNuevo}
                 onQuitarComponente={quitarComponenteNuevo}
-                descripcionAyudaComponentes="Obligatorio: al menos uno. Se crean después de la solicitud, ya con su id real como referencia."
                 catalogoCompleto={catalogoCompleto}
                 responsablesCompletos={responsablesCompletos}
                 datosProyectoCompletos={datosProyectoCompletos}
@@ -577,7 +577,6 @@ export function FormularioImplantaciones({
               onAgregarComponente={agregarComponenteEditable}
               onCambiarComponente={cambiarComponenteEditable}
               onQuitarComponente={quitarComponenteEditable}
-              descripcionAyudaComponentes="Lista 1:N ligada a esta solicitud: agregá, borrá o editá filas. Tiene que quedar al menos una."
               catalogoCompleto={catalogoCompleto}
               responsablesCompletos={responsablesCompletos}
               datosProyectoCompletos={datosProyectoCompletos}
@@ -755,7 +754,6 @@ export function FormularioImplantaciones({
               {/* Ultimo paso del flujo corto: el envio va aca, no en el Vo.Bo. */}
               {!llevaPaneles && !soloLectura && (
                 <BotonesEnvio
-                  hastaPaso={pasoDe('pruebas')}
                   mutation={cadenaMutation}
                   onEnviar={enviarCadena}
                   deshabilitado={hayTiposRepetidos}
@@ -776,12 +774,8 @@ export function FormularioImplantaciones({
               onCambiar={setDocumento}
               disabled={soloLectura}
             />
-            <CampoAvisoVersiones
-              idPrefix="sol-doc"
-              valor={aviso}
-              onCambiar={setAviso}
-              disabled={soloLectura}
-            />
+            {/* El aviso de versiones ya NO se edita aca: tiene su propio paso al final
+                del cierre. Estaba embebido en este mientras no existia 'aviso-versiones'. */}
             <PieNivel
               hayPasoSiguiente
               etiquetaSalir={etiquetaSalir}
@@ -814,9 +808,74 @@ export function FormularioImplantaciones({
               </p>
             )}
             {bloqueCorreos('vobo')}
+            {/* ⚠️ El envio ya NO esta aca. Se mudo a 'aviso-versiones', que es el ultimo
+                paso del cierre: el reporte del aviso se carga DESPUES de este paso, y
+                enviando desde aca viajaria vacio. Al terminar el envio, cadenaMutation
+                vuelve solo a este paso para mostrar el Vo.Bo. ya recalculado. */}
+            <PieNivel
+              hayPasoSiguiente
+              etiquetaSalir={etiquetaSalir}
+              onSiguiente={() => continuarCadena(trasPaso('vobo'))}
+              onSalir={salir}
+            />
+          </div>
+        )
+
+      // 📌 PASOS DINAMICOS: los dos ultimos del cierre de produccion.
+      case 'implantacion':
+        if (!listoParaVerificar) return null
+        return (
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium">Implantación</h3>
+            {/* ❗ Este paso NO tiene tabla propia. Las 15 tablas del dominio no incluyen
+                ninguna IMPL_IMPLANTACION: las dos fechas que muestra viven en
+                SOL_N_IMPLANTACION y ya se cargaron en el paso de registro. Por eso es de
+                solo lectura y no manda nada -- es la confirmacion de lo planificado antes
+                de avisar las versiones. El dia que haya panel detras, el editor va aca. */}
+            <p className="text-xs text-muted-foreground">
+              Fechas de la solicitud, cargadas en el registro. Este paso no
+              guarda nada por su cuenta.
+            </p>
+            <dl className="grid gap-2 text-sm">
+              <div>
+                <dt className="text-muted-foreground">
+                  Fecha de implantación planeada
+                </dt>
+                <dd>{campos.fechaPlanteada || 'sin definir'}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  Fecha de implantación real
+                </dt>
+                <dd>{campos.fechaReal || 'sin definir'}</dd>
+              </div>
+            </dl>
+            <PieNivel
+              hayPasoSiguiente
+              etiquetaSalir={etiquetaSalir}
+              onSiguiente={() => continuarCadena(trasPaso('implantacion'))}
+              onSalir={salir}
+            />
+          </div>
+        )
+
+      case 'aviso-versiones':
+        if (!listoParaVerificar) return null
+        return (
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium">Aviso de nuevas versiones</h3>
+            <CampoAvisoVersiones
+              idPrefix="sol-aviso"
+              valor={aviso}
+              onCambiar={setAviso}
+              disabled={soloLectura}
+            />
+            {bloqueCorreos('aviso-versiones')}
+            {/* ⭐ EL ENVIO VIVE ACA, por ser el ultimo paso del cierre: recien en este
+                punto estan diligenciados los cuatro paneles, y verificacionADto() manda
+                todo lo que encuentre cargado. */}
             {!soloLectura && (
               <BotonesEnvio
-                hastaPaso={pasoDe('vobo')}
                 mutation={cadenaMutation}
                 onEnviar={enviarCadena}
                 deshabilitado={hayTiposRepetidos}

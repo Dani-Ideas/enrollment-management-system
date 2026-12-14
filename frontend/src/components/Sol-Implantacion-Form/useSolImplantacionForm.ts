@@ -5,9 +5,10 @@ import { useForm, useStore } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CATALOGOS_GENERALES_QUERY,
-  crearImplChecklistPorId,
   crearImplantacionConComponentes,
-  crearSolNImplantacionPruebas,
+  actualizarImplantacionVerificacion,
+  crearImplantacionVerificacion,
+  fetchImplantacionVerificacion,
   fetchSolicitudesImplantacion,
   fetchSolicitudImplantacionConComponete,
   fetchSolNImplVOBOPorId,
@@ -17,6 +18,7 @@ import {
 import type {
   SolNImplantacionConComponentesDto,
   SolNImplantacionDto,
+  SolNImplantacionVerificacionDto,
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
 } from '@/api/types'
@@ -34,10 +36,11 @@ import {
   CORTE_ESCRITORIO,
   DOCUMENTO_VACIO,
   estadoInicialId,
-  filaChecklistADto,
-  filaPruebaADto,
+  hayAlgoQueEnviar,
   pasosDe,
   PRUEBA_ITEM_VACIO,
+  verificacionACampos,
+  verificacionADto,
   vistaDesdeCampos,
   vistaDesdeDto,
   type Accion,
@@ -71,7 +74,7 @@ import {
 //  2. Lo que la pantalla EDITA no es el DTO del backend. Una fila de checklist recien
 //     agregada no tiene etapa, estado ni responsable, y un DTO de request no admite esos
 //     huecos: por eso existen ChecklistFilaEditable / PruebaItemEditable, y la conversion
-//     pasa UNA vez, al enviar (filaChecklistADto / filaPruebaADto). Forzarlo con
+//     pasa UNA vez, al enviar (verificacionADto, en ./types). Forzarlo con
 //     `null as any` compilaba y mandaba basura al backend.
 export function useSolImplantacionForm({
   accion: accionUrl,
@@ -205,7 +208,9 @@ export function useSolImplantacionForm({
   // pasos de Documentacion y Vo.Bo., porque el campo todavia estaba vacio.
   const ambienteActivoId =
     campos.ambienteId !== '' ? campos.ambienteId : filtroAmbienteId
-  const llevaPaneles = ambienteConPaneles(ambienteActivoId)
+  // El catalogo entra como segundo argumento porque el ambiente se decide por NOMBRE: su
+  // id cambia segun con que datos se cargo la base (ver ambienteConPaneles).
+  const llevaPaneles = ambienteConPaneles(ambienteActivoId, ambientesQuery.data)
   const conPaneles = llevaPaneles
 
   const pasos = pasosDe(accion, llevaPaneles)
@@ -518,10 +523,31 @@ export function useSolImplantacionForm({
     mutationFn: (id: number) => fetchSolicitudImplantacionConComponete(id),
   })
 
+  // ⭐ ACTUALIZAR: traer los paneles que la solicitud YA tiene guardados.
+  //
+  // Es el prerrequisito del PUT. El PUT reemplaza con lo recibido, asi que si los editores
+  // arrancaran vacios -- como arrancaban antes de que existiera este GET -- el primer envio
+  // borraria el checklist y las pruebas que la solicitud ya tenia.
+  //
+  // El Vo.Bo. viene en la misma respuesta, asi que se siembra en la cache y el paso de
+  // Vo.Bo. lo muestra sin pedir nada mas.
+  const cargarVerificacionMutation = useMutation({
+    mutationFn: (id: number) => fetchImplantacionVerificacion(id),
+    onSuccess: (data) => {
+      const cargado = verificacionACampos(data)
+      setChecklist(cargado.checklist)
+      setPruebas(cargado.pruebas)
+      setDocumento(cargado.documento)
+      setAviso(cargado.aviso)
+      queryClient.setQueryData(['vobo', data.idImplantacion], data.voBo)
+    },
+  })
+
   function elegirSolicitud(id: number) {
     setSolicitudIdActual(id)
     setVoBoId(id)
     buscarSolicitudMutation.mutate(id)
+    cargarVerificacionMutation.mutate(id)
   }
 
   // Al tocar el campo se borra el error de la busqueda anterior. Sin esto, "No se encontro
@@ -728,15 +754,22 @@ export function useSolImplantacionForm({
       'Las plantillas de checklist todavía no tienen endpoints: falta el listado y el guardado.',
   }
 
-  // --- ⭐ El envio de la verificacion: checklist + pruebas + documento + aviso ---
+  // --- ⭐ EL "HTTP 2": el envio de la verificacion, en UNA sola request ---
   //
   // Todo cuelga del MISMO id_implantacion (IMPL_CHECKLIST, IMPL_PRUEBAS, IMPL_DOCUMENTO,
-  // IMPL_AVISO_VERSIONES e IMPL_VOBO apuntan todas a SOL_N_IMPLANTACION), asi que es una
-  // sola secuencia contra un solo id.
+  // IMPL_AVISO_VERSIONES e IMPL_VOBO apuntan todas a SOL_N_IMPLANTACION), asi que el id
+  // viaja una vez sola, en la raiz del cuerpo, y el backend lo propaga a cada fila.
   //
-  // Las filas incompletas NO se mandan: filaChecklistADto/filaPruebaADto devuelven null y
-  // se filtran. Es el mismo criterio con el que la pantalla las marca en ambar.
-  async function enviarVerificacion() {
+  // Esta funcion NO decide nada: arma el id, delega en verificacionADto() y manda. Las
+  // reglas que antes vivian aca ahora estan donde corresponden --
+  //   que viaja  -> verificacionADto() en ./types (lo diligenciado, nada mas);
+  //   que es valido -> checklistItemValido / pruebaItemValido / documentoValido /
+  //                    avisoValido, el mismo criterio con el que la pantalla marca en ambar;
+  //   el UNIQUE de tipo de prueba, el upsert 1:1 y el Vo.Bo. -> el backend.
+  //
+  // Lo que ya NO hace, y es el punto del cambio: no recorre filas, no hace un POST por
+  // cada una, y no se queda a mitad de camino si una falla.
+  async function enviarVerificacion(): Promise<SolNImplantacionVerificacionDto | null> {
     const id =
       crearImplantacionMutation.data?.implantacion.idImplantacion ??
       solicitudIdActual
@@ -746,53 +779,52 @@ export function useSolImplantacionForm({
       )
     }
 
-    const filasChecklist = checklist
-      .map((f) => filaChecklistADto(f, id))
-      .filter((d): d is NonNullable<typeof d> => d !== null)
-    for (const fila of filasChecklist) {
-      await crearImplChecklistPorId(fila)
+    // ⭐ UN SOLO CUERPO, CON LO QUE ESTÉ DILIGENCIADO.
+    //
+    // verificacionADto() decide qué viaja; acá no hay ninguna regla de negocio. Antes esto
+    // era un for con un POST por fila de checklist y otro por fila de prueba, sin
+    // transacción: un 409 a mitad de camino dejaba media verificación guardada.
+    const dto = verificacionADto(id, { checklist, pruebas, documento, aviso })
+
+    // ⭐ CREAR AGREGA, ACTUALIZAR SINCRONIZA. Es la unica diferencia entre las dos acciones.
+    //
+    //   crear      -> POST: la solicitud nace vacia, cada panel se carga una sola vez.
+    //   actualizar -> PUT : la solicitud queda con EXACTAMENTE lo que esta en pantalla.
+    //
+    // Con POST, reenviar el mismo checklist al actualizar lo duplicaba (IMPL_CHECKLIST no
+    // tiene UNIQUE que lo frene) y reenviar las pruebas chocaba contra
+    // UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA).
+    if (accion !== 'crear') {
+      // ❗ Aca NO se saltea el envio cuando el cuerpo viene sin paneles, y es a proposito:
+      //    en "actualizar" un cuerpo vacio significa "la solicitud se queda sin filas", que
+      //    es lo que pasa si el usuario borro todo. Saltearlo haria que un borrado no se
+      //    guardara nunca.
+      return actualizarImplantacionVerificacion(dto)
     }
 
-    const filasPruebas = pruebas
-      .map((p) => filaPruebaADto(p, id))
-      .filter((d): d is NonNullable<typeof d> => d !== null)
-    for (const fila of filasPruebas) {
-      await crearSolNImplantacionPruebas(fila)
-    }
+    // "Ninguno" es un caso válido: si alcanzó con el alta (HTTP 1) no hay nada que
+    // registrar y el POST se saltea. No es un error ni un envío vacío.
+    if (!hayAlgoQueEnviar(dto)) return null
 
-    // 👀 FALTA ACLARAR UN ID: documento y aviso de versiones no se envian.
-    //
-    // Las dos tablas son 1:1 con la solicitud -- IMPL_DOCUMENTO.ID_IMPLANTACION e
-    // IMPL_AVISO_VERSIONES.ID_IMPLANTACION son NOT NULL **UNIQUE** -- asi que la fila queda
-    // determinada por la solicitud y por eso los endpoints son PUT y no POST.
-    //
-    // Lo que no esta claro es QUE id esperan:
-    //   actualizarSolNImplantacionDocumento(id, dto)  -> /solicitudesNImplDocumento/{id}
-    //   actualizarSolicitudesImplAvisoVersiones(dto)  -> el id va en el cuerpo
-    //
-    // Si ese {id} es ID_IMPLANTACION_DOCUMENTO (la PK de la fila) y le mando
-    // ID_IMPLANTACION, piso el documento de OTRA solicitud sin error ninguno. Por eso no
-    // lo adivino: callarse pierde un dato, acertar mal corrompe otro.
-    //
-    // Para prenderlo hacen falta dos cosas, en este orden:
-    //   1. confirmar si el {id} es el de la fila o el de la implantacion;
-    //   2. si es el de la fila, leerla primero (consultarSolNImplantacionDocumento) y usar
-    //      el id que devuelva.
-    // Los datos ya estan juntados en este punto:
-    //   documento -> { completo: documento.completo, comentario: documento.comentario }
-    //   aviso     -> { reporte: aviso.reporte }
-    //
-    // Las dos columnas de texto son NOT NULL (COMENTARIO y REPORTE, VARCHAR(100)): la
-    // pantalla ya las pide obligatorias, asi que cuando se prenda no hay que validar nada mas.
-
-    queryClient.invalidateQueries({ queryKey: ['implantaciones'] })
-    queryClient.invalidateQueries({ queryKey: ['vobo'] })
+    return crearImplantacionVerificacion(dto)
   }
 
   // ⭐ Un solo envio en vuelo: su isPending bloquea los botones y la navegacion.
   const cadenaMutation = useMutation({
     mutationFn: enviarVerificacion,
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // ⭐ El Vo.Bo. llega YA RECALCULADO en la respuesta: se siembra en la caché en vez de
+      // pedirlo con otro GET. El backend es el único que sabe si los tres booleanos pasaron
+      // a true, y ahora lo dice en el mismo viaje.
+      //
+      // data === null = no se mandó nada (alcanzó con HTTP 1): no hay Vo.Bo. nuevo que
+      // sembrar y la caché se deja como está.
+      if (data !== null && voBoId !== null) {
+        queryClient.setQueryData(['vobo', voBoId], data.voBo)
+      }
+      // La lista sí se invalida: el alta de filas puede cambiar lo que muestra el tablero.
+      queryClient.invalidateQueries({ queryKey: ['implantaciones'] })
+
       const indice = pasoDe('vobo')
       if (indice !== -1) {
         desbloquearHasta(indice)

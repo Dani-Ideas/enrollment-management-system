@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   claseFaltante,
   COLUMNAS,
-  soloDigitos,
+  soloVersion,
   type FormImplantacion,
 } from "./types"
 
@@ -58,7 +58,7 @@ export function CampoDatosProyecto({
                 inputMode="numeric"
                 pattern="[0-9.]*"
                 value={field.state.value}
-                onChange={(e) => field.handleChange(soloDigitos(e.target.value))}
+                onChange={(e) => field.handleChange(soloVersion(e.target.value))}
                 onBlur={field.handleBlur}
                 className={claseFaltante(field.state.value.trim() === "", marcarFaltantes)}
                 disabled={disabled}

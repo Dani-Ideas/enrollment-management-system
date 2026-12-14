@@ -1,1 +1,0 @@
-import{f as e}from"./index-Cwd4FgfJ.js";var t=e;export{t as component};

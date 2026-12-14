@@ -9,6 +9,7 @@ import org.example.dinamicas.rest.ImplantacionPruebaController;
 import org.example.dinamicas.rest.ImplantacionDocumentoController;
 import org.example.dinamicas.rest.ImplantacionAvisoVersionController;
 import org.example.dinamicas.rest.ImplantacionVoBoController;
+import org.example.dinamicas.rest.ImplantacionVerificacionController;
 import org.example.dinamicas.rest.CorreosController;
 import org.glassfish.jersey.server.ResourceConfig;
 
@@ -41,6 +42,14 @@ public class ApplicationConfig extends ResourceConfig {
         public static final String SOLICITUDES_AVISO_VERSIONES = V2 + "/solicitudesImplAvisoVersiones";
         public static final String SOLICITUDES_VOBO = V2 + "/solicitudesImplVOBO";
 
+        // ⭐ ENVIO AGREGADO DE LA VERIFICACION: checklist + pruebas + documento + aviso en
+        // un solo POST, con payload parcial (solo los pasos diligenciados).
+        //
+        // ❗ NO es del contrato de produccion. Es la segunda ruta propia del proyecto,
+        //    junto con /v2/correos. Las cinco rutas por panel de arriba siguen vivas y sin
+        //    cambios: esta se suma, no las reemplaza.
+        public static final String SOLICITUDES_VERIFICACION = V2 + "/solicitudesImplVerificacion";
+
         // 📋 PLANTILLAS DE CHECKLIST: presets GLOBALES, no cuelgan de ninguna solicitud.
         public static final String PLANTILLAS_CHECKLIST = V2 + "/solicitudesImplChecklistTemplates";
 
@@ -66,6 +75,7 @@ public class ApplicationConfig extends ResourceConfig {
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_DOCUMENTO, ImplantacionDocumentoController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_AVISO_VERSIONES, ImplantacionAvisoVersionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VOBO, ImplantacionVoBoController.class);
+        REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VERIFICACION, ImplantacionVerificacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.PLANTILLAS_CHECKLIST, ImplantacionChecklistTemplateController.class);
         REGISTRO_ACTIVO.put(Endpoints.CATALOGOS_IMPLANTACION, CatalogosImplantacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.CORREOS, CorreosController.class);

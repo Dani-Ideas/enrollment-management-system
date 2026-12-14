@@ -31,6 +31,13 @@ public class ImplantacionVoBoServiceImpl implements ImplantacionVoBoService {
     }
 
     @Override
+    public ImplantacionVoBoDto buscarPorSolicitudONulo(Long solicitudId) {
+        return implantacionVoBoRepository.findBySolicitudId(solicitudId)
+                .map(implantacionVoBoMapper::toDto)
+                .orElse(null);
+    }
+
+    @Override
     public ImplantacionVoBoDto guardar(Long solicitudId, ImplantacionVoBoRequestDto dto) {
         return implantacionVoBoRepository.findBySolicitudId(solicitudId)
                 .map(existente -> actualizar(existente, dto))

@@ -18,7 +18,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(name = "IMPL_ApplicationConfig.javaDOCUMENTO")
+@Table(name = "IMPL_DOCUMENTO")
 public class ImplantacionDocumentoEty {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "impl_documento_seq")
