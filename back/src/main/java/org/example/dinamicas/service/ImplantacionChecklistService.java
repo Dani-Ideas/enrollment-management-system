@@ -1,7 +1,6 @@
 package org.example.dinamicas.service;
 
 import org.example.dinamicas.dto.ImplantacionChecklistDto;
-import org.example.dinamicas.dto.ImplantacionChecklistFilaRequestDto;
 import org.example.dinamicas.dto.ImplantacionChecklistRequestDto;
 
 import java.util.List;
@@ -12,18 +11,12 @@ public interface ImplantacionChecklistService {
     ImplantacionChecklistDto actualizar(Long id, ImplantacionChecklistRequestDto dto);
     void eliminar(Long id);
 
-    // ⭐ Alta en lote para el envio agregado: el id del padre entra UNA vez y las filas no
-    // lo repiten. El checklist sigue siendo el dueno de su persistencia -- el servicio de
-    // verificacion orquesta, no escribe en IMPL_CHECKLIST por su cuenta.
-    List<ImplantacionChecklistDto> crearTodas(Long solicitudId, List<ImplantacionChecklistFilaRequestDto> filas);
-
-    // ⭐ Lo que la solicitud tiene hoy. No existia ningun camino para leerlo: el GET por
-    // /{id} es por id de FILA, y sin esto el cliente no puede saber que hay guardado -- que
-    // es justo lo que hace falta antes de reemplazar nada.
+    // ⭐ Lo que la solicitud tiene hoy. No hay otro camino para leerlo: el GET por /{id} es
+    // por id de FILA. Lo consume ImplantacionVerificacionService.consultar().
     List<ImplantacionChecklistDto> listarPorSolicitud(Long solicitudId);
 
-    // ⭐ SINCRONIZAR: la solicitud queda con EXACTAMENTE estas filas. Las que ya tenia y no
-    // vienen, se borran. Es lo que necesita "actualizar": reenviar el lote completo sin
-    // duplicar lo que ya estaba.
-    List<ImplantacionChecklistDto> reemplazarTodas(Long solicitudId, List<ImplantacionChecklistFilaRequestDto> filas);
+    // ❗ ACA HABIA DOS METODOS DE LOTE -- crearTodas() y reemplazarTodas() -- para el envio
+    //    agregado de la verificacion. Se sacaron: la pantalla ahora guarda el checklist fila
+    //    por fila contra crear/actualizar/eliminar, que son las rutas del contrato de
+    //    produccion. No reintroducirlos sin que haya un cliente que los llame.
 }

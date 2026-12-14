@@ -4,7 +4,7 @@ import { traza } from '@/lib/traza'
 import {
   type Accion,
   CampoAvisoVersiones,
-  BotonesEnvio,
+  BotonGuardarPaso,
   CampoCatalogo,
   CampoResponsables,
   CampoRegistroSol,
@@ -175,10 +175,11 @@ export function FormularioImplantaciones({
     aviso,
     setAviso,
     voBo,
-    voBoMutation,
-    actualizarEstadoVoBo,
-    cadenaMutation,
-    enviarCadena,
+    guardarPaso,
+    estadoDePaso,
+    guardandoAlgo,
+    hayPasosSinGuardar,
+    ultimoGuardado,
     continuarCadena,
     seccionesResumen,
     listaIdInput,
@@ -276,11 +277,10 @@ export function FormularioImplantaciones({
   // 📧 ENVIO AUTOMATICO -- la meta del modulo: el aviso sale SOLO, sin que nadie abra el
   // panel ni escriba un destinatario.
   //
-  // El disparador es el exito de cadenaMutation, que es el UNICO momento en que la
-  // verificacion (checklist, pruebas, documentacion, aviso) quedo guardada en el backend:
-  // antes de eso no hay nada que contar, y despues de eso ya no vuelve a cambiar hasta el
-  // proximo envio. Enganchado al montaje o al render se mandarian tres correos al entrar
-  // al wizard, porque el carrusel monta TODOS los pasos a la vez.
+  // El disparador es ultimoGuardado: el unico momento en que un paso quedo guardado en el
+  // backend. Antes de eso no hay nada que contar. Enganchado al montaje o al render se
+  // mandarian varios correos al entrar al wizard, porque el carrusel monta TODOS los pasos
+  // a la vez.
   //
   // Se manda uno por paso notificable, con la plantilla por defecto y el "para" VACIO: los
   // destinatarios los decide el backend (su lista configurada y, si no hay ninguna, el
@@ -288,52 +288,50 @@ export function FormularioImplantaciones({
   const autoEnviadoRef = useRef<number | null>(null)
   useEffect(() => {
     if (soloLectura) return
-    if (!cadenaMutation.isSuccess) return
-    // submittedAt cambia en cada mutacion: con el, un re-render no reenvia, y un segundo
-    // guardado si vuelve a avisar.
-    const marca = cadenaMutation.submittedAt
-    if (autoEnviadoRef.current === marca) return
-    autoEnviadoRef.current = marca
+    if (ultimoGuardado === null) return
+    // La marca de tiempo es lo que distingue un guardado del siguiente: con ella, un
+    // re-render no reenvia el aviso, y guardar DOS veces el mismo paso avisa dos veces.
+    if (autoEnviadoRef.current === ultimoGuardado.marca) return
+    autoEnviadoRef.current = ultimoGuardado.marca
 
-    const notificables = pasos.filter(esNotificable)
-    if (notificables.length === 0) return
+    // ⭐ UN PASO, UN AVISO. Antes esto salia una sola vez, al terminar el envio
+    // agregado, y mandaba un correo por cada paso notificable de una. Ahora que cada paso
+    // se guarda solo, se avisa SOLO del que se acaba de guardar: es el unico que cambio.
+    const paso = ultimoGuardado.paso
+    if (!esNotificable(paso)) return
 
     void (async () => {
-      const resumen: string[] = []
-      for (const paso of notificables) {
-        const contextoPaso = contextoDelPaso(paso, datosPasos)
-        const borrador = plantillaCorreo(
-          PLANTILLA_POR_DEFECTO,
-          contextoSolicitud,
-          contextoPaso,
+      const contextoPaso = contextoDelPaso(paso, datosPasos)
+      const borrador = plantillaCorreo(
+        PLANTILLA_POR_DEFECTO,
+        contextoSolicitud,
+        contextoPaso,
+      )
+      let detalle: string
+      try {
+        const { resultado } = await enviarCorreo(
+          // para vacio a proposito: los destinatarios los decide el backend.
+          pedidoDeCorreo(contextoSolicitud, contextoPaso, PLANTILLA_POR_DEFECTO, {
+            ...borrador,
+            para: '',
+          }),
         )
-        try {
-          const { resultado } = await enviarCorreo(
-            // para vacio a proposito: ver el comentario de arriba.
-            pedidoDeCorreo(contextoSolicitud, contextoPaso, PLANTILLA_POR_DEFECTO, {
-              ...borrador,
-              para: '',
-            }),
-          )
-          resumen.push(
-            `${contextoPaso.titulo}: ${estadoDe(resultado)}` +
-              (resultado.destinatarios.length > 0
-                ? ` -> ${resultado.destinatarios.join(', ')}`
-                : ''),
-          )
-        } catch (error) {
-          resumen.push(`${contextoPaso.titulo}: falló (${(error as Error).message})`)
-        }
+        detalle =
+          estadoDe(resultado) +
+          (resultado.destinatarios.length > 0
+            ? ` -> ${resultado.destinatarios.join(', ')}`
+            : '')
+      } catch (error) {
+        detalle = `falló (${(error as Error).message})`
       }
-      // UN solo toast con el comprobante de todos: uno por correo taparia la pantalla.
       toast.add({
         type: 'info',
-        title: `Avisos automáticos (${resumen.length})`,
-        description: resumen.join('\n'),
+        title: `Aviso automático: ${contextoPaso.titulo}`,
+        description: detalle,
       })
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cadenaMutation.isSuccess, cadenaMutation.submittedAt])
+  }, [ultimoGuardado])
 
   function bloqueCorreos(paso: PasoCadena): ReactNode {
     const correos = correosDelPaso(paso)
@@ -358,7 +356,8 @@ export function FormularioImplantaciones({
     )
   }
 
-  // ⭐ Mientras vuela el HTTP 2, la navegacion entera queda bloqueada (cadenaMutation.isPending).
+  // ⭐ Mientras vuela el guardado de un paso, la navegacion entera queda bloqueada
+  // (guardandoAlgo). Dura lo que dura ESE paso, no el envio de los cuatro juntos.
   const pasosNavegacion = (
     <PasosNavegacion
       accion={accion}
@@ -366,8 +365,8 @@ export function FormularioImplantaciones({
       current={current}
       maxStep={maxStep}
       onIrAPaso={irAPaso}
-      pasoEnCurso={cadenaMutation.isPending ? current : null}
-      bloqueadoGlobalmente={cadenaMutation.isPending}
+      pasoEnCurso={guardandoAlgo ? current : null}
+      bloqueadoGlobalmente={guardandoAlgo}
     />
   )
 
@@ -719,6 +718,13 @@ export function FormularioImplantaciones({
               disabled={soloLectura}
               plantillas={soloLectura ? undefined : plantillasChecklist}
             />
+            {!soloLectura && (
+              <BotonGuardarPaso
+                estado={estadoDePaso('checklist')}
+                onGuardar={() => guardarPaso('checklist')}
+                etiqueta="Guardar checklist"
+              />
+            )}
             {bloqueCorreos('checklist')}
             <PieNivel
               hayPasoSiguiente
@@ -743,6 +749,14 @@ export function FormularioImplantaciones({
               tiposPruebaQuery={tiposPruebaQuery}
               disabled={soloLectura}
             />
+            {!soloLectura && (
+              <BotonGuardarPaso
+                estado={estadoDePaso('pruebas')}
+                onGuardar={() => guardarPaso('pruebas')}
+                etiqueta="Guardar pruebas"
+                deshabilitado={hayTiposRepetidos}
+              />
+            )}
             {bloqueCorreos('pruebas')}
             <PieNivel
               hayPasoSiguiente={llevaPaneles}
@@ -750,16 +764,7 @@ export function FormularioImplantaciones({
               etiquetaSalir={etiquetaSalir}
               onSiguiente={() => continuarCadena(trasPaso('pruebas'))}
               onSalir={salir}
-            >
-              {/* Ultimo paso del flujo corto: el envio va aca, no en el Vo.Bo. */}
-              {!llevaPaneles && !soloLectura && (
-                <BotonesEnvio
-                  mutation={cadenaMutation}
-                  onEnviar={enviarCadena}
-                  deshabilitado={hayTiposRepetidos}
-                />
-              )}
-            </PieNivel>
+            />
           </div>
         )
 
@@ -776,6 +781,13 @@ export function FormularioImplantaciones({
             />
             {/* El aviso de versiones ya NO se edita aca: tiene su propio paso al final
                 del cierre. Estaba embebido en este mientras no existia 'aviso-versiones'. */}
+            {!soloLectura && (
+              <BotonGuardarPaso
+                estado={estadoDePaso('documentacion')}
+                onGuardar={() => guardarPaso('documentacion')}
+                etiqueta="Guardar documentación"
+              />
+            )}
             <PieNivel
               hayPasoSiguiente
               etiquetaSalir={etiquetaSalir}
@@ -795,12 +807,7 @@ export function FormularioImplantaciones({
               documentación se marcan solas cuando están completas (IMPL_VOBO).
             </p>
             {voBo !== null ? (
-              <CampoVoBo
-                voBo={voBo}
-                estadosQuery={estadosQuery}
-                onCambiarEstado={actualizarEstadoVoBo}
-                disabled={soloLectura || voBoMutation.isPending}
-              />
+              <CampoVoBo voBo={voBo} />
             ) : (
               <p className="text-sm text-muted-foreground">
                 Todavía no se envió nada de la verificación, así que no hay
@@ -808,10 +815,9 @@ export function FormularioImplantaciones({
               </p>
             )}
             {bloqueCorreos('vobo')}
-            {/* ⚠️ El envio ya NO esta aca. Se mudo a 'aviso-versiones', que es el ultimo
-                paso del cierre: el reporte del aviso se carga DESPUES de este paso, y
-                enviando desde aca viajaria vacio. Al terminar el envio, cadenaMutation
-                vuelve solo a este paso para mostrar el Vo.Bo. ya recalculado. */}
+            {/* ⚠️ Este paso NO tiene boton de guardar, y no es un olvido: el Vo.Bo. no se
+                manda, lo recalcula el backend en cada guardado de checklist, pruebas o
+                documentacion. Lo que se ve aca es el resultado, que se refresca solo. */}
             <PieNivel
               hayPasoSiguiente
               etiquetaSalir={etiquetaSalir}
@@ -870,16 +876,23 @@ export function FormularioImplantaciones({
               onCambiar={setAviso}
               disabled={soloLectura}
             />
-            {bloqueCorreos('aviso-versiones')}
-            {/* ⭐ EL ENVIO VIVE ACA, por ser el ultimo paso del cierre: recien en este
-                punto estan diligenciados los cuatro paneles, y verificacionADto() manda
-                todo lo que encuentre cargado. */}
+            {/* ⚠️ YA NO HAY UN ENVIO FINAL. Antes este paso tenia el boton "Finalizar y
+                enviar" que mandaba los cuatro paneles juntos; ahora cada paso se guarda
+                solo y este solo guarda SU reporte. Si algun paso quedo sin guardar, el
+                resumen lo muestra en ambar. */}
             {!soloLectura && (
-              <BotonesEnvio
-                mutation={cadenaMutation}
-                onEnviar={enviarCadena}
-                deshabilitado={hayTiposRepetidos}
+              <BotonGuardarPaso
+                estado={estadoDePaso('aviso-versiones')}
+                onGuardar={() => guardarPaso('aviso-versiones')}
+                etiqueta="Guardar aviso de versiones"
               />
+            )}
+            {bloqueCorreos('aviso-versiones')}
+            {hayPasosSinGuardar && (
+              <p className="text-xs text-alerta-texto">
+                Quedan pasos con algo escrito sin guardar: están marcados en ámbar en
+                el resumen.
+              </p>
             )}
             <Button
               variant="outline"

@@ -2,7 +2,6 @@ package org.example.dinamicas.mapper;
 
 import org.example.comun.RequestResponseMapper;
 import org.example.dinamicas.dto.ImplantacionChecklistDto;
-import org.example.dinamicas.dto.ImplantacionChecklistFilaRequestDto;
 import org.example.dinamicas.dto.ImplantacionChecklistRequestDto;
 import org.example.dinamicas.model.ImplantacionChecklistEty;
 import org.example.estaticos.mapper.CatEtapaImplantacionMapper;
@@ -32,21 +31,9 @@ public interface ImplantacionChecklistMapper extends RequestResponseMapper<Impla
     @Mapping(target = "responsable", source = "idResponsable.idResponsable")
     ImplantacionChecklistEty toEntity(ImplantacionChecklistRequestDto dto);
 
-    // ⭐ La misma fila, pero desde el envio agregado: sin ID_IMPLANTACION adentro.
-    //
-    // Se llama "desdeFila" y no "toEntity" a proposito. Un segundo toEntity() dejaria dos
-    // candidatos con el mismo nombre para el mismo destino, y MapStruct tiene que resolver
-    // cual usa cuando genera toEntity(List<...>) de RequestResponseMapper: con nombres
-    // distintos no hay nada que resolver.
-    //
-    // "solicitud" queda en ignore igual que en toEntity: el padre lo setea el servicio, que
-    // es el unico que tiene la entidad ya cargada y verificada.
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "solicitud", ignore = true)
-    @Mapping(target = "etapa", source = "idEtapaImplantacion.id")
-    @Mapping(target = "estado", source = "idEstado.idEstado")
-    @Mapping(target = "responsable", source = "idResponsable.idResponsable")
-    ImplantacionChecklistEty desdeFila(ImplantacionChecklistFilaRequestDto fila);
+    // ❗ ACA HABIA un desdeFila(ImplantacionChecklistFilaRequestDto): la misma fila pero
+    //    sin ID_IMPLANTACION adentro, para el envio agregado. Se fue con el: las filas que
+    //    llegan hoy traen su idImplantacion, asi que alcanza con toEntity().
 
     @InheritConfiguration(name = "toEntity")
     void actualizarDesde(@MappingTarget ImplantacionChecklistEty entidad, ImplantacionChecklistRequestDto dto);

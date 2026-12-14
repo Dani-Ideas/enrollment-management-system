@@ -17,7 +17,7 @@ export { CampoVistaDetalle } from './CampoVistaDetalle'
 export { DetalleImplantacion } from './DetalleImplantacion'
 export { PasosNavegacion } from './PasosNavegacion'
 export { ResumenImplantacionCadena } from './ResumenImplantacionCadena'
-export { BotonesEnvio } from './BotonesEnvio'
+export { BotonGuardarPaso } from './BotonGuardarPaso'
 
 // El editor de componentes se llama SolNImplantacionComponente en su archivo y
 // CampoComponentes para el resto de la pantalla, como todos los demas Campo*.

@@ -24,17 +24,33 @@ export function ResumenImplantacionCadena({
         {secciones.map((seccion) => (
           <div
             key={seccion.titulo}
-            className="animate-in fade-in slide-in-from-left-4 space-y-1.5 duration-300"
+            className={
+              // ⭐ AMBAR = "hay algo escrito en este paso que todavia NO se guardo".
+              //
+              // Ambar y no rojo, por lo mismo que claseFaltante() en types.ts: al usuario no
+              // le fallo nada, le falta apretar Guardar en ese paso. El color sale de
+              // --alerta (index.css), el mismo de un campo obligatorio vacio, para que la
+              // pantalla hable un solo idioma.
+              seccion.pendiente === true
+                ? "animate-in fade-in slide-in-from-left-4 space-y-1.5 rounded-md border border-alerta bg-alerta/5 p-2 duration-300"
+                : "animate-in fade-in slide-in-from-left-4 space-y-1.5 duration-300"
+            }
           >
-            <p className="flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <p
+              className={
+                seccion.pendiente === true
+                  ? "flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-alerta-texto uppercase"
+                  : "flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+              }
+            >
               <span>{seccion.titulo}</span>
               {seccion.pendiente === true && (
-                <span className="rounded border border-dashed px-1.5 py-0.5 text-[10px] normal-case">
-                  sin enviar
+                <span className="rounded border border-alerta px-1.5 py-0.5 text-[10px] normal-case text-alerta-texto">
+                  sin guardar
                 </span>
               )}
             </p>
-            <dl className={seccion.pendiente === true ? "space-y-0.5 text-xs opacity-60" : "space-y-0.5 text-xs"}>
+            <dl className="space-y-0.5 text-xs">
               {seccion.filas.map((fila) => (
                 <div key={fila.etiqueta} className="flex items-baseline justify-between gap-2">
                   <dt className="text-muted-foreground">{fila.etiqueta}</dt>

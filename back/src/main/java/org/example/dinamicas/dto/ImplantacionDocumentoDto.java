@@ -2,9 +2,10 @@ package org.example.dinamicas.dto;
 
 import java.io.Serializable;
 
+// ❗ "id" ES el id de la solicitud: la PK de IMPL_DOCUMENTO es tambien la FK, una sola
+//    columna. Habia un "solicitudId" aparte que no existe en la tabla real.
 public record ImplantacionDocumentoDto(
         Long id,
-        Long solicitudId,
         boolean completo,
         String comentario
 ) implements Serializable {

@@ -3,12 +3,10 @@ package org.example.dinamicas.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
-import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -20,14 +18,16 @@ import lombok.Setter;
 @Entity
 @Table(name = "IMPL_DOCUMENTO")
 public class ImplantacionDocumentoEty {
+
+    // ⭐ CLAVE PRIMARIA COMPARTIDA, igual que ImplantacionVoBoEty: ID_IMPLANTACION_DOCUMENTO
+    // es PK **y** FK a la implantacion al mismo tiempo, una sola columna, sin secuencia ni
+    // ID_IMPLANTACION aparte. Ver el comentario largo de ImplantacionVoBoEty.
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "impl_documento_seq")
-    @SequenceGenerator(name = "impl_documento_seq", sequenceName = "IMPL_DOCUMENTO_SEQ", allocationSize = 1)
-    @Column(name = "ID_IMPLANTACION_DOCUMENTO")
     private Long id;
 
+    @MapsId
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ID_IMPLANTACION", nullable = false, unique = true)
+    @JoinColumn(name = "ID_IMPLANTACION_DOCUMENTO")
     private SolNImplantacionEty solicitud;
 
     @Column(name = "COMPLETO", nullable = false)

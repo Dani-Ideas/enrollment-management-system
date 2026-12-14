@@ -42,12 +42,18 @@ public class ApplicationConfig extends ResourceConfig {
         public static final String SOLICITUDES_AVISO_VERSIONES = V2 + "/solicitudesImplAvisoVersiones";
         public static final String SOLICITUDES_VOBO = V2 + "/solicitudesImplVOBO";
 
-        // ⭐ ENVIO AGREGADO DE LA VERIFICACION: checklist + pruebas + documento + aviso en
-        // un solo POST, con payload parcial (solo los pasos diligenciados).
+        // ⭐ LECTURA DE LA VERIFICACION, SOLO GET: checklist + pruebas + documento + aviso
+        // + Vo.Bo. de una solicitud, en un viaje. Existe porque el GET de cada panel es por
+        // id de FILA, no por solicitud, asi que no habia otra forma de saber que tiene
+        // guardado una solicitud que se abre para editar.
+        //
+        // ❗ TENIA TAMBIEN UN POST Y UN PUT -- el envio agregado, los cuatro paneles en un
+        //    cuerpo -- y se sacaron: cada paso del wizard se guarda solo, contra la ruta de
+        //    su panel, con su propio boton. No reintroducirlos: la pantalla no los llama.
         //
         // ❗ NO es del contrato de produccion. Es la segunda ruta propia del proyecto,
         //    junto con /v2/correos. Las cinco rutas por panel de arriba siguen vivas y sin
-        //    cambios: esta se suma, no las reemplaza.
+        //    cambios.
         public static final String SOLICITUDES_VERIFICACION = V2 + "/solicitudesImplVerificacion";
 
         // 📋 PLANTILLAS DE CHECKLIST: presets GLOBALES, no cuelgan de ninguna solicitud.

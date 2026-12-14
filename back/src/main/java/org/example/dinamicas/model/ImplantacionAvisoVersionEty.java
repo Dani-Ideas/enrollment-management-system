@@ -3,12 +3,10 @@ package org.example.dinamicas.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
-import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -21,14 +19,16 @@ import lombok.Setter;
 @Table(name = "IMPL_AVISO_VERSIONES")
 public class ImplantacionAvisoVersionEty {
 
+    // ⭐ CLAVE PRIMARIA COMPARTIDA, igual que ImplantacionVoBoEty:
+    // ID_IMPLANTACION_AVISO_VERSIONES es PK **y** FK a la implantacion al mismo tiempo, una
+    // sola columna, sin secuencia ni ID_IMPLANTACION aparte. Ver el comentario largo de
+    // ImplantacionVoBoEty.
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "impl_aviso_versiones_seq")
-    @SequenceGenerator(name = "impl_aviso_versiones_seq", sequenceName = "IMPL_AVISO_VERSIONES_SEQ", allocationSize = 1)
-    @Column(name = "ID_IMPLANTACION_AVISO_VERSIONES")
     private Long id;
 
+    @MapsId
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ID_IMPLANTACION", nullable = false, unique = true)
+    @JoinColumn(name = "ID_IMPLANTACION_AVISO_VERSIONES")
     private SolNImplantacionEty solicitud;
 
     @NotNull

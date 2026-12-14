@@ -12,14 +12,18 @@ import org.mapstruct.MappingTarget;
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI)
 public interface ImplantacionAvisoVersionMapper extends RequestResponseMapper<ImplantacionAvisoVersionEty, ImplantacionAvisoVersionRequestDto, ImplantacionAvisoVersionDto> {
 
+    // Sin @Mapping para el id: con la PK compartida el id de la entidad YA es el de la
+    // solicitud, asi que la copia directa alcanza.
     @Override
-    @Mapping(target = "solicitudId", source = "solicitud.id")
     ImplantacionAvisoVersionDto toDto(ImplantacionAvisoVersionEty entidad);
 
+    // id ignorado: lo deriva @MapsId de la solicitud, que setea el servicio.
     @Override
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "solicitud", ignore = true)
     ImplantacionAvisoVersionEty toEntity(ImplantacionAvisoVersionRequestDto dto);
 
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "solicitud", ignore = true)
     void actualizarDesde(@MappingTarget ImplantacionAvisoVersionEty entidad, ImplantacionAvisoVersionRequestDto dto);
 }

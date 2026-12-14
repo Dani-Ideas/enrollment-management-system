@@ -1,7 +1,6 @@
 package org.example.dinamicas.service;
 
 import org.example.dinamicas.dto.ImplantacionPruebaDto;
-import org.example.dinamicas.dto.ImplantacionPruebaFilaRequestDto;
 import org.example.dinamicas.dto.ImplantacionPruebaRequestDto;
 
 import java.util.List;
@@ -12,12 +11,11 @@ public interface ImplantacionPruebaService {
     ImplantacionPruebaDto actualizar(Long id, ImplantacionPruebaRequestDto dto);
     void eliminar(Long id);
 
-    // ⭐ Alta en lote para el envio agregado. Ver crearTodas() del checklist. Aca ademas
-    // vive la regla del UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA), que antes cuidaba el front.
-    List<ImplantacionPruebaDto> crearTodas(Long solicitudId, List<ImplantacionPruebaFilaRequestDto> filas);
-
-    // ⭐ Ver listarPorSolicitud()/reemplazarTodas() del checklist: lo mismo para IMPL_PRUEBAS.
+    // ⭐ Ver listarPorSolicitud() del checklist: lo mismo para IMPL_PRUEBAS.
     List<ImplantacionPruebaDto> listarPorSolicitud(Long solicitudId);
 
-    List<ImplantacionPruebaDto> reemplazarTodas(Long solicitudId, List<ImplantacionPruebaFilaRequestDto> filas);
+    // ❗ ACA HABIA crearTodas() y reemplazarTodas() para el envio agregado, y con ellos la
+    //    validacion del UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA) sobre el lote entero. Se
+    //    sacaron junto con el agregado. El UNIQUE lo sigue cuidando la base, y el front
+    //    avisa antes de mandar con tiposPruebaRepetidos().
 }
