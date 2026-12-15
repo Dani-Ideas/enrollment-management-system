@@ -1,12 +1,14 @@
 import { CheckCircle2Icon, CircleIcon } from 'lucide-react'
 import type { SolNImplantacionVOBODto } from '@/api/types'
 
-// IMPL_VOBO: lo calcula el backend al guardar, aca solo se lee.
-export function CampoVoBo({
-  voBo,
-}: {
-  voBo: SolNImplantacionVOBODto | null
-}) {
+// IMPL_VOBO: las tres banderas las calcula el backend al guardar un panel, acá SOLO se
+// leen. No hay nada que elegir a mano.
+//
+// ❗ Hubo un <select> de "Estado del Vo.Bo." (la revisión humana, MINIFORMEST id >= 400) que
+//    era invención de la imitación: la tabla real es el id y estos tres booleanos, sin
+//    columna de estado. Por eso el componente no recibe ni estadosQuery ni disabled: no
+//    tiene ningún control. No reintroducirlo.
+export function CampoVoBo({ voBo }: { voBo: SolNImplantacionVOBODto | null }) {
   if (voBo === null) {
     return (
       <p className="text-sm text-muted-foreground">

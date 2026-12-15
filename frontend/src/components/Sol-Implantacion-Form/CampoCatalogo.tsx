@@ -2,6 +2,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { NativeSelect } from '@/components/ui/native-select'
 import {
   claseFaltante,
+  filtrarEstadosGenerales,
   type ConsultaAmbientes,
   type ConsultaEstados,
   type ConsultaSistemas,
@@ -73,7 +74,8 @@ export function CampoCatalogo({
                       : 'Seleccioná un estado…'}
                   </option>
                 )}
-                {estadosQuery.data?.map((e) => (
+                {/* Los "---CHKL" (id >= 100) son exclusivos del checklist y aca no van. */}
+                {filtrarEstadosGenerales(estadosQuery.data).map((e) => (
                   <option key={e.idEstado} value={e.idEstado}>
                     {e.estado}
                   </option>

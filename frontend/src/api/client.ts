@@ -15,14 +15,17 @@ import type {
   SolNImplantacionConComponentesRequestDto,
   SolNImplantacionAvisoVersionesUpdateDto,
   SolNImplantacionAvisoVersionesDto,
+  SolNImplantacionAvisoVersionesRequestDto,
   SolNImplantacionChecklistDto,
   SolNImplantacionChecklistRequestDto,
   SolNImplantacionDocumentoDto,
+  SolNImplantacionDocumentoRequestDto,
   SolNImplantacionPruebasRequestIdDto,
   SolNImplantacionPruebasDto,
   SolNImplantacionPruebasRequestDto,
   SolNImplantacionResultadoDto,
   SolNImplantacionResultadoRequestDto,
+  SolNImplantacionVerificacionDto,
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
   SolRImplantacionChecklistTemplateDto,
@@ -59,6 +62,11 @@ const RUTAS = {
   solicitudesImplResultado: '/solicitudesImplResultado',
   solicitudesImplAvisoVersiones: '/solicitudesImplAvisoVersiones',
   solicitudesImplVOBO: '/solicitudesImplVOBO',
+
+  // ⭐ Lectura del estado completo de la verificación. SOLO GET: el POST/PUT agregado se
+  // sacó, cada paso se guarda contra la ruta de su panel.
+  // ❗ No es del contrato de producción (es la segunda ruta propia, junto con /correos).
+  solicitudesImplVerificacion: '/solicitudesImplVerificacion',
 
   // Solicitudes de Nueva Implantación
   solicitudesNImplDocumento: '/solicitudesNImplDocumento',
@@ -302,10 +310,29 @@ export function consultarSolicitudesImplAvisoVersiones(id: number): Promise<SolN
 
 /**
  * PUT /api/v2/solicitudesImplAvisoVersiones
+ *
+ * ⚠️ OJO: pega en la ruta SIN el id, y el controller es @PUT @Path("/{id}"). Queda
+ * declarada porque es la forma del contrato viejo, pero NO la uses: para guardar el aviso
+ * de un paso está guardarSolNImplAvisoVersionesPorId(), acá abajo.
  */
 export function actualizarSolicitudesImplAvisoVersiones(solicitud: SolNImplantacionAvisoVersionesUpdateDto): Promise<SolNImplantacionAvisoVersionesDto> {
   return axiosClient
       .put<SolNImplantacionAvisoVersionesDto>(`${V2}${RUTAS.solicitudesImplAvisoVersiones}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ * PUT /api/v2/solicitudesImplAvisoVersiones/{id}  -- el id ES el de la solicitud.
+ *
+ * Upsert: el backend busca la fila por solicitud y la crea o la actualiza. Es el guardado
+ * del paso 'aviso-versiones'.
+ */
+export function guardarSolNImplAvisoVersionesPorId(
+  id: number,
+  dto: SolNImplantacionAvisoVersionesRequestDto,
+): Promise<SolNImplantacionAvisoVersionesDto> {
+  return axiosClient
+      .put<SolNImplantacionAvisoVersionesDto>(`${V2}${RUTAS.solicitudesImplAvisoVersiones}/${id}`, dto)
       .then((res) => res.data);
 }
 
@@ -355,7 +382,10 @@ export  function consultarSolNImplantacionDocumento(id: number): Promise<SolNImp
 /**
  *  PUT	/api/v2/solicitudesNImplDocumento/{id}
  * */
-export function actualizarSolNImplantacionDocumento(id: number, solicitud: SolNImplantacionDocumentoDto): Promise<SolNImplantacionDocumentoDto>{
+export function actualizarSolNImplantacionDocumento(
+  id: number,
+  solicitud: SolNImplantacionDocumentoRequestDto,
+): Promise<SolNImplantacionDocumentoDto> {
   return axiosClient.put<SolNImplantacionDocumentoDto>(`${V2}${RUTAS.solicitudesNImplDocumento}/${id}`, solicitud)
       .then((res) => res.data);
 }
@@ -372,6 +402,25 @@ export function consultarSolNImplantacionDocumentoPorImplantacion(solicitud: Sol
  * */
 export function crearSolNImplantacionPruebas(solicitud: SolNImplantacionPruebasRequestDto):Promise<SolNImplantacionPruebasDto>{
   return axiosClient.post<SolNImplantacionPruebasDto>(`${V2}${RUTAS.solicitudesNImplPruebas}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ *  PUT /api/v2/solicitudesNImplPruebas/{id}  -- el id es el de LA FILA, no el de la solicitud.
+ * */
+export function actualizarSolNImplantacionPruebasPorId(
+  id: number,
+  solicitud: SolNImplantacionPruebasRequestDto,
+): Promise<SolNImplantacionPruebasDto> {
+  return axiosClient.put<SolNImplantacionPruebasDto>(`${V2}${RUTAS.solicitudesNImplPruebas}/${id}`, solicitud)
+      .then((res) => res.data);
+}
+
+/**
+ *  DELETE /api/v2/solicitudesNImplPruebas/{id}  -- el id es el de LA FILA.
+ * */
+export function eliminarSolNImplantacionPruebasPorId(id: number): Promise<boolean> {
+  return axiosClient.delete<boolean>(`${V2}${RUTAS.solicitudesNImplPruebas}/${id}`)
       .then((res) => res.data);
 }
 
@@ -463,3 +512,35 @@ export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImpla
 }
 
 //  Falta este endpoint
+
+// =============================================================================
+// 🧾 GET /api/v2/solicitudesImplVerificacion/{id}  -- SOLO LECTURA
+// =============================================================================
+//
+// ⭐ EL ESTADO COMPLETO DE LA VERIFICACION, por ID_IMPLANTACION: checklist, pruebas,
+// documento, aviso de versiones y Vo.Bo., en un viaje.
+//
+// Por qué existe: el GET de cada panel es por id de FILA, no por solicitud. Un "actualizar"
+// que abre una solicitud no tendría cómo enterarse de qué checklist y qué pruebas ya tiene
+// guardadas, y los editores arrancarían vacíos aunque la solicitud tuviera filas.
+//
+// ❗ ACÁ ESTABAN EL POST Y EL PUT DEL ENVÍO AGREGADO, el viejo "HTTP 2": un solo cuerpo con
+//    los cuatro paneles, POST para agregar y PUT para sincronizar. Se sacaron. Cada paso del
+//    wizard se guarda SOLO, contra la ruta de su panel:
+//
+//      checklist        crearImplChecklistPorId / actualizarImplChecklistPorId / eliminar…
+//      pruebas          crearSolNImplantacionPruebas / actualizar…PorId / eliminar…PorId
+//      documentación    actualizarSolNImplantacionDocumento
+//      aviso            guardarSolNImplAvisoVersionesPorId
+//
+//    Lo que se perdió al sacarlo es la transacción: antes un 409 en la fila 3 de 5 se
+//    llevaba las dos primeras. Ahora no, y lo compensa el front quedándose con el id de cada
+//    fila creada, así reintentar actualiza en vez de duplicar. No reintroducir el agregado
+//    sin hablarlo: la pantalla ya no lo llama.
+export function fetchImplantacionVerificacion(
+  id: number,
+): Promise<SolNImplantacionVerificacionDto> {
+  return request<SolNImplantacionVerificacionDto>(
+    `${V2}${RUTAS.solicitudesImplVerificacion}/${id}`,
+  );
+}
