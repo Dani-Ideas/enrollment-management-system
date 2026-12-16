@@ -4,9 +4,7 @@ import {
   archivoABase64,
   CATALOGOS_GENERALES_QUERY,
   confirmarImportacionDocumentos,
-  descargarPlantillaDocumentoWord,
   fetchDocumentosImportados,
-  PLANTILLA_DOCUMENTO_WORD_QUERY,
   previsualizarImportacionDocumentos,
 } from '@/api/client'
 import type {
@@ -56,7 +54,8 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
   // CAT_DOCUMENTO viene dentro del bundle de catálogos generales, no por su propio GET: así
   // la pantalla no hace un viaje extra por un catálogo que ya llega con los demás.
   const catalogosQuery = useQuery(CATALOGOS_GENERALES_QUERY)
-  const plantillaQuery = useQuery(PLANTILLA_DOCUMENTO_WORD_QUERY)
+  // 📝 La plantilla .docx NO se maneja acá: vive en usePlantillaDocumentoWord, porque no
+  //    depende de la solicitud y su botón de descarga está en CampoDocumentacion, arriba.
 
   // Lo que la solicitud YA tiene importado. Se pide aparte de la previsualización: son cosas
   // distintas -- esto está en la base, aquello todavía no.
@@ -142,20 +141,6 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
     confirmarMutation.reset()
   }
 
-  /** Dispara la descarga de la plantilla sin sacar al usuario de la pantalla. */
-  async function descargarPlantilla() {
-    const plantilla = plantillaQuery.data
-    if (!plantilla) return
-    const blob = await descargarPlantillaDocumentoWord(plantilla.id)
-    const url = URL.createObjectURL(blob)
-    const enlace = document.createElement('a')
-    enlace.href = url
-    enlace.download = plantilla.nombreArchivo
-    enlace.click()
-    // Sin esto el blob queda retenido hasta que se recargue la página.
-    URL.revokeObjectURL(url)
-  }
-
   return {
     estado,
     filas,
@@ -164,7 +149,6 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
     filasIncompletas,
     sePuedeConfirmar,
     documentos: catalogosQuery.data?.lstCatDocumento ?? [],
-    plantilla: plantillaQuery.data ?? null,
     importadas: importadasQuery.data ?? [],
     leyendo: previsualizarMutation.isPending,
     guardando: confirmarMutation.isPending,
@@ -173,7 +157,6 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
     cambiarFila,
     confirmar,
     descartar,
-    descargarPlantilla,
   }
 }
 

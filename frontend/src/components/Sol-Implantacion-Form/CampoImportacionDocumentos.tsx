@@ -1,4 +1,4 @@
-import { CheckIcon, FileUpIcon, DownloadIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
+import { CheckIcon, FileUpIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -13,7 +13,7 @@ import { useImportacionDocumentos } from './useImportacionDocumentos'
  *
  * El recorrido son tres pantallas en una, y el orden importa:
  *
- *   1. Descargar la plantilla .docx y subir el archivo lleno.
+ *   1. Subir el .docx lleno (la plantilla se baja arriba, en CampoDocumentacion).
  *   2. ⭐ VERIFICAR lo que se chupó de la tabla. Nada está guardado todavía: acá el usuario
  *      compara contra su Word y corrige lo que haga falta.
  *   3. Confirmar. Recién ahí las filas llegan a la base.
@@ -55,40 +55,16 @@ export function CampoImportacionDocumentos({
     <div className="space-y-3 rounded-md border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-medium">Importar documentos desde Word</h4>
-        {imp.plantilla !== null && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void imp.descargarPlantilla()}
-            disabled={disabled}
-          >
-            <DownloadIcon />
-            Descargar plantilla
-          </Button>
-        )}
       </div>
 
-      {imp.plantilla !== null && (
-        <p className="text-xs text-muted-foreground">
-          La plantilla trae el catálogo volcado a mano y no se actualiza sola: si falta
-          algún documento, pedile al administrador que la rehaga.
-        </p>
-      )}
-
-      {imp.plantilla === null && (
-        <Alert>
-          <TriangleAlertIcon />
-          <AlertTitle>No hay plantilla cargada</AlertTitle>
-          <AlertDescription>
-            Todavía nadie la subió, así que no hay nada para descargar. Igual
-            podés importar un Word propio: alcanza con que su primera tabla
-            tenga una columna <strong>Id documento</strong> o{' '}
-            <strong>Documento</strong>, y opcionalmente Estado, Etapa y
-            Solución TI.
-          </AlertDescription>
-        </Alert>
-      )}
+      {/* 📝 La descarga de la plantilla NO está acá: está arriba, en CampoDocumentacion.
+             El usuario necesita el archivo antes de tener nada que importar, y este panel
+             ni siquiera se muestra hasta que la solicitud esté guardada. */}
+      <p className="text-xs text-muted-foreground">
+        Subí el .docx con la tabla llena. No hace falta que sea la plantilla: alcanza
+        con que su primera tabla tenga una columna <strong>Id documento</strong> o{' '}
+        <strong>Documento</strong>, y opcionalmente Estado, Etapa y Solución TI.
+      </p>
 
       {/* ---------- PASO 1: subir ---------- */}
       {imp.estado === 'vacio' && (
