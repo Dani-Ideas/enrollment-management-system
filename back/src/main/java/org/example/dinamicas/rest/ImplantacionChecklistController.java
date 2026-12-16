@@ -4,7 +4,6 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -48,10 +47,7 @@ public class ImplantacionChecklistController {
         return Response.ok(implantacionChecklistService.actualizar(id, dto)).build();
     }
 
-    @DELETE
-    @Path("/{id}")
-    public Response eliminar(@PathParam("id") Long id) {
-        implantacionChecklistService.eliminar(id);
-        return Response.noContent().build();
-    }
+    // ❗ ACA ESTABA @DELETE @Path("/{id}"). Se fue con el resto de los DELETE del proyecto.
+    //    La pantalla solo deja quitar filas que todavia no se guardaron, asi que nadie lo
+    //    llama. No reponerlo.
 }

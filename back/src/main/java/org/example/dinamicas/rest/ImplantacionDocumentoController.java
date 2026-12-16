@@ -12,6 +12,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.example.dinamicas.dto.ImplantacionDocumentoRequestDto;
+import org.example.dinamicas.dto.ImplantacionDocumentoUpdateDto;
 import org.example.dinamicas.service.ImplantacionDocumentoService;
 
 import static org.example.general.ApplicationConfig.Endpoints.SOLICITUDES_DOCUMENTO;
@@ -30,9 +31,20 @@ public class ImplantacionDocumentoController {
         return Response.ok(implantacionDocumentoService.buscarPorSolicitud(solicitudId)).build();
     }
 
+    /**
+     * PUT /v2/solicitudesNImplDocumento -- SIN id en la ruta: va en el cuerpo.
+     *
+     * ❗ ESTO CAMBIO. Antes era @PUT @Path("/{id}") con el id de la solicitud colgado de la
+     *    URL. Es mas REST, pero rompia el espejo con produccion, donde los paneles son
+     *    recursos de primer nivel y el id viaja en el cuerpo (ver ApplicationConfig.Endpoints).
+     *    El front de los dos repos tiene que ser el mismo archivo, asi que manda produccion.
+     *
+     *    El service sigue recibiendo el id aparte: es el controller el que desarma el cuerpo.
+     */
     @PUT
-    @Path("/{id}")
-    public Response guardar(@PathParam("id") Long solicitudId, @Valid ImplantacionDocumentoRequestDto dto) {
-        return Response.ok(implantacionDocumentoService.guardar(solicitudId, dto)).build();
+    public Response guardar(@Valid ImplantacionDocumentoUpdateDto dto) {
+        ImplantacionDocumentoRequestDto cuerpo =
+                new ImplantacionDocumentoRequestDto(dto.completo(), dto.comentario());
+        return Response.ok(implantacionDocumentoService.guardar(dto.id(), cuerpo)).build();
     }
 }

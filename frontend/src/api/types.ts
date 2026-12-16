@@ -286,27 +286,40 @@ export interface SolNImplantacionChecklistRequestDto {
 // =============================================================================
 //
 // IMPL_PRUEBAS
-//   ID_IMPLANTACION_PRUEBA  PK, secuencia IMPL_PRUEBAS_SEQ
-//   ID_IMPLANTACION         FK -> SOL_N_IMPLANTACION  NOT NULL
-//   ID_TIPO_PRUEBA          FK -> CAT_TIPO_PRUEBA     NOT NULL
-//   ID_MINIFORMEST          FK -> MINIFORMEST         NOT NULL
-//   RUTA                    VARCHAR(100)              NOT NULL
-//   ALCANCE                 VARCHAR(100)              NOT NULL
-//   RESULTADO               VARCHAR(100)              NOT NULL
-//   COMENTARIO              VARCHAR(100)              NOT NULL
-//   UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA)   <- UK_IMPL_PRUEBAS_IMPL_TIPO
+//   ID_IMPLANTACION         PK + FK -> SOL_N_IMPLANTACION  NOT NULL  ┐ PK COMPUESTA
+//   ID_TIPO_PRUEBA          PK + FK -> CAT_TIPO_PRUEBA     NOT NULL  ┘
+//   ID_MINIFORMEST          FK -> MINIFORMEST              NOT NULL
+//   RUTA                    VARCHAR(100)                   NOT NULL
+//   ALCANCE                 VARCHAR(100)                   NOT NULL
+//   RESULTADO               VARCHAR(100)                   NOT NULL
+//   COMENTARIO              VARCHAR(100)                   NOT NULL
+//
+// 🔑 NO HAY COLUMNA SUSTITUTA. La clave primaria es la pareja, y punto: una solicitud tiene
+//    como mucho una fila por tipo de prueba, y esa pareja ES la fila.
+//
+//    Este repo modelaba un ID_IMPLANTACION_PRUEBA con su secuencia IMPL_PRUEBAS_SEQ y la
+//    pareja como UNIQUE (UK_IMPL_PRUEBAS_IMPL_TIPO). Funcionaba, pero mentia sobre la forma
+//    de la tabla, y de ahi salian un PUT /{id} contra un id inexistente y toda la
+//    contabilidad de ids que el front llevaba fila por fila. Ver
+//    DOCUMENTATION/migracion-pk-compuesta-pruebas.sql.
 //
 // ⚠️ Dos cosas que la pantalla no respetaba:
 //
 //   - COMENTARIO es NOT NULL (al contrario que en el checklist). Antes era un campo
 //     cualquiera que se podia dejar en blanco.
-//   - El UNIQUE: una solicitud no puede tener DOS filas del mismo tipo de prueba. El
-//     editor dejaba agregar N filas con el mismo tipo; la primera entraba y la segunda
-//     moria con violacion de constraint, a mitad del envio.
+//   - La CLAVE PRIMARIA es la pareja (ID_IMPLANTACION, ID_TIPO_PRUEBA): una solicitud no
+//     puede tener DOS filas del mismo tipo de prueba, porque serian la misma fila. Antes
+//     esto estaba modelado como un UNIQUE sobre una PK sustituta, y la segunda fila del
+//     mismo tipo moria con violacion de constraint a mitad del envio. Hoy no muere: la
+//     segunda PISA a la primera en silencio, que es peor. Por eso tiposPruebaRepetidos()
+//     sigue avisando antes de mandar nada.
 export interface SolNImplantacionPruebasDto {
-  id: number // ID_IMPLANTACION_PRUEBA
-  idImplantacion: number // ID_IMPLANTACION NOT NULL
-  idTipoPrueba: CatTipoPruebaDto // ID_TIPO_PRUEBA  NOT NULL
+  // ❗ SIN `id`. IMPL_PRUEBAS no tiene PK sustituta: su clave primaria es la pareja
+  //    (idImplantacion, idTipoPrueba), y los dos campos estan justo abajo. El
+  //    `id: number // ID_IMPLANTACION_PRUEBA` que habia aca era una columna que la tabla
+  //    real no tiene.
+  idImplantacion: number // ID_IMPLANTACION PK + FK, NOT NULL
+  idTipoPrueba: CatTipoPruebaDto // ID_TIPO_PRUEBA  PK + FK, NOT NULL
   idEstado: CatEstadoDto // ID_MINIFORMEST  NOT NULL
   ruta: string // RUTA       VARCHAR(100) NOT NULL
   alcance: string // ALCANCE    VARCHAR(100) NOT NULL
@@ -474,17 +487,28 @@ export type SolRImplantacionChecklistTemplateDto =
 //    El GET es lo único que queda, porque no tiene reemplazo -- el GET de cada panel es por
 //    id de FILA, no por solicitud.
 
-// IMPL_DOCUMENTO es 1:1 con la solicitud, así que el cuerpo no lleva ningún id: el backend
-// hace upsert buscando por ID_IMPLANTACION.
+// ❗ ESTOS DOS YA NO SE USAN PARA GUARDAR. Quedan declarados porque son la forma del
+//    cuerpo sin id, pero los dos paneles 1:1 se guardan con los *UpdateDto de abajo, que
+//    llevan el id ADENTRO -- que es como lo manda producción. Ver actualizarDocumento() y
+//    actualizarAvisoVersiones() en client.ts.
 export interface SolNImplantacionDocumentoRequestDto {
   completo: boolean
   comentario: string // VARCHAR(100) NOT NULL
 }
 
-// IMPL_AVISO_VERSIONES, también 1:1 y también sin id en el cuerpo. No confundir con
-// SolNImplantacionAvisoVersionesUpdateDto, que es el de la ruta vieja y sí lleva `id`.
 export interface SolNImplantacionAvisoVersionesRequestDto {
   reporte: string // VARCHAR(100) NOT NULL
+}
+
+// ⭐ EL CUERPO DEL PUT DE DOCUMENTO, con el id de la SOLICITUD adentro.
+//
+// Espeja a SolNImplantacionAvisoVersionesUpdateDto, que ya existía y es el de producción.
+// `id` es el de la solicitud y no el de una fila de documento: IMPL_DOCUMENTO comparte su
+// PK con SOL_N_IMPLANTACION, así que son el mismo número.
+export interface SolNImplantacionDocumentoUpdateDto {
+  id: number
+  completo: boolean
+  comentario: string // VARCHAR(100) NOT NULL
 }
 
 // La respuesta del GET: el estado completo de la verificación de una solicitud.

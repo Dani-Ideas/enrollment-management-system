@@ -12,6 +12,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.example.dinamicas.dto.ImplantacionAvisoVersionRequestDto;
+import org.example.dinamicas.dto.ImplantacionAvisoVersionUpdateDto;
 import org.example.dinamicas.service.ImplantacionAvisoVersionService;
 
 import static org.example.general.ApplicationConfig.Endpoints.SOLICITUDES_AVISO_VERSIONES;
@@ -30,9 +31,17 @@ public class ImplantacionAvisoVersionController {
         return Response.ok(implantacionAvisoVersionService.buscarPorSolicitud(solicitudId)).build();
     }
 
+    /**
+     * PUT /v2/solicitudesImplAvisoVersiones -- SIN id en la ruta: va en el cuerpo.
+     *
+     * ❗ ESTO CAMBIO, y acá el espejo es verificable: en produccion el front llama
+     *    actualizarAvisoVersiones(solicitud) con {id, reporte} en el cuerpo contra la ruta
+     *    sin id. El @Path("/{id}") que habia aca era invencion de este repo.
+     */
     @PUT
-    @Path("/{id}")
-    public Response guardar(@PathParam("id") Long solicitudId, @Valid ImplantacionAvisoVersionRequestDto dto) {
-        return Response.ok(implantacionAvisoVersionService.guardar(solicitudId, dto)).build();
+    public Response guardar(@Valid ImplantacionAvisoVersionUpdateDto dto) {
+        ImplantacionAvisoVersionRequestDto cuerpo =
+                new ImplantacionAvisoVersionRequestDto(dto.reporte());
+        return Response.ok(implantacionAvisoVersionService.guardar(dto.id(), cuerpo)).build();
     }
 }

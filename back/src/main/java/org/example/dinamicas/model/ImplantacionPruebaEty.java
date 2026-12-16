@@ -1,16 +1,13 @@
 package org.example.dinamicas.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -18,24 +15,40 @@ import lombok.Setter;
 import org.example.estaticos.model.CatTipoPruebaEty;
 import org.example.estaticos.model.MiniFormEstEty;
 
+/**
+ * IMPL_PRUEBAS. Su clave primaria es COMPUESTA: (ID_IMPLANTACION, ID_TIPO_PRUEBA).
+ *
+ * En proyectoDebut esta entidad se llama SolNImplantacionPruebasEty y es casi igual a esta;
+ * la clave vive en SolNImplantacionPruebasIdEty, que es el @Embeddable de al lado.
+ *
+ * Antes la entidad declaraba una PK sustituta ID_IMPLANTACION_PRUEBA con la secuencia
+ * IMPL_PRUEBAS_SEQ y dejaba la pareja como @UniqueConstraint. Era incorrecto: la tabla real
+ * no tiene esa columna, y la pareja no es un UNIQUE sino la clave.
+ *
+ * Consecuencia practica, y no es menor: el TIPO DE PRUEBA es parte de la identidad de la
+ * fila. Cambiarselo a una fila ya guardada no es un UPDATE, es borrar una fila y crear otra
+ * -- y en este proyecto no hay DELETE. Por eso la pantalla bloquea el select de tipo en
+ * cuanto la fila se guardo (ver CampoRegistroPruebas.tsx).
+ *
+ * El estado sigue siendo MiniFormEstEty (columna ID_MINIFORMEST) y no CatEstadoEty, que es
+ * como lo llama produccion: en este repo los cuatro catalogos chicos son MINIFORM{EST,SIS,
+ * RESP,AMB} y renombrar uno solo aca lo dejaria distinto del resto de los paneles.
+ */
 @Getter
 @Setter
 @Entity
-@Table(name = "IMPL_PRUEBAS",
-        uniqueConstraints = @UniqueConstraint(name = "UK_IMPL_PRUEBAS_IMPL_TIPO",
-                columnNames = {"ID_IMPLANTACION", "ID_TIPO_PRUEBA"}))
+@Table(name = "IMPL_PRUEBAS")
 public class ImplantacionPruebaEty {
-    @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "impl_pruebas_seq")
-    @SequenceGenerator(name = "impl_pruebas_seq", sequenceName = "IMPL_PRUEBAS_SEQ", allocationSize = 1)
-    @Column(name = "ID_IMPLANTACION_PRUEBA")
-    private Long id;
+    @EmbeddedId
+    private SolNImplantacionPruebasIdEty id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("idImplantacion")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "ID_IMPLANTACION", nullable = false)
     private SolNImplantacionEty solicitud;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("idTipoPrueva")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "ID_TIPO_PRUEBA", nullable = false)
     private CatTipoPruebaEty tipoPrueba;
 

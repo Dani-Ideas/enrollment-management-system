@@ -52,13 +52,10 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
         return implantacionChecklistMapper.toDto(actualizado);
     }
 
-    @Override
-    public void eliminar(Long id) {
-        ImplantacionChecklistEty existente = obtener(id);
-        Long solicitudId = existente.getSolicitud().getId();
-        implantacionChecklistRepository.delete(existente);
-        voBoRecalculador.recalcular(solicitudId);
-    }
+    // ❗ ACA ESTABA eliminar(Long). Se fue junto con el resto de los DELETE del proyecto:
+    //    en el proyecto real casi no hay metodos de eliminacion y ninguno grande, asi que es
+    //    codigo que no se va a agregar. La pantalla solo deja quitar filas que todavia NO se
+    //    guardaron (las que tienen id null); una fila ya guardada se corrige, no se borra.
 
     @Override
     public List<ImplantacionChecklistDto> listarPorSolicitud(Long solicitudId) {

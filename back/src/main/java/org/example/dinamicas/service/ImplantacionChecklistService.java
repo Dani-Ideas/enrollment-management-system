@@ -9,7 +9,7 @@ public interface ImplantacionChecklistService {
     ImplantacionChecklistDto buscarPorId(Long id);
     ImplantacionChecklistDto crear(ImplantacionChecklistRequestDto dto);
     ImplantacionChecklistDto actualizar(Long id, ImplantacionChecklistRequestDto dto);
-    void eliminar(Long id);
+    // ❗ ACA ESTABA eliminar(Long). No hay DELETE en este proyecto. No reponerlo.
 
     // ⭐ Lo que la solicitud tiene hoy. No hay otro camino para leerlo: el GET por /{id} es
     // por id de FILA. Lo consume ImplantacionVerificacionService.consultar().
