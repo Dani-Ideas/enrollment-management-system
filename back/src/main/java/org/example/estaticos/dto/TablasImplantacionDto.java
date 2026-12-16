@@ -16,6 +16,11 @@ public record TablasImplantacionDto(
         List<CatTipoPruebaDto> lstCatTipoPrueba,
         List<CatTipoArquitecturaDto> lstCatTipoArquitectura,
         List<CatEtapaImplantacionDto> lstCatEtapaImplantacion,
+        // CAT_DOCUMENTO: el catalogo de documentos esperados en una importacion.
+        // Entra al bundle por pedido explicito. Ojo con lo de siempre: esto sale de
+        // CatalogoImplantacionCacheImpl, que carga UNA sola vez al arrancar, asi que un
+        // documento agregado despues no aparece hasta el proximo redespliegue.
+        List<CatDocumentoDto> lstCatDocumento,
         List<CatComponenteDto> lstCatComponente,
         List<CatTipoSistemaUsoDto> lstCatTipoSistemaUso
 ) implements Serializable {

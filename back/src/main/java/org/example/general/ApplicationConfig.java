@@ -7,9 +7,11 @@ import org.example.dinamicas.rest.ImplantacionChecklistController;
 import org.example.dinamicas.rest.ImplantacionChecklistTemplateController;
 import org.example.dinamicas.rest.ImplantacionPruebaController;
 import org.example.dinamicas.rest.ImplantacionDocumentoController;
+import org.example.dinamicas.rest.ImplantacionDocumentoImportacionController;
 import org.example.dinamicas.rest.ImplantacionAvisoVersionController;
 import org.example.dinamicas.rest.ImplantacionVoBoController;
 import org.example.dinamicas.rest.ImplantacionVerificacionController;
+import org.example.dinamicas.rest.PlantillaDocumentoWordController;
 import org.example.dinamicas.rest.CorreosController;
 import org.glassfish.jersey.server.ResourceConfig;
 
@@ -34,6 +36,10 @@ public class ApplicationConfig extends ResourceConfig {
         // 📋 PLANTILLAS DE CHECKLIST: el catalogo por el que se agrupan.
         public static final String TIPOS_ARQUITECTURA = V2 + "/tipoarquitectura";
 
+        // CAT_DOCUMENTO: el catalogo de documentos esperados en una importacion. Fuera del
+        // bundle /v2/catalogos, que espeja campo por campo lo que manda produccion.
+        public static final String CAT_DOCUMENTO = V2 + "/catDocumento";
+
         public static final String SOLICITUDES = V2 + "/solicitudesImplantacion";
 
         public static final String SOLICITUDES_CHECKLIST = V2 + "/solicitudesImplChecklist";
@@ -56,6 +62,11 @@ public class ApplicationConfig extends ResourceConfig {
         //    cambios.
         public static final String SOLICITUDES_VERIFICACION = V2 + "/solicitudesImplVerificacion";
 
+        // La grilla de documentos importada desde Word, y la plantilla .docx que se descarga.
+        public static final String SOLICITUDES_DOCUMENTO_IMPORTACION =
+                V2 + "/solicitudesImplDocumentoImportacion";
+        public static final String PLANTILLA_DOCUMENTO_WORD = V2 + "/plantillaDocumentoWord";
+
         // 📋 PLANTILLAS DE CHECKLIST: presets GLOBALES, no cuelgan de ninguna solicitud.
         public static final String PLANTILLAS_CHECKLIST = V2 + "/solicitudesImplChecklistTemplates";
 
@@ -75,6 +86,7 @@ public class ApplicationConfig extends ResourceConfig {
         REGISTRO_ACTIVO.put(Endpoints.AMBIENTES, MiniFormAmbController.class);
         REGISTRO_ACTIVO.put(Endpoints.TIPOS_PRUEBA, CatTipoPruebaController.class);
         REGISTRO_ACTIVO.put(Endpoints.TIPOS_ARQUITECTURA, CatTipoArquitecturaController.class);
+        REGISTRO_ACTIVO.put(Endpoints.CAT_DOCUMENTO, CatDocumentoController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES, SolNImplantacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_CHECKLIST, ImplantacionChecklistController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_PRUEBAS, ImplantacionPruebaController.class);
@@ -82,6 +94,9 @@ public class ApplicationConfig extends ResourceConfig {
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_AVISO_VERSIONES, ImplantacionAvisoVersionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VOBO, ImplantacionVoBoController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VERIFICACION, ImplantacionVerificacionController.class);
+        REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_DOCUMENTO_IMPORTACION,
+                ImplantacionDocumentoImportacionController.class);
+        REGISTRO_ACTIVO.put(Endpoints.PLANTILLA_DOCUMENTO_WORD, PlantillaDocumentoWordController.class);
         REGISTRO_ACTIVO.put(Endpoints.PLANTILLAS_CHECKLIST, ImplantacionChecklistTemplateController.class);
         REGISTRO_ACTIVO.put(Endpoints.CATALOGOS_IMPLANTACION, CatalogosImplantacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.CORREOS, CorreosController.class);

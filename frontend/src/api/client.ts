@@ -1,6 +1,14 @@
 import axios, { type AxiosRequestConfig } from "axios";
 import type {
   CatalogosGeneralesDto,
+  CatDocumentoDto,
+  ConfirmarImportacionRequestDto,
+  ImportarDocumentosWordRequestDto,
+  PlantillaDocumentoWordDto,
+  PlantillaDocumentoWordRequestDto,
+  PrevisualizacionImportacionDto,
+  SolNImplantacionDocumentoImportacionDto,
+  SolNImplantacionDocumentoImportacionRequestDto,
   CatResponsableDto,
   CatSistemaDto,
   CatTipoArquitecturaDto,
@@ -50,6 +58,9 @@ const RUTAS = {
   catalogos: '/catalogos',
   tipoSistemasUso: '/tiposistemasuso',
   tipoArquitectura: '/tipoarquitectura',
+  // CAT_DOCUMENTO: catálogo de documentos esperados. Fuera de /catalogos a propósito -- ese
+  // bundle espeja campo por campo lo que manda producción.
+  catDocumento: '/catDocumento',
   templates: '/templates',
   componente: '/componete', // Nota: Coincide con el backend (posible typo en backend)
 
@@ -66,6 +77,10 @@ const RUTAS = {
   // sacó, cada paso se guarda contra la ruta de su panel.
   // ❗ No es del contrato de producción (es la segunda ruta propia, junto con /correos).
   solicitudesImplVerificacion: '/solicitudesImplVerificacion',
+
+  // Importación de la grilla de documentos desde Word, y la plantilla .docx que se descarga.
+  solicitudesImplDocumentoImportacion: '/solicitudesImplDocumentoImportacion',
+  plantillaDocumentoWord: '/plantillaDocumentoWord',
 
   // Solicitudes de Nueva Implantación
   solicitudesNImplDocumento: '/solicitudesNImplDocumento',
@@ -537,4 +552,145 @@ export function fetchImplantacionVerificacion(
   return request<SolNImplantacionVerificacionDto>(
     `${V2}${RUTAS.solicitudesImplVerificacion}/${id}`,
   );
+}
+
+// =============================================================================
+// 📚 CATÁLOGO DE DOCUMENTOS  (CAT_DOCUMENTO)
+// =============================================================================
+
+/**
+ * GET /api/v2/catDocumento
+ *
+ * ⚠️ CAT_DOCUMENTO no es IMPL_DOCUMENTO: éste es el catálogo de documentos esperados, aquél
+ * es el panel 1:1 de la solicitud. Ver el comentario en types.ts.
+ *
+ * ❗ HOY NO LA LLAMA NADIE. El catálogo viaja dentro de /v2/catalogos como `lstCatDocumento`,
+ *    así que la pantalla lo saca de ahí y no hace este viaje. Queda declarada porque el
+ *    endpoint existe y sirve para mirarlo suelto; si se decide que sobra, se va con su
+ *    controller.
+ */
+export function fetchCatDocumento(): Promise<CatDocumentoDto[]> {
+  return request<CatDocumentoDto[]>(`${V2}${RUTAS.catDocumento}`);
+}
+
+export const CAT_DOCUMENTO_QUERY = {
+  queryKey: ['catDocumento'] as const,
+  queryFn: fetchCatDocumento,
+};
+
+// =============================================================================
+// 📝 PLANTILLA WORD  (PLANTILLA_DOCUMENTO_WORD)
+// =============================================================================
+
+/**
+ * GET /api/v2/plantillaDocumentoWord
+ *
+ * Los metadatos de la plantilla vigente. El backend responde 204 cuando todavía no se subió
+ * ninguna, y axios entrega eso como un cuerpo vacío: se traduce a null acá para que la
+ * pantalla no tenga que mirar códigos de estado.
+ */
+export function fetchPlantillaDocumentoWord(): Promise<PlantillaDocumentoWordDto | null> {
+  return axiosClient
+      .get<PlantillaDocumentoWordDto | ''>(`${V2}${RUTAS.plantillaDocumentoWord}`)
+      .then((res) => (res.status === 204 || !res.data ? null : (res.data as PlantillaDocumentoWordDto)));
+}
+
+export const PLANTILLA_DOCUMENTO_WORD_QUERY = {
+  queryKey: ['plantillaDocumentoWord'] as const,
+  queryFn: fetchPlantillaDocumentoWord,
+};
+
+/**
+ * GET /api/v2/plantillaDocumentoWord/{id}/archivo
+ *
+ * Los bytes del .docx. Vuelve como Blob, no como JSON: es lo que después se le pasa a
+ * URL.createObjectURL para disparar la descarga.
+ */
+export function descargarPlantillaDocumentoWord(id: number): Promise<Blob> {
+  return axiosClient
+      .get<Blob>(`${V2}${RUTAS.plantillaDocumentoWord}/${id}/archivo`, { responseType: 'blob' })
+      .then((res) => res.data);
+}
+
+/** PUT /api/v2/plantillaDocumentoWord -- sube una plantilla y la deja vigente. */
+export function guardarPlantillaDocumentoWord(
+  dto: PlantillaDocumentoWordRequestDto,
+): Promise<PlantillaDocumentoWordDto> {
+  return axiosClient
+      .put<PlantillaDocumentoWordDto>(`${V2}${RUTAS.plantillaDocumentoWord}`, dto)
+      .then((res) => res.data);
+}
+
+// =============================================================================
+// 📥 IMPORTACIÓN DE DOCUMENTOS DESDE WORD  (IMPL_DOCUMENTO_IMPORTACION)
+// =============================================================================
+//
+// ⭐ SON DOS LLAMADAS, y la separación es el punto:
+//
+//      1. previsualizarImportacionDocumentos()  -> lee el .docx. NO GUARDA NADA.
+//      2. confirmarImportacionDocumentos()      -> guarda lo que el usuario verificó.
+//
+//    El usuario compara lo extraído contra su Word y corrige antes de que nada llegue a la
+//    base. El .docx no se guarda en ningún momento: sólo se le sacan los datos.
+
+/** GET /api/v2/solicitudesImplDocumentoImportacion/{id} -- el id es el de la SOLICITUD. */
+export function fetchDocumentosImportados(
+  idImplantacion: number,
+): Promise<SolNImplantacionDocumentoImportacionDto[]> {
+  return request<SolNImplantacionDocumentoImportacionDto[]>(
+    `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/${idImplantacion}`,
+  );
+}
+
+/**
+ * PASO 1. POST /api/v2/solicitudesImplDocumentoImportacion/previsualizar
+ *
+ * Es POST aunque no escriba nada: manda el archivo en el cuerpo y no es cacheable.
+ */
+export function previsualizarImportacionDocumentos(
+  dto: ImportarDocumentosWordRequestDto,
+): Promise<PrevisualizacionImportacionDto> {
+  return axiosClient
+      .post<PrevisualizacionImportacionDto>(
+        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/previsualizar`, dto)
+      .then((res) => res.data);
+}
+
+/** PASO 2. POST /api/v2/solicitudesImplDocumentoImportacion/confirmar */
+export function confirmarImportacionDocumentos(
+  dto: ConfirmarImportacionRequestDto,
+): Promise<SolNImplantacionDocumentoImportacionDto[]> {
+  return axiosClient
+      .post<SolNImplantacionDocumentoImportacionDto[]>(
+        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/confirmar`, dto)
+      .then((res) => res.data);
+}
+
+/** PUT -- upsert de UNA fila, para corregir algo después de haber importado. */
+export function guardarDocumentoImportado(
+  dto: SolNImplantacionDocumentoImportacionRequestDto,
+): Promise<SolNImplantacionDocumentoImportacionDto> {
+  return axiosClient
+      .put<SolNImplantacionDocumentoImportacionDto>(
+        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}`, dto)
+      .then((res) => res.data);
+}
+
+/**
+ * Un File del <input type="file"> -> base64 sin el prefijo del dataURL.
+ *
+ * FileReader devuelve "data:<mime>;base64,XXXX"; acá se corta el prefijo porque lo que el
+ * backend espera es el base64 pelado (igual lo tolera si llega con prefijo).
+ */
+export function archivoABase64(archivo: File): Promise<string> {
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onerror = () => rechazar(new Error('No se pudo leer el archivo'));
+    lector.onload = () => {
+      const resultado = String(lector.result ?? '');
+      const coma = resultado.indexOf(',');
+      resolver(coma === -1 ? resultado : resultado.slice(coma + 1));
+    };
+    lector.readAsDataURL(archivo);
+  });
 }

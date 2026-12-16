@@ -777,6 +777,12 @@ export function FormularioImplantaciones({
               idPrefix="sol-doc"
               valor={documento}
               onCambiar={setDocumento}
+              /* La importación cuelga de SOL_N_IMPLANTACION, así que necesita el id ya
+                 resuelto. Se reusa el de contextoSolicitud, que en "crear" espera a que el
+                 alta vuelva del backend antes de tener número. */
+              idImplantacion={contextoSolicitud.solicitudId}
+              estadosQuery={estadosQuery}
+              etapasQuery={etapasQuery}
               disabled={soloLectura}
             />
             {/* El aviso de versiones ya NO se edita aca: tiene su propio paso al final

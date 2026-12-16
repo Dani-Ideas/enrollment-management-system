@@ -112,6 +112,12 @@ export interface CatalogosGeneralesDto {
   lstCatTipoPrueba: CatTipoPruebaDto[]
   lstCatTipoArquitectura: CatTipoArquitecturaDto[]
   lstCatEtapaImplantacion: CatEtapaImplantacionDto[]
+  // CAT_DOCUMENTO: el catálogo de documentos esperados en una importación.
+  //
+  // ⚠️ Sale de CatalogoImplantacionCacheImpl, que carga UNA sola vez al arrancar: un
+  //    documento agregado después no aparece hasta el próximo redespliegue. Es el
+  //    comportamiento de todos los catálogos de este bundle, no algo propio de éste.
+  lstCatDocumento: CatDocumentoDto[]
   // Estas dos no las usa el wizard; quedan porque client.ts las importa.
   lstCatComponente: CatComponenteDto[]
   lstCatTipoSistemaUso: CatTipoSistemaUsoDto[]
@@ -620,4 +626,119 @@ export interface CorreoPruebaDto {
   mensaje: string
   asunto: string
   destinatarios: string[]
+}
+
+// =============================================================================
+// 📚 CAT_DOCUMENTO  (catálogo) + importación de documentos desde Word
+// =============================================================================
+//
+// CAT_DOCUMENTO
+//   ID_DOCUMENTO  PK, secuencia CAT_DOCUMENTO_SEQ
+//   DOCUMENTO     VARCHAR(200)  NOT NULL
+//   PROYECTO_TI   BOOLEAN       NOT NULL   <- en pantalla y en el Word: "Solución TI"
+//
+// ⚠️ CAT_DOCUMENTO **no es** IMPL_DOCUMENTO. Los CAT_* son cosas ya prehechas (catálogos);
+//    IMPL_DOCUMENTO es el documento real de una solicitud, el panel 1:1 con `completo` y
+//    `comentario` que edita CampoDocumentacion. Son dos tablas distintas.
+//
+// CAT_DOCUMENTO define QUÉ FILAS se esperan en una importación: el Word sólo puede traer
+// valores de `documento` que ya estén en el catálogo. No se dan de alta documentos nuevos
+// desde la importación.
+export interface CatDocumentoDto {
+  id: number
+  documento: string
+  proyectoTi: boolean
+}
+
+// IMPL_DOCUMENTO_IMPORTACION
+//   ID_IMPLANTACION         PK + FK -> SOL_N_IMPLANTACION   NOT NULL  ┐ PK COMPUESTA
+//   ID_DOCUMENTO            PK + FK -> CAT_DOCUMENTO        NOT NULL  ┘
+//   ID_MINIFORMEST          FK -> MINIFORMEST               NOT NULL
+//   ID_ETAPA_IMPLANTACION   FK -> CAT_ETAPA_IMPLANTACION    NULL      <- el único opcional
+//   PROYECTO_TI             BOOLEAN                         NOT NULL
+//
+// 📌 SUPUESTO: el nombre de la tabla y su clave son decisión de este repo, porque todavía no
+//    se sabe dónde guarda esto el proyecto real. La clave es compuesta porque CAT_DOCUMENTO
+//    define las filas esperadas: una solicitud tiene como mucho UNA fila por documento del
+//    catálogo, y así reimportar actualiza en vez de duplicar.
+export interface SolNImplantacionDocumentoImportacionDto {
+  idImplantacion: number
+  documento: CatDocumentoDto
+  estado: CatEstadoDto
+  etapa: CatEtapaImplantacionDto | null
+  proyectoTi: boolean
+}
+
+// Una fila lista para guardar. `idEtapaImplantacion` es el único que admite null.
+export interface SolNImplantacionDocumentoImportacionRequestDto {
+  idImplantacion: number
+  idDocumento: number
+  idEstado: number
+  idEtapaImplantacion: number | null
+  proyectoTi: boolean
+}
+
+// ⭐ PASO 1 de la importación: subir el .docx. El archivo va en base64 dentro del JSON
+//    porque el cliente es un único axios con un solo helper de request; multipart obligaría
+//    a habilitar el proveedor multipart de Jersey.
+export interface ImportarDocumentosWordRequestDto {
+  idImplantacion: number
+  nombreArchivo: string
+  archivoBase64: string
+}
+
+// ⭐ LO QUE VUELVE DEL PASO 1. **Nada de esto está guardado todavía.**
+//
+// El backend lee la tabla del .docx, resuelve cada celda contra los catálogos y devuelve el
+// resultado para que el usuario lo VERIFIQUE contra su Word. Recién el paso 2 escribe.
+//
+// Tampoco se guarda el .docx que subió el usuario: de él sólo salen los datos. El único Word
+// que vive en base es la plantilla en blanco que se descarga.
+export interface PrevisualizacionImportacionDto {
+  filasLeidas: number
+  validas: number
+  rechazadas: FilaRechazadaImportacionDto[]
+  filas: SolNImplantacionDocumentoImportacionDto[]
+}
+
+// `numeroFila` cuenta como lo ve el usuario en Word: el encabezado es la fila 1.
+export interface FilaRechazadaImportacionDto {
+  numeroFila: number
+  documento: string
+  motivo: string
+}
+
+// ⭐ PASO 2: lo que el usuario verificó y acepta guardar. No se vuelve a mandar el Word —
+//    viajan las filas ya revisadas, que pueden diferir de lo que decía el archivo.
+export interface ConfirmarImportacionRequestDto {
+  idImplantacion: number
+  filas: SolNImplantacionDocumentoImportacionRequestDto[]
+}
+
+// =============================================================================
+// 📝 PLANTILLA_DOCUMENTO_WORD
+// =============================================================================
+//
+// El .docx que el usuario se baja, llena y vuelve a subir. Vive en base y no en el WAR para
+// poder cambiarlo sin redesplegar el EAR.
+//
+// ⚠️ ES ESTÁTICA. Su tabla trae la columna Documento ya cargada, pero eso es un volcado de
+//    CAT_DOCUMENTO hecho A MANO: no se regenera ni se sincroniza. Si se agregan documentos al
+//    catálogo, el admin tiene que rehacer el .docx y volver a subirlo.
+//
+//    La desincronización no rompe nada en silencio: una fila cuyo documento no esté en el
+//    catálogo se rechaza en la previsualización, con su motivo y su número de fila.
+//
+// No hay DELETE: subir una plantilla nueva desactiva la anterior, no la borra.
+export interface PlantillaDocumentoWordDto {
+  id: number
+  nombreArchivo: string
+  tamanoBytes: number
+  fechaCarga: string // dd/MM/yyyy HH:mm:ss
+  activa: boolean
+}
+
+export interface PlantillaDocumentoWordRequestDto {
+  nombreArchivo: string
+  archivoBase64: string
 }

@@ -1,5 +1,6 @@
 package org.example.estaticos.service;
 
+import org.example.estaticos.dto.CatDocumentoDto;
 import org.example.estaticos.dto.CatTipoArquitecturaDto;
 import org.example.estaticos.dto.CatTipoPruebaDto;
 import org.example.estaticos.dto.MiniFormAmbDto;
@@ -22,6 +23,8 @@ public interface CatalogoImplantacionCache {
     List<CatTipoPruebaDto> listarTiposPrueba();
 
     List<CatTipoArquitecturaDto> listarTiposArquitectura();
+
+    List<CatDocumentoDto> listarDocumentos();
 
     TablasImplantacionDto tablasImplantacion();
 }

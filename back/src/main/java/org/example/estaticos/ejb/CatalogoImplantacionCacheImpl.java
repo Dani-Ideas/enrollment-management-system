@@ -15,7 +15,9 @@ import org.example.estaticos.dto.MiniFormAmbDto;
 import org.example.estaticos.dto.MiniFormEstDto;
 import org.example.estaticos.dto.MiniFormRespDto;
 import org.example.estaticos.dto.MiniFormSisDto;
+import org.example.estaticos.dto.CatDocumentoDto;
 import org.example.estaticos.dto.TablasImplantacionDto;
+import org.example.estaticos.repository.CatDocumentoRepository;
 import org.example.estaticos.repository.CatEtapaImplantacionRepository;
 import org.example.estaticos.repository.CatTipoArquitecturaRepository;
 import org.example.estaticos.repository.CatTipoPruebaRepository;
@@ -24,6 +26,7 @@ import org.example.estaticos.repository.MiniFormEstRepository;
 import org.example.estaticos.repository.MiniFormRespRepository;
 import org.example.estaticos.repository.MiniFormSisRepository;
 import org.example.estaticos.service.CatalogoImplantacionCache;
+import org.example.estaticos.mapper.CatDocumentoMapper;
 import org.example.estaticos.mapper.CatEtapaImplantacionMapper;
 import org.example.estaticos.mapper.CatTipoArquitecturaMapper;
 import org.example.estaticos.mapper.CatTipoPruebaMapper;
@@ -55,6 +58,8 @@ public class CatalogoImplantacionCacheImpl implements CatalogoImplantacionCache 
     private CatTipoArquitecturaRepository catTipoArquitecturaRepository;
     @Inject
     private CatEtapaImplantacionRepository catEtapaImplantacionRepository;
+    @Inject
+    private CatDocumentoRepository catDocumentoRepository;
 
     @Inject
     private MiniFormEstMapper miniFormEstMapper;
@@ -70,6 +75,8 @@ public class CatalogoImplantacionCacheImpl implements CatalogoImplantacionCache 
     private CatTipoArquitecturaMapper catTipoArquitecturaMapper;
     @Inject
     private CatEtapaImplantacionMapper catEtapaImplantacionMapper;
+    @Inject
+    private CatDocumentoMapper catDocumentoMapper;
 
     private final Map<Long, MiniFormEstDto> estados = new ConcurrentHashMap<>();
     private final Map<Long, MiniFormSisDto> sistemas = new ConcurrentHashMap<>();
@@ -78,6 +85,7 @@ public class CatalogoImplantacionCacheImpl implements CatalogoImplantacionCache 
     private final Map<Long, CatTipoPruebaDto> tiposPrueba = new ConcurrentHashMap<>();
     private final Map<Long, CatTipoArquitecturaDto> tiposArquitectura = new ConcurrentHashMap<>();
     private final Map<Long, CatEtapaImplantacionDto> etapas = new ConcurrentHashMap<>();
+    private final Map<Long, CatDocumentoDto> documentos = new ConcurrentHashMap<>();
 
     @PostConstruct
     private void precargar() {
@@ -90,12 +98,14 @@ public class CatalogoImplantacionCacheImpl implements CatalogoImplantacionCache 
                 .forEach(t -> tiposArquitectura.put(t.getId(), catTipoArquitecturaMapper.toDto(t)));
         catEtapaImplantacionRepository.findAll()
                 .forEach(e -> etapas.put(e.getId(), catEtapaImplantacionMapper.toDto(e)));
+        catDocumentoRepository.findAll()
+                .forEach(d -> documentos.put(d.getId(), catDocumentoMapper.toDto(d)));
 
         boolean algunoVacio = estados.isEmpty() || sistemas.isEmpty() || responsables.isEmpty()
                 || ambientes.isEmpty() || etapas.isEmpty();
         LOG.log(algunoVacio ? System.Logger.Level.WARNING : System.Logger.Level.INFO,
-                "Catalogos de implantacion en cache: {0} estados, {1} sistemas, {2} responsables, {3} ambientes, {4} tipos de prueba, {5} etapas",
-                estados.size(), sistemas.size(), responsables.size(), ambientes.size(), tiposPrueba.size(), etapas.size());
+                "Catalogos de implantacion en cache: {0} estados, {1} sistemas, {2} responsables, {3} ambientes, {4} tipos de prueba, {5} etapas, {6} documentos",
+                estados.size(), sistemas.size(), responsables.size(), ambientes.size(), tiposPrueba.size(), etapas.size(), documentos.size());
     }
 
     @Override
@@ -136,6 +146,12 @@ public class CatalogoImplantacionCacheImpl implements CatalogoImplantacionCache 
 
     @Override
     @Lock(LockType.READ)
+    public List<CatDocumentoDto> listarDocumentos() {
+        return List.copyOf(documentos.values());
+    }
+
+    @Override
+    @Lock(LockType.READ)
     public TablasImplantacionDto tablasImplantacion() {
         return new TablasImplantacionDto(
                 List.copyOf(estados.values()),
@@ -145,6 +161,7 @@ public class CatalogoImplantacionCacheImpl implements CatalogoImplantacionCache 
                 List.copyOf(tiposPrueba.values()),
                 List.copyOf(tiposArquitectura.values()),
                 List.copyOf(etapas.values()),
+                List.copyOf(documentos.values()),
                 List.<CatComponenteDto>of(),
                 List.<CatTipoSistemaUsoDto>of()
         );
