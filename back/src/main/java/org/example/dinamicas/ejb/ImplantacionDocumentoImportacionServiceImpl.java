@@ -18,14 +18,8 @@ import org.example.dinamicas.repository.ImplantacionDocumentoImportacionReposito
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.ImplantacionDocumentoImportacionService;
 import org.example.estaticos.mapper.CatDocumentoMapper;
-import org.example.estaticos.mapper.CatEtapaImplantacionMapper;
-import org.example.estaticos.mapper.MiniFormEstMapper;
 import org.example.estaticos.model.CatDocumentoEty;
-import org.example.estaticos.model.CatEtapaImplantacionEty;
-import org.example.estaticos.model.MiniFormEstEty;
 import org.example.estaticos.repository.CatDocumentoRepository;
-import org.example.estaticos.repository.CatEtapaImplantacionRepository;
-import org.example.estaticos.repository.MiniFormEstRepository;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -44,6 +38,7 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
     private static final String COL_ID_DOCUMENTO = "ID DOCUMENTO";
     private static final String COL_DOCUMENTO = "DOCUMENTO";
     private static final String COL_SOLUCION_TI = "SOLUCION TI";
+    private static final String COL_COMPLETO = "COMPLETO";
     private static final String COL_ESTADO = "ESTADO";
     private static final String COL_ETAPA = "ETAPA";
 
@@ -57,17 +52,9 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
     @Inject
     private CatDocumentoRepository catDocumentoRepository;
     @Inject
-    private MiniFormEstRepository miniFormEstRepository;
-    @Inject
-    private CatEtapaImplantacionRepository catEtapaImplantacionRepository;
-    @Inject
     private ImplantacionDocumentoImportacionMapper importacionMapper;
     @Inject
     private CatDocumentoMapper catDocumentoMapper;
-    @Inject
-    private MiniFormEstMapper miniFormEstMapper;
-    @Inject
-    private CatEtapaImplantacionMapper catEtapaImplantacionMapper;
 
     @Override
     public List<ImplantacionDocumentoImportacionDto> listarPorSolicitud(Long solicitudId) {
@@ -103,7 +90,7 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
 
         Map<String, Integer> columnas = ubicarColumnas(filas.get(0));
         List<PrevisualizacionImportacionDto.FilaRechazada> rechazadas = new ArrayList<>();
-        List<ImplantacionDocumentoImportacionDto> candidatas = new ArrayList<>();
+        List<PrevisualizacionImportacionDto.FilaLeida> candidatas = new ArrayList<>();
         int filasConDatos = 0;
 
         for (int i = 1; i < filas.size(); i++) {
@@ -117,7 +104,7 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
             int numeroFila = i + 1;
             String textoDocumento = celda(fila, columnas.get(COL_DOCUMENTO));
             try {
-                candidatas.add(resolverFila(dto.idImplantacion(), fila, columnas, textoDocumento));
+                candidatas.add(resolverFila(fila, columnas, textoDocumento));
             } catch (ReglaDeNegocioException | ReferenciaInvalidaException e) {
                 rechazadas.add(new PrevisualizacionImportacionDto.FilaRechazada(
                         numeroFila, textoDocumento, e.getMessage()));
@@ -129,13 +116,20 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
     }
 
     /**
-     * Una fila del Word -> un DTO armado a mano, SIN persistir.
+     * Una fila del Word -> una FilaLeida, SIN persistir y SIN tocar la base mas que para
+     * resolver el documento.
      *
-     * Se arma a mano y no con el mapper porque el mapper parte de una entidad guardada, y acá
-     * justamente no hay ninguna: lo único que hay son los catálogos resueltos.
+     * ❗ ESTADO Y ETAPA SE LEEN COMO TEXTO CRUDO y no se resuelven contra ningun catalogo.
+     *    SOL_R_IMPLANTACION_DOCUMENTO no tiene columnas para ellos, asi que resolverlos seria
+     *    validar -- y hacer fallar filas por -- datos que despues se tiran. Van tal cual
+     *    vinieron para que el usuario los vea en la verificacion, y mueren ahi.
+     *
+     *    Efecto secundario bueno: ya no hay forma de que una fila se rechace por el estado o
+     *    la etapa. Lo unico que puede rechazarla es el documento, que es lo unico que se
+     *    guarda.
      */
-    private ImplantacionDocumentoImportacionDto resolverFila(
-            Long solicitudId, List<String> fila, Map<String, Integer> columnas, String textoDocumento) {
+    private PrevisualizacionImportacionDto.FilaLeida resolverFila(
+            List<String> fila, Map<String, Integer> columnas, String textoDocumento) {
 
         String textoId = celda(fila, columnas.get(COL_ID_DOCUMENTO));
         if (textoDocumento.isBlank() && textoId.isBlank()) {
@@ -154,31 +148,12 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
                 ? porNombre(textoDocumento)
                 : porId(textoId, textoDocumento);
 
-        String textoEstado = celda(fila, columnas.get(COL_ESTADO));
-        if (textoEstado.isBlank()) {
-            throw new ReglaDeNegocioException("La columna Estado está vacía y es obligatoria");
-        }
-        MiniFormEstEty estado = miniFormEstRepository.findPorNombre(normalizar(textoEstado))
-                .orElseThrow(() -> new ReglaDeNegocioException(
-                        "El estado \"" + textoEstado + "\" no existe"));
-
-        // Etapa: el ÚNICO campo que puede quedar vacío.
-        String textoEtapa = celda(fila, columnas.get(COL_ETAPA));
-        CatEtapaImplantacionEty etapa = null;
-        if (!textoEtapa.isBlank()) {
-            etapa = catEtapaImplantacionRepository.findPorNombre(normalizar(textoEtapa))
-                    .orElseThrow(() -> new ReglaDeNegocioException(
-                            "La etapa \"" + textoEtapa + "\" no existe"));
-        }
-
-        boolean proyectoTi = leerSolucionTi(celda(fila, columnas.get(COL_SOLUCION_TI)), documento);
-
-        return new ImplantacionDocumentoImportacionDto(
-                solicitudId,
+        return new PrevisualizacionImportacionDto.FilaLeida(
                 catDocumentoMapper.toDto(documento),
-                miniFormEstMapper.toDto(estado),
-                etapa == null ? null : catEtapaImplantacionMapper.toDto(etapa),
-                proyectoTi);
+                leerCompleto(celda(fila, columnas.get(COL_COMPLETO))),
+                celda(fila, columnas.get(COL_ESTADO)),
+                celda(fila, columnas.get(COL_ETAPA)),
+                celda(fila, columnas.get(COL_SOLUCION_TI)));
     }
 
     // =========================================================================
@@ -216,9 +191,6 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
             SolNImplantacionEty solicitud, ImplantacionDocumentoImportacionRequestDto dto) {
 
         CatDocumentoEty documento = catDocumentoMapper.desdeId(dto.idDocumento());
-        MiniFormEstEty estado = miniFormEstMapper.desdeId(dto.idEstado());
-        // desdeId() devuelve null si el id es null: etapa es el único campo opcional.
-        CatEtapaImplantacionEty etapa = catEtapaImplantacionMapper.desdeId(dto.idEtapaImplantacion());
 
         ImplantacionDocumentoImportacionIdEty clave =
                 new ImplantacionDocumentoImportacionIdEty(solicitud.getId(), documento.getId());
@@ -226,10 +198,9 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
 
         if (existente.isPresent()) {
             ImplantacionDocumentoImportacionEty fila = existente.get();
-            // solicitud y documento son la clave: no se tocan.
-            fila.setEstado(estado);
-            fila.setEtapa(etapa);
-            fila.setProyectoTi(dto.proyectoTi());
+            // solicitud y documento son la clave: no se tocan. `completo` es lo unico que
+            // esta tabla tiene para actualizar.
+            fila.setCompleto(dto.completo());
             return importacionRepository.update(fila);
         }
 
@@ -237,9 +208,7 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
         nueva.setId(clave);
         nueva.setSolicitud(solicitud);
         nueva.setDocumento(documento);
-        nueva.setEstado(estado);
-        nueva.setEtapa(etapa);
-        nueva.setProyectoTi(dto.proyectoTi());
+        nueva.setCompleto(dto.completo());
         return importacionRepository.insert(nueva);
     }
 
@@ -263,6 +232,7 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
                 case COL_ID_DOCUMENTO, "ID", "ID_DOCUMENTO" ->
                         ubicadas.putIfAbsent(COL_ID_DOCUMENTO, i);
                 case COL_DOCUMENTO -> ubicadas.putIfAbsent(COL_DOCUMENTO, i);
+                case COL_COMPLETO -> ubicadas.putIfAbsent(COL_COMPLETO, i);
                 case COL_ESTADO -> ubicadas.putIfAbsent(COL_ESTADO, i);
                 case COL_ETAPA -> ubicadas.putIfAbsent(COL_ETAPA, i);
                 case COL_SOLUCION_TI, "PROYECTO TI", "SOLUCION DE TI" ->
@@ -279,22 +249,22 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
     }
 
     /**
-     * Solución TI. Si la celda viene vacia se toma el valor del catalogo, que es la fuente de
-     * verdad de si ese documento es de proyecto TI.
+     * `completo BIT NOT NULL`: la unica columna propia de SOL_R_IMPLANTACION_DOCUMENTO.
+     *
+     * Vacio cuenta como NO. La columna es NOT NULL y no hay un tercer estado, asi que una
+     * celda en blanco tiene que significar algo: significa "todavia no". Lo contrario --
+     * rechazar la fila -- obligaria a llenar las 26 filas de la plantilla para importar una.
      */
-    private boolean leerSolucionTi(String texto, CatDocumentoEty documento) {
+    private boolean leerCompleto(String texto) {
         String valor = normalizar(texto);
-        if (valor.isBlank()) {
-            return documento.isProyectoTi();
+        if (valor.isBlank() || NEGATIVOS.contains(valor)) {
+            return false;
         }
         if (AFIRMATIVOS.contains(valor)) {
             return true;
         }
-        if (NEGATIVOS.contains(valor)) {
-            return false;
-        }
         throw new ReglaDeNegocioException(
-                "No se entiende \"" + texto + "\" en Solución TI: poné Sí o No");
+                "No se entiende \"" + texto + "\" en Completo: poné Sí o No");
     }
 
     private CatDocumentoEty porNombre(String textoDocumento) {

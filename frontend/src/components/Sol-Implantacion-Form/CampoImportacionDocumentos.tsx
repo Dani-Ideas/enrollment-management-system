@@ -1,44 +1,18 @@
+import { DownloadIcon } from "lucide-react"
 import { CheckIcon, FileUpIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldLabel } from '@/components/ui/field'
-import { NativeSelect } from '@/components/ui/native-select'
 import { Spinner } from '@/components/ui/spinner'
-import { claseFaltante, type ConsultaEstados, type ConsultaEtapas } from './types'
 import { useImportacionDocumentos } from './useImportacionDocumentos'
 
-/**
- * 📥 IMPORTAR LA GRILLA DE DOCUMENTOS DESDE UN WORD.
- *
- * El recorrido son tres pantallas en una, y el orden importa:
- *
- *   1. Subir el .docx lleno (la plantilla se baja arriba, en CampoDocumentacion).
- *   2. ⭐ VERIFICAR lo que se chupó de la tabla. Nada está guardado todavía: acá el usuario
- *      compara contra su Word y corrige lo que haga falta.
- *   3. Confirmar. Recién ahí las filas llegan a la base.
- *
- * El .docx que sube el usuario NO se guarda: de él sólo salen los datos. El único Word que
- * vive en base es la plantilla en blanco.
- *
- * ⚠️ Esto no tiene nada que ver con IMPL_DOCUMENTO, que es el panel de arriba (el `completo`
- *    y el `comentario`). Acá se trabaja con CAT_DOCUMENTO, que es el catálogo de documentos
- *    esperados, y con IMPL_DOCUMENTO_IMPORTACION, que es la grilla importada.
- *
- * ⚠️ LA PLANTILLA ES ESTÁTICA: su tabla trae Id, Documento y Solución TI ya cargados, pero eso
- *    es un volcado de CAT_DOCUMENTO hecho a mano. No se regenera. Si se agregan documentos al
- *    catálogo, el admin tiene que rehacer el .docx y volver a subirlo — por eso la leyenda de
- *    abajo del botón de descarga, que es lo único que se lo dice al usuario.
- */
+const ARCHIVO_PLANTILLA = "plantilla-documentos.docx"
 export function CampoImportacionDocumentos({
   idImplantacion,
-  estadosQuery,
-  etapasQuery,
   disabled = false,
 }: {
   idImplantacion: number | null
-  estadosQuery: ConsultaEstados
-  etapasQuery: ConsultaEtapas
   disabled?: boolean
 }) {
   const imp = useImportacionDocumentos(idImplantacion)
@@ -55,16 +29,21 @@ export function CampoImportacionDocumentos({
     <div className="space-y-3 rounded-md border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-medium">Importar documentos desde Word</h4>
+        <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <a
+                href={`${import.meta.env.BASE_URL}${ARCHIVO_PLANTILLA}`}
+                download={ARCHIVO_PLANTILLA}
+              />
+            }
+          >
+            <DownloadIcon />
+            Descargar plantilla
+          </Button>
       </div>
-
-      {/* 📝 La descarga de la plantilla NO está acá: está arriba, en CampoDocumentacion.
-             El usuario necesita el archivo antes de tener nada que importar, y este panel
-             ni siquiera se muestra hasta que la solicitud esté guardada. */}
-      <p className="text-xs text-muted-foreground">
-        Subí el .docx con la tabla llena. No hace falta que sea la plantilla: alcanza
-        con que su primera tabla tenga una columna <strong>Id documento</strong> o{' '}
-        <strong>Documento</strong>, y opcionalmente Estado, Etapa y Solución TI.
-      </p>
 
       {/* ---------- PASO 1: subir ---------- */}
       {imp.estado === 'vacio' && (
@@ -78,8 +57,6 @@ export function CampoImportacionDocumentos({
             disabled={disabled || imp.leyendo}
             onChange={(e) => {
               const archivo = e.target.files?.[0]
-              // Se limpia el input para que elegir el MISMO archivo otra vez vuelva a
-              // disparar onChange (si no, el navegador lo considera "sin cambios").
               e.target.value = ''
               if (archivo) imp.previsualizar(archivo)
             }}
@@ -117,8 +94,9 @@ export function CampoImportacionDocumentos({
             <Alert variant="destructive">
               <TriangleAlertIcon />
               <AlertTitle>
-                {imp.rechazadas.length} fila
-                {imp.rechazadas.length === 1 ? '' : 's'} quedó afuera
+                {imp.rechazadas.length === 1
+                  ? '1 fila quedó afuera'
+                  : `${imp.rechazadas.length} filas quedaron afuera`}
               </AlertTitle>
               <AlertDescription>
                 <ul className="list-inside list-disc space-y-0.5">
@@ -140,6 +118,7 @@ export function CampoImportacionDocumentos({
                 <thead>
                   <tr className="border-b text-left">
                     <th className="p-2 font-medium">Documento</th>
+                    <th className="p-2 font-medium">Completo</th>
                     <th className="p-2 font-medium">Estado</th>
                     <th className="p-2 font-medium">Etapa</th>
                     <th className="p-2 font-medium">Solución TI</th>
@@ -148,79 +127,36 @@ export function CampoImportacionDocumentos({
                 <tbody>
                   {imp.filas.map((fila, indice) => (
                     <tr key={fila.idDocumento} className="border-b last:border-0">
-                      {/* El documento no se edita: es la clave de la fila y sale del
-                          catálogo, no de lo que el usuario escriba. */}
                       <td className="p-2">{fila.documento}</td>
                       <td className="p-2">
-                        <NativeSelect
-                          aria-label={`Estado de ${fila.documento}`}
-                          value={fila.idEstado === null ? '' : String(fila.idEstado)}
-                          onChange={(e) =>
-                            imp.cambiarFila(indice, {
-                              idEstado: e.target.value === '' ? null : Number(e.target.value),
-                            })
-                          }
-                          disabled={disabled || estadosQuery.isLoading}
-                          className={claseFaltante(fila.idEstado === null, true)}
-                        >
-                          <option value="">
-                            {estadosQuery.isLoading ? 'Cargando…' : 'Seleccioná…'}
-                          </option>
-                          {estadosQuery.data?.map((es) => (
-                            <option key={es.idEstado} value={es.idEstado}>
-                              {es.estado}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                      </td>
-                      <td className="p-2">
-                        {/* La ÚNICA columna que puede quedar vacía. */}
-                        <NativeSelect
-                          aria-label={`Etapa de ${fila.documento}`}
-                          value={
-                            fila.idEtapaImplantacion === null
-                              ? ''
-                              : String(fila.idEtapaImplantacion)
-                          }
-                          onChange={(e) =>
-                            imp.cambiarFila(indice, {
-                              idEtapaImplantacion:
-                                e.target.value === '' ? null : Number(e.target.value),
-                            })
-                          }
-                          disabled={disabled || etapasQuery.isLoading}
-                        >
-                          <option value="">Sin etapa</option>
-                          {etapasQuery.data?.map((et) => (
-                            <option key={et.id} value={et.id}>
-                              {et.nombre}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                      </td>
-                      <td className="p-2">
                         <Checkbox
-                          aria-label={`Solución TI de ${fila.documento}`}
-                          checked={fila.proyectoTi}
+                          aria-label={`${fila.documento} completo`}
+                          checked={fila.completo}
                           onCheckedChange={(v) =>
-                            imp.cambiarFila(indice, { proyectoTi: v === true })
+                            imp.cambiarFila(indice, { completo: v === true })
                           }
                           disabled={disabled}
                         />
+                      </td>
+                      <td className="p-2 text-muted-foreground">
+                        {fila.estado.trim() === '' ? '—' : fila.estado}
+                      </td>
+                      <td className="p-2 text-muted-foreground">
+                        {fila.etapa.trim() === '' ? '—' : fila.etapa}
+                      </td>
+                      <td className="p-2 text-muted-foreground">
+                        {fila.solucionTi.trim() === '' ? '—' : fila.solucionTi}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Estado, Etapa y Solución TI se leen del Word pero todavía no se guardan:
+                la tabla de documentos sólo registra si cada uno está completo, y eso se
+                marca acá. Se muestran para que verifiques que la lectura salió bien.
+              </p>
             </div>
-          )}
-
-          {imp.filasIncompletas > 0 && (
-            <p className="text-xs text-alerta-texto">
-              Faltan {imp.filasIncompletas} estado
-              {imp.filasIncompletas === 1 ? '' : 's'}: el estado es obligatorio en
-              todas las filas.
-            </p>
           )}
 
           <div className="flex flex-wrap gap-2">
@@ -279,8 +215,7 @@ export function CampoImportacionDocumentos({
             <thead>
               <tr className="border-b text-left">
                 <th className="p-2 font-medium">Documento</th>
-                <th className="p-2 font-medium">Estado</th>
-                <th className="p-2 font-medium">Etapa</th>
+                <th className="p-2 font-medium">Completo</th>
                 <th className="p-2 font-medium">Solución TI</th>
               </tr>
             </thead>
@@ -288,9 +223,8 @@ export function CampoImportacionDocumentos({
               {imp.importadas.map((d) => (
                 <tr key={d.documento.id} className="border-b last:border-0">
                   <td className="p-2">{d.documento.documento}</td>
-                  <td className="p-2">{d.estado.estado}</td>
-                  <td className="p-2">{d.etapa?.nombre ?? '—'}</td>
-                  <td className="p-2">{d.proyectoTi ? 'Sí' : 'No'}</td>
+                  <td className="p-2">{d.completo ? 'Sí' : 'No'}</td>
+                  <td className="p-2">{d.documento.proyectoTi ? 'Sí' : 'No'}</td>
                 </tr>
               ))}
             </tbody>

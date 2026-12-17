@@ -11,28 +11,42 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.estaticos.model.CatDocumentoEty;
-import org.example.estaticos.model.CatEtapaImplantacionEty;
-import org.example.estaticos.model.MiniFormEstEty;
 
 /**
- * IMPL_DOCUMENTO_IMPORTACION: las filas que entraron desde el Word, colgadas de la solicitud.
+ * SOL_R_IMPLANTACION_DOCUMENTO: que documentos del catalogo aplican a una solicitud y si
+ * cada uno esta completo.
  *
- * SUPUESTO, porque todavia no se sabe donde guarda esto el proyecto real: el nombre de la
- * tabla y su clave son una decision de aca. La clave es (ID_IMPLANTACION, ID_DOCUMENTO),
- * compuesta, porque CAT_DOCUMENTO define las filas que se esperan: una solicitud tiene como
- * mucho UNA fila por documento del catalogo. Eso hace que reimportar el mismo Word
- * actualice en vez de duplicar, que es lo que se quiere de una importacion.
+ * ⭐ ES EL DDL REAL, ya no un supuesto. El proyecto real la define asi:
  *
- * NO es IMPL_DOCUMENTO. Aquella es el panel 1:1 de la solicitud (completo + comentario);
- * esta es la grilla importada. Comparten la palabra "documento" y nada mas.
+ *     id_implantacion INT NOT NULL,
+ *     id_documento    INT NOT NULL,
+ *     completo        BIT NOT NULL,
+ *     PRIMARY KEY (id_implantacion, id_documento),
+ *     FK id_implantacion -> SOL_N_IMPLANTACION,
+ *     FK id_documento    -> CAT_DOCUMENTO
  *
- * `etapa` es la UNICA columna que puede venir vacia, tal como se pidio. Las demas son
- * obligatorias.
+ * El prefijo SOL_R_ no es decorativo: en el proyecto real SOL_N_* son las tablas de entidad
+ * y SOL_R_* las de relacion. Por eso conviven SOL_N_IMPLANTACION_DOCUMENTO (el panel 1:1,
+ * que aca es IMPL_DOCUMENTO) y esta. Son dos tablas distintas, no una.
+ *
+ * ❗ ACA HABIA TRES COLUMNAS QUE NO EXISTEN: ID_MINIFORMEST, ID_ETAPA_IMPLANTACION y
+ *    PROYECTO_TI. Las invente al no tener el DDL. La tabla real es una tabla de union pura:
+ *    la unica columna propia es `completo`. PROYECTO_TI existe, pero en CAT_DOCUMENTO, que
+ *    es el catalogo -- no en la relacion.
+ *
+ *    El Word SIGUE trayendo Estado y Etapa y el parser los SIGUE leyendo: viajan en la
+ *    previsualizacion para que el usuario los vea, y mueren ahi. No tienen columna todavia.
+ *    Cuando se sepa en que tabla van, el lugar para engancharlos es el servicio, no esta
+ *    entidad.
+ *
+ * La clave compuesta se mantiene porque era correcta: una solicitud tiene como mucho UNA
+ * fila por documento del catalogo, y eso hace que reimportar el mismo Word actualice en vez
+ * de duplicar.
  */
 @Getter
 @Setter
 @Entity
-@Table(name = "IMPL_DOCUMENTO_IMPORTACION")
+@Table(name = "SOL_R_IMPLANTACION_DOCUMENTO")
 public class ImplantacionDocumentoImportacionEty {
     @EmbeddedId
     private ImplantacionDocumentoImportacionIdEty id;
@@ -47,22 +61,9 @@ public class ImplantacionDocumentoImportacionEty {
     @JoinColumn(name = "ID_DOCUMENTO", nullable = false)
     private CatDocumentoEty documento;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "ID_MINIFORMEST", nullable = false)
-    private MiniFormEstEty estado;
-
-    /** Nullable a proposito: es el unico campo que el usuario puede dejar en blanco. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ID_ETAPA_IMPLANTACION")
-    private CatEtapaImplantacionEty etapa;
-
-    /**
-     * "Solución TI". Se guarda en la fila ademas de estar en CAT_DOCUMENTO porque el Word lo
-     * trae como columna: esta fila es el registro de lo que se importo, y el catalogo puede
-     * cambiar despues. Al importar, si la celda viene vacia se toma el valor del catalogo.
-     */
-    @Column(name = "PROYECTO_TI", nullable = false)
-    private boolean proyectoTi;
+    /** `completo BIT NOT NULL`: la unica columna propia de la tabla. */
+    @Column(name = "COMPLETO", nullable = false)
+    private boolean completo;
 
     public ImplantacionDocumentoImportacionEty() {
     }

@@ -781,8 +781,6 @@ export function FormularioImplantaciones({
                  resuelto. Se reusa el de contextoSolicitud, que en "crear" espera a que el
                  alta vuelva del backend antes de tener número. */
               idImplantacion={contextoSolicitud.solicitudId}
-              estadosQuery={estadosQuery}
-              etapasQuery={etapasQuery}
               disabled={soloLectura}
             />
             {/* El aviso de versiones ya NO se edita aca: tiene su propio paso al final

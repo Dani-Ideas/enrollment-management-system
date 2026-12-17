@@ -4,8 +4,6 @@ import type {
   CatDocumentoDto,
   ConfirmarImportacionRequestDto,
   ImportarDocumentosWordRequestDto,
-  PlantillaDocumentoWordDto,
-  PlantillaDocumentoWordRequestDto,
   PrevisualizacionImportacionDto,
   SolNImplantacionDocumentoImportacionDto,
   SolNImplantacionDocumentoImportacionRequestDto,
@@ -80,7 +78,6 @@ const RUTAS = {
 
   // Importación de la grilla de documentos desde Word, y la plantilla .docx que se descarga.
   solicitudesImplDocumentoImportacion: '/solicitudesImplDocumentoImportacion',
-  plantillaDocumentoWord: '/plantillaDocumentoWord',
 
   // Solicitudes de Nueva Implantación
   solicitudesNImplDocumento: '/solicitudesNImplDocumento',
@@ -579,50 +576,20 @@ export const CAT_DOCUMENTO_QUERY = {
 };
 
 // =============================================================================
-// 📝 PLANTILLA WORD  (PLANTILLA_DOCUMENTO_WORD)
+// 📝 LA PLANTILLA .DOCX NO TIENE API
 // =============================================================================
-
-/**
- * GET /api/v2/plantillaDocumentoWord
- *
- * Los metadatos de la plantilla vigente. El backend responde 204 cuando todavía no se subió
- * ninguna, y axios entrega eso como un cuerpo vacío: se traduce a null acá para que la
- * pantalla no tenga que mirar códigos de estado.
- */
-export function fetchPlantillaDocumentoWord(): Promise<PlantillaDocumentoWordDto | null> {
-  return axiosClient
-      .get<PlantillaDocumentoWordDto | ''>(`${V2}${RUTAS.plantillaDocumentoWord}`)
-      .then((res) => (res.status === 204 || !res.data ? null : (res.data as PlantillaDocumentoWordDto)));
-}
-
-export const PLANTILLA_DOCUMENTO_WORD_QUERY = {
-  queryKey: ['plantillaDocumentoWord'] as const,
-  queryFn: fetchPlantillaDocumentoWord,
-};
-
-/**
- * GET /api/v2/plantillaDocumentoWord/{id}/archivo
- *
- * Los bytes del .docx. Vuelve como Blob, no como JSON: es lo que después se le pasa a
- * URL.createObjectURL para disparar la descarga.
- */
-export function descargarPlantillaDocumentoWord(id: number): Promise<Blob> {
-  return axiosClient
-      .get<Blob>(`${V2}${RUTAS.plantillaDocumentoWord}/${id}/archivo`, { responseType: 'blob' })
-      .then((res) => res.data);
-}
-
-/** PUT /api/v2/plantillaDocumentoWord -- sube una plantilla y la deja vigente. */
-export function guardarPlantillaDocumentoWord(
-  dto: PlantillaDocumentoWordRequestDto,
-): Promise<PlantillaDocumentoWordDto> {
-  return axiosClient
-      .put<PlantillaDocumentoWordDto>(`${V2}${RUTAS.plantillaDocumentoWord}`, dto)
-      .then((res) => res.data);
-}
+//
+// Es un archivo estático en frontend/public/plantilla-documentos.docx. Vite copia esa
+// carpeta al build, así que termina servido bajo el base del proyecto y empaquetado en el
+// WAR -- o sea dentro del EAR. CampoDocumentacion lo baja con un <a download> y listo.
+//
+// Acá vivían fetchPlantillaDocumentoWord, PLANTILLA_DOCUMENTO_WORD_QUERY,
+// descargarPlantillaDocumentoWord y guardarPlantillaDocumentoWord, contra la tabla
+// PLANTILLA_DOCUMENTO_WORD. Se borró todo: la plantilla se reemplaza cambiando el archivo
+// del repo y recompilando, no subiéndola desde la pantalla.
 
 // =============================================================================
-// 📥 IMPORTACIÓN DE DOCUMENTOS DESDE WORD  (IMPL_DOCUMENTO_IMPORTACION)
+// 📥 IMPORTACIÓN DE DOCUMENTOS DESDE WORD  (SOL_R_IMPLANTACION_DOCUMENTO)
 // =============================================================================
 //
 // ⭐ SON DOS LLAMADAS, y la separación es el punto:

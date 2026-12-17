@@ -1,23 +1,22 @@
 package org.example.dinamicas.dto;
 
 import org.example.estaticos.dto.CatDocumentoDto;
-import org.example.estaticos.dto.CatEtapaImplantacionDto;
-import org.example.estaticos.dto.MiniFormEstDto;
 
 import java.io.Serializable;
 
 /**
- * Una fila importada. Los catalogos van anidados, como en el resto de las respuestas de este
- * contrato: la pantalla necesita el id para preseleccionar el <select> y el texto para
- * mostrarlo.
+ * Una fila de SOL_R_IMPLANTACION_DOCUMENTO: el documento del catalogo y si esta completo.
  *
- * `etapa` puede venir null: es el unico campo opcional.
+ * El catalogo va anidado, como en el resto de las respuestas de este contrato: la pantalla
+ * necesita el id para identificar la fila y el texto para mostrarla.
+ *
+ * ❗ No lleva estado ni etapa. La tabla real no los tiene (ver
+ *    ImplantacionDocumentoImportacionEty). Lo que el Word trae bajo esos nombres viaja solo
+ *    en PrevisualizacionImportacionDto.FilaLeida, que no se persiste.
  */
 public record ImplantacionDocumentoImportacionDto(
         Long idImplantacion,
         CatDocumentoDto documento,
-        MiniFormEstDto estado,
-        CatEtapaImplantacionDto etapa,
-        boolean proyectoTi
+        boolean completo
 ) implements Serializable {
 }

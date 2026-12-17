@@ -19,6 +19,13 @@ public record ImplantacionVerificacionDto(
         List<ImplantacionPruebaDto> pruebas,
         ImplantacionDocumentoDto documento,
         ImplantacionAvisoVersionDto avisoVersiones,
-        ImplantacionVoBoDto voBo
+        ImplantacionVoBoDto voBo,
+        // 📄 La grilla importada desde Word (SOL_R_IMPLANTACION_DOCUMENTO).
+        //
+        // Siempre es el total de la solicitud, nunca "lo creado en esta llamada": esta tabla
+        // no tiene ruta de envio agregado, se escribe por su propio /confirmar.
+        //
+        // ⚠️ NO confundir con `documento`, que es IMPL_DOCUMENTO, el panel 1:1 de arriba.
+        List<ImplantacionDocumentoImportacionDto> documentosImportados
 ) implements Serializable {
 }

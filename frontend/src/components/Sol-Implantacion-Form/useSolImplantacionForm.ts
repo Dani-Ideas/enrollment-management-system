@@ -572,8 +572,8 @@ export function useSolImplantacionForm({
   // arrancaran vacios -- como arrancaban antes de que existiera este GET -- el primer envio
   // borraria el checklist y las pruebas que la solicitud ya tenia.
   //
-  // El Vo.Bo. viene en la misma respuesta, asi que se siembra en la cache y el paso de
-  // Vo.Bo. lo muestra sin pedir nada mas.
+  // El Vo.Bo. y la grilla importada vienen en la misma respuesta, asi que se siembran en la
+  // cache y sus pasos las muestran sin pedir nada mas.
   const cargarVerificacionMutation = useMutation({
     mutationFn: (id: number) => fetchImplantacionVerificacion(id),
     onSuccess: (data) => {
@@ -593,6 +593,12 @@ export function useSolImplantacionForm({
       //    `guardada`), que es lo unico que la pantalla necesita.
       setHuellaGuardada(huellasDe(cargado))
       queryClient.setQueryData(['vobo', data.idImplantacion], data.voBo)
+      // Lo mismo con la grilla importada: viene en esta respuesta, así que el panel de
+      // importación la encuentra en la caché y se ahorra su propio GET.
+      queryClient.setQueryData(
+        ['documentosImportados', data.idImplantacion],
+        data.documentosImportados,
+      )
     },
   })
 

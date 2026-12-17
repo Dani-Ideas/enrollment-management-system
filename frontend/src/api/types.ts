@@ -525,6 +525,14 @@ export interface SolNImplantacionVerificacionDto {
   documento: SolNImplantacionDocumentoDto | null
   avisoVersiones: SolNImplantacionAvisoVersionesDto | null
   voBo: SolNImplantacionVOBODto | null
+  // 📄 La grilla importada desde Word (SOL_R_IMPLANTACION_DOCUMENTO).
+  //
+  // Siempre es el total de la solicitud. No confundir con `documento`, que es el panel 1:1
+  // IMPL_DOCUMENTO (el `completo` + `comentario`).
+  //
+  // useSolImplantacionForm la siembra en la caché bajo ['documentosImportados', id], así
+  // que useImportacionDocumentos la encuentra sin pedirla de nuevo.
+  documentosImportados: SolNImplantacionDocumentoImportacionDto[]
 }
 
 // =============================================================================
@@ -650,7 +658,7 @@ export interface CatDocumentoDto {
   proyectoTi: boolean
 }
 
-// IMPL_DOCUMENTO_IMPORTACION
+// SOL_R_IMPLANTACION_DOCUMENTO
 //   ID_IMPLANTACION         PK + FK -> SOL_N_IMPLANTACION   NOT NULL  ┐ PK COMPUESTA
 //   ID_DOCUMENTO            PK + FK -> CAT_DOCUMENTO        NOT NULL  ┘
 //   ID_MINIFORMEST          FK -> MINIFORMEST               NOT NULL
@@ -661,21 +669,38 @@ export interface CatDocumentoDto {
 //    se sabe dónde guarda esto el proyecto real. La clave es compuesta porque CAT_DOCUMENTO
 //    define las filas esperadas: una solicitud tiene como mucho UNA fila por documento del
 //    catálogo, y así reimportar actualiza en vez de duplicar.
+// Una fila de SOL_R_IMPLANTACION_DOCUMENTO tal como vuelve de la base.
+//
+// ⚠️ TRES CAMPOS SE FUERON: estado, etapa y proyectoTi. La tabla real no los tiene — es una
+//    tabla de unión pura (id_implantacion, id_documento, completo). `proyectoTi` sigue
+//    existiendo, pero dentro de `documento`, porque es columna de CAT_DOCUMENTO.
 export interface SolNImplantacionDocumentoImportacionDto {
   idImplantacion: number
   documento: CatDocumentoDto
-  estado: CatEstadoDto
-  etapa: CatEtapaImplantacionDto | null
-  proyectoTi: boolean
+  completo: boolean
 }
 
-// Una fila lista para guardar. `idEtapaImplantacion` es el único que admite null.
+// Una fila lista para guardar. Es el DTO que llega a la base: por eso no lleva estado ni
+// etapa, aunque el Word los traiga.
 export interface SolNImplantacionDocumentoImportacionRequestDto {
   idImplantacion: number
   idDocumento: number
-  idEstado: number
-  idEtapaImplantacion: number | null
-  proyectoTi: boolean
+  completo: boolean
+}
+
+// ⭐ Una fila TAL COMO SE LEYÓ DEL WORD, que no es lo mismo que una fila guardable.
+//
+//    `estado`, `etapa` y `solucionTi` vienen como texto crudo, sin resolver contra ningún
+//    catálogo, y NO se persisten: SOL_R_IMPLANTACION_DOCUMENTO no tiene columnas para ellos.
+//    Se muestran en la verificación para que el usuario compare contra su documento y nada
+//    más. Están acá, en un tipo aparte del request, justamente para que no se puedan mandar
+//    a guardar por accidente.
+export interface FilaLeidaImportacionDto {
+  documento: CatDocumentoDto
+  completo: boolean
+  estado: string
+  etapa: string
+  solucionTi: string
 }
 
 // ⭐ PASO 1 de la importación: subir el .docx. El archivo va en base64 dentro del JSON
@@ -698,7 +723,7 @@ export interface PrevisualizacionImportacionDto {
   filasLeidas: number
   validas: number
   rechazadas: FilaRechazadaImportacionDto[]
-  filas: SolNImplantacionDocumentoImportacionDto[]
+  filas: FilaLeidaImportacionDto[]
 }
 
 // `numeroFila` cuenta como lo ve el usuario en Word: el encabezado es la fila 1.
@@ -716,29 +741,19 @@ export interface ConfirmarImportacionRequestDto {
 }
 
 // =============================================================================
-// 📝 PLANTILLA_DOCUMENTO_WORD
+// 📝 LA PLANTILLA .DOCX NO TIENE DTO
 // =============================================================================
 //
-// El .docx que el usuario se baja, llena y vuelve a subir. Vive en base y no en el WAR para
-// poder cambiarlo sin redesplegar el EAR.
+// Es un archivo estático en frontend/public/plantilla-documentos.docx, no una fila en base.
+// Vite lo copia al WAR al compilar, así que viaja dentro del EAR y se baja con un
+// <a download> desde CampoDocumentacion. No hay endpoint ni tipo que mantener.
 //
-// ⚠️ ES ESTÁTICA. Su tabla trae la columna Documento ya cargada, pero eso es un volcado de
-//    CAT_DOCUMENTO hecho A MANO: no se regenera ni se sincroniza. Si se agregan documentos al
-//    catálogo, el admin tiene que rehacer el .docx y volver a subirlo.
+// ⚠️ SIGUE SIENDO ESTÁTICA en el sentido que importa: su tabla es un volcado de
+//    CAT_DOCUMENTO hecho A MANO. No se regenera. Si se agregan documentos al catálogo, hay
+//    que rehacer el .docx y volver a compilar.
 //
 //    La desincronización no rompe nada en silencio: una fila cuyo documento no esté en el
 //    catálogo se rechaza en la previsualización, con su motivo y su número de fila.
 //
-// No hay DELETE: subir una plantilla nueva desactiva la anterior, no la borra.
-export interface PlantillaDocumentoWordDto {
-  id: number
-  nombreArchivo: string
-  tamanoBytes: number
-  fechaCarga: string // dd/MM/yyyy HH:mm:ss
-  activa: boolean
-}
-
-export interface PlantillaDocumentoWordRequestDto {
-  nombreArchivo: string
-  archivoBase64: string
-}
+// Acá estaban PlantillaDocumentoWordDto y PlantillaDocumentoWordRequestDto, contra la tabla
+// PLANTILLA_DOCUMENTO_WORD. Se borró el slice entero.

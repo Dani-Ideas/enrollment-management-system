@@ -2,14 +2,13 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   archivoABase64,
-  CATALOGOS_GENERALES_QUERY,
   confirmarImportacionDocumentos,
   fetchDocumentosImportados,
   previsualizarImportacionDocumentos,
 } from '@/api/client'
 import type {
+  FilaLeidaImportacionDto,
   FilaRechazadaImportacionDto,
-  SolNImplantacionDocumentoImportacionDto,
   SolNImplantacionDocumentoImportacionRequestDto,
 } from '@/api/types'
 
@@ -34,13 +33,22 @@ import type {
  */
 export type EstadoImportacion = 'vacio' | 'verificando' | 'guardado'
 
-/** Una fila en revisión: lo que vino del Word, ya editable por el usuario. */
+/**
+ * Una fila en revisión: lo que vino del Word, ya editable por el usuario.
+ *
+ * ⚠️ SÓLO `completo` SE GUARDA. SOL_R_IMPLANTACION_DOCUMENTO es (id_implantacion,
+ *    id_documento, completo) y nada más, así que `estado`, `etapa` y `solucionTi` son el
+ *    texto crudo del Word, se muestran para que el usuario compare contra su documento, y se
+ *    descartan al confirmar. Son `string` y no ids justamente para que se note: no hay
+ *    catálogo detrás ni nada que preseleccionar.
+ */
 export interface FilaEnRevision {
   idDocumento: number
   documento: string
-  proyectoTi: boolean
-  idEstado: number | null
-  idEtapaImplantacion: number | null
+  completo: boolean
+  estado: string
+  etapa: string
+  solucionTi: string
 }
 
 export function useImportacionDocumentos(idImplantacion: number | null) {
@@ -51,11 +59,14 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
   const [rechazadas, setRechazadas] = useState<FilaRechazadaImportacionDto[]>([])
   const [nombreArchivo, setNombreArchivo] = useState<string | null>(null)
 
-  // CAT_DOCUMENTO viene dentro del bundle de catálogos generales, no por su propio GET: así
-  // la pantalla no hace un viaje extra por un catálogo que ya llega con los demás.
-  const catalogosQuery = useQuery(CATALOGOS_GENERALES_QUERY)
-  // 📝 La plantilla .docx NO se maneja acá: vive en usePlantillaDocumentoWord, porque no
-  //    depende de la solicitud y su botón de descarga está en CampoDocumentacion, arriba.
+  // 📝 Acá se leía CAT_DOCUMENTO del bundle de catálogos (`lstCatDocumento`) para poblar los
+  //    <select> de Estado y Etapa. Ya no hay <select>: esas dos columnas no se guardan, así
+  //    que la pantalla muestra el texto del Word y listo. El bundle sigue trayendo
+  //    lstCatDocumento para quien lo necesite.
+  //
+  // 📝 La plantilla .docx no se maneja acá ni en ningún hook: es un archivo estático en
+  //    frontend/public/ y se baja con un <a download> desde CampoDocumentacion. Este hook se
+  //    ocupa del Word YA LLENO que sube el usuario, que es otra cosa.
 
   // Lo que la solicitud YA tiene importado. Se pide aparte de la previsualización: son cosas
   // distintas -- esto está en la base, aquello todavía no.
@@ -107,27 +118,21 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
     )
   }
 
-  /** Una fila sin estado no se puede guardar: ID_MINIFORMEST es NOT NULL. */
-  function filaCompleta(f: FilaEnRevision): boolean {
-    return f.idEstado !== null
-  }
-
-  const filasIncompletas = filas.filter((f) => !filaCompleta(f)).length
+  // ⭐ YA NO HAY FILAS "INCOMPLETAS". Antes una fila sin estado no se podía guardar porque
+  //    ID_MINIFORMEST era NOT NULL; esa columna no existe. Lo único que se guarda es
+  //    `completo`, que es un booleano con default, así que toda fila que resolvió su
+  //    documento es guardable.
   const sePuedeConfirmar =
-    estado === 'verificando' &&
-    filas.length > 0 &&
-    filasIncompletas === 0 &&
-    !confirmarMutation.isPending
+    estado === 'verificando' && filas.length > 0 && !confirmarMutation.isPending
 
   function confirmar() {
     if (idImplantacion === null) return
+    // Se mandan idDocumento y completo, y nada más: es exactamente lo que la tabla tiene.
     confirmarMutation.mutate(
-      filas.filter(filaCompleta).map((f) => ({
+      filas.map((f) => ({
         idImplantacion,
         idDocumento: f.idDocumento,
-        idEstado: f.idEstado as number,
-        idEtapaImplantacion: f.idEtapaImplantacion,
-        proyectoTi: f.proyectoTi,
+        completo: f.completo,
       })),
     )
   }
@@ -146,9 +151,7 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
     filas,
     rechazadas,
     nombreArchivo,
-    filasIncompletas,
     sePuedeConfirmar,
-    documentos: catalogosQuery.data?.lstCatDocumento ?? [],
     importadas: importadasQuery.data ?? [],
     leyendo: previsualizarMutation.isPending,
     guardando: confirmarMutation.isPending,
@@ -160,13 +163,14 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
   }
 }
 
-function aFilaEnRevision(d: SolNImplantacionDocumentoImportacionDto): FilaEnRevision {
+function aFilaEnRevision(d: FilaLeidaImportacionDto): FilaEnRevision {
   return {
     idDocumento: d.documento.id,
     documento: d.documento.documento,
-    proyectoTi: d.proyectoTi,
-    idEstado: d.estado.idEstado,
-    idEtapaImplantacion: d.etapa === null ? null : d.etapa.id,
+    completo: d.completo,
+    estado: d.estado,
+    etapa: d.etapa,
+    solucionTi: d.solucionTi,
   }
 }
 

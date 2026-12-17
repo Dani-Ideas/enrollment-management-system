@@ -11,7 +11,6 @@ import org.example.dinamicas.rest.ImplantacionDocumentoImportacionController;
 import org.example.dinamicas.rest.ImplantacionAvisoVersionController;
 import org.example.dinamicas.rest.ImplantacionVoBoController;
 import org.example.dinamicas.rest.ImplantacionVerificacionController;
-import org.example.dinamicas.rest.PlantillaDocumentoWordController;
 import org.example.dinamicas.rest.CorreosController;
 import org.glassfish.jersey.server.ResourceConfig;
 
@@ -62,10 +61,13 @@ public class ApplicationConfig extends ResourceConfig {
         //    cambios.
         public static final String SOLICITUDES_VERIFICACION = V2 + "/solicitudesImplVerificacion";
 
-        // La grilla de documentos importada desde Word, y la plantilla .docx que se descarga.
+        // La grilla de documentos importada desde Word.
+        //
+        // La PLANTILLA .docx no tiene endpoint: es un archivo estatico en frontend/public/
+        // que Vite copia al WAR, asi que viaja dentro del EAR y se baja con un <a download>.
+        // Hubo un /v2/plantillaDocumentoWord con su tabla y su servicio; se borro entero.
         public static final String SOLICITUDES_DOCUMENTO_IMPORTACION =
                 V2 + "/solicitudesImplDocumentoImportacion";
-        public static final String PLANTILLA_DOCUMENTO_WORD = V2 + "/plantillaDocumentoWord";
 
         // 📋 PLANTILLAS DE CHECKLIST: presets GLOBALES, no cuelgan de ninguna solicitud.
         public static final String PLANTILLAS_CHECKLIST = V2 + "/solicitudesImplChecklistTemplates";
@@ -96,7 +98,6 @@ public class ApplicationConfig extends ResourceConfig {
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VERIFICACION, ImplantacionVerificacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_DOCUMENTO_IMPORTACION,
                 ImplantacionDocumentoImportacionController.class);
-        REGISTRO_ACTIVO.put(Endpoints.PLANTILLA_DOCUMENTO_WORD, PlantillaDocumentoWordController.class);
         REGISTRO_ACTIVO.put(Endpoints.PLANTILLAS_CHECKLIST, ImplantacionChecklistTemplateController.class);
         REGISTRO_ACTIVO.put(Endpoints.CATALOGOS_IMPLANTACION, CatalogosImplantacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.CORREOS, CorreosController.class);

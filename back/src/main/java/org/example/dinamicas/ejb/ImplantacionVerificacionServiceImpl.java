@@ -7,6 +7,7 @@ import org.example.dinamicas.dto.ImplantacionVerificacionDto;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.ImplantacionAvisoVersionService;
 import org.example.dinamicas.service.ImplantacionChecklistService;
+import org.example.dinamicas.service.ImplantacionDocumentoImportacionService;
 import org.example.dinamicas.service.ImplantacionDocumentoService;
 import org.example.dinamicas.service.ImplantacionPruebaService;
 import org.example.dinamicas.service.ImplantacionVerificacionService;
@@ -43,6 +44,8 @@ public class ImplantacionVerificacionServiceImpl implements ImplantacionVerifica
     private ImplantacionAvisoVersionService avisoVersionService;
     @Inject
     private ImplantacionVoBoService voBoService;
+    @Inject
+    private ImplantacionDocumentoImportacionService documentoImportacionService;
 
     // ⭐ GET: el estado completo, sin escribir nada.
     //
@@ -61,6 +64,10 @@ public class ImplantacionVerificacionServiceImpl implements ImplantacionVerifica
                 pruebaService.listarPorSolicitud(solicitudId),
                 documentoService.buscarPorSolicitud(solicitudId),
                 avisoVersionService.buscarPorSolicitud(solicitudId),
-                voBoService.buscarPorSolicitudONulo(solicitudId));
+                voBoService.buscarPorSolicitudONulo(solicitudId),
+                // Clave compuesta (ID_IMPLANTACION, ID_DOCUMENTO): por eso se busca por la
+                // mitad de la clave y vuelve una lista, igual que pruebas. El @Query del
+                // repositorio navega i.id.idImplantacion.
+                documentoImportacionService.listarPorSolicitud(solicitudId));
     }
 }
