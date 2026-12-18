@@ -9,6 +9,7 @@ import org.example.dinamicas.model.ImplantacionDocumentoImportacionIdEty;
 
 import java.util.List;
 
+// 🐯 IMPORTACION DE DOCUMENTOS DESDE WORD.
 @Repository
 public interface ImplantacionDocumentoImportacionRepository
         extends CrudRepository<ImplantacionDocumentoImportacionEty, ImplantacionDocumentoImportacionIdEty> {

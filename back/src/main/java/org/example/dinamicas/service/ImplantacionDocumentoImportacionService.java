@@ -9,7 +9,7 @@ import org.example.dinamicas.dto.PrevisualizacionImportacionDto;
 import java.util.List;
 
 /**
- * El CRU de las filas importadas: Crear/actualizar (son lo mismo, upsert por la clave),
+ * 🐯 El CRU de las filas importadas: Crear/actualizar (son lo mismo, upsert por la clave),
  * Read, Update. Sin Delete, como el resto del proyecto.
  *
  * LA IMPORTACION SON DOS PASOS, y la separacion es el punto:

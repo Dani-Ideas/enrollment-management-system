@@ -13,7 +13,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * CAT_DOCUMENTO: el catalogo de documentos que se esperan.
+ * 🐯 CAT_DOCUMENTO: el catalogo de documentos que se esperan.
  *
  * NO confundir con ImplantacionDocumentoEty (IMPL_DOCUMENTO). Los CAT_* son cosas ya
  * prehechas; IMPL_DOCUMENTO es el documento real de una solicitud, con su `completo` y su

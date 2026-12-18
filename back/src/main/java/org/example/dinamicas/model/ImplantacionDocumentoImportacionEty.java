@@ -13,7 +13,7 @@ import lombok.Setter;
 import org.example.estaticos.model.CatDocumentoEty;
 
 /**
- * SOL_R_IMPLANTACION_DOCUMENTO: que documentos del catalogo aplican a una solicitud y si
+ * 🐯 SOL_R_IMPLANTACION_DOCUMENTO: que documentos del catalogo aplican a una solicitud y si
  * cada uno esta completo.
  *
  * ⭐ ES EL DDL REAL, ya no un supuesto. El proyecto real la define asi:

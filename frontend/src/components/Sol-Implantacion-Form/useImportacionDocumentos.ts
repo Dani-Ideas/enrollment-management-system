@@ -13,7 +13,7 @@ import type {
 } from '@/api/types'
 
 /**
- * 📥 LA IMPORTACIÓN DE DOCUMENTOS DESDE WORD, EN TRES ESTADOS.
+ * 🐯 📥 LA IMPORTACIÓN DE DOCUMENTOS DESDE WORD, EN TRES ESTADOS.
  *
  *   'vacio'       -- todavía no se subió nada
  *   'verificando' -- se leyó el .docx y las filas están en pantalla para que el usuario las

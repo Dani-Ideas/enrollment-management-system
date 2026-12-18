@@ -10,7 +10,7 @@ import org.mapstruct.MappingConstants;
 import java.util.List;
 
 /**
- * Solo el camino de salida. La entrada no pasa por MapStruct: para armar una fila hay que
+ * 🐯 Solo el camino de salida. La entrada no pasa por MapStruct: para armar una fila hay que
  * resolver el documento y decidir que hacer con cada celda del Word, y eso vive en el
  * service, donde se puede rechazar una fila sin tumbar las demas.
  *

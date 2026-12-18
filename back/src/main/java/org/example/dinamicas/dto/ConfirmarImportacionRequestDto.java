@@ -8,7 +8,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * El paso 2: lo que el usuario verifico y acepta guardar.
+ * 🐯 El paso 2: lo que el usuario verifico y acepta guardar.
  *
  * No se vuelve a mandar el Word. Lo que viaja son las filas YA REVISADAS -- puede que
  * editadas en pantalla respecto de lo que se chupo del documento -- y eso es a proposito: lo

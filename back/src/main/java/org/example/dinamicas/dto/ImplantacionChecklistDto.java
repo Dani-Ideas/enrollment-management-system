@@ -8,7 +8,9 @@ import java.io.Serializable;
 
 public record ImplantacionChecklistDto(
         Long id,
-        Long idImplantacion,
+        // ❗ La solicitud COMPLETA, no su id, aunque el nombre diga `id`. Es lo que espera
+        //    el front (SolNImplantacionChecklistDto). Era `Long idImplantacion`.
+        SolNImplantacionDto idImplantacion,
         CatEtapaImplantacionDto idEtapaImplantacion,
         MiniFormEstDto idEstado,
         MiniFormRespDto idResponsable,

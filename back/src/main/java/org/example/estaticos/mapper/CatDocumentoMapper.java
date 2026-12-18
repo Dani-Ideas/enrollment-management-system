@@ -10,6 +10,7 @@ import org.mapstruct.MappingConstants;
 
 import java.util.List;
 
+// 🐯 IMPORTACION DE DOCUMENTOS DESDE WORD.
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI)
 public abstract class CatDocumentoMapper {
     @Inject

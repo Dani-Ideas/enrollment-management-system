@@ -10,7 +10,7 @@ import lombok.Setter;
 import java.io.Serializable;
 
 /**
- * Clave primaria de SOL_R_IMPLANTACION_DOCUMENTO: (ID_IMPLANTACION, ID_DOCUMENTO).
+ * 🐯 Clave primaria de SOL_R_IMPLANTACION_DOCUMENTO: (ID_IMPLANTACION, ID_DOCUMENTO).
  *
  * Misma forma que SolNImplantacionPruebasIdEty. Sin @Column: las columnas las nombran los
  * @JoinColumn de las relaciones que cada campo mapea con @MapsId.

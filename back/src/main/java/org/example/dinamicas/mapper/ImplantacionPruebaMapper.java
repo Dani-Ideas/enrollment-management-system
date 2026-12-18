@@ -12,12 +12,14 @@ import org.mapstruct.MappingConstants;
 import org.mapstruct.MappingTarget;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI,
-        uses = {MiniFormEstMapper.class, CatTipoPruebaMapper.class})
+        uses = {MiniFormEstMapper.class, CatTipoPruebaMapper.class,
+                SolNImplantacionMapper.class})
 public interface ImplantacionPruebaMapper extends RequestResponseMapper<ImplantacionPruebaEty, ImplantacionPruebaRequestDto, ImplantacionPruebaDto> {
     @Override
-    @Mapping(target = "idImplantacion", source = "solicitud.id")
-    @Mapping(target = "idTipoPrueba", source = "tipoPrueba")
-    @Mapping(target = "idEstado", source = "estado")
+    // Los tres nombres del contrato: `implantacion` (objeto entero), `prueba`, `estado`.
+    // `estado` ya coincide con el campo de la entidad, asi que no necesita @Mapping.
+    @Mapping(target = "implantacion", source = "solicitud")
+    @Mapping(target = "prueba", source = "tipoPrueba")
     ImplantacionPruebaDto toDto(ImplantacionPruebaEty entidad);
 
     @Override

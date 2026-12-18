@@ -14,10 +14,13 @@ import org.mapstruct.MappingConstants;
 import org.mapstruct.MappingTarget;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI,
-        uses = {MiniFormEstMapper.class, MiniFormRespMapper.class, CatEtapaImplantacionMapper.class})
+        uses = {MiniFormEstMapper.class, MiniFormRespMapper.class, CatEtapaImplantacionMapper.class,
+                SolNImplantacionMapper.class})
 public interface ImplantacionChecklistMapper extends RequestResponseMapper<ImplantacionChecklistEty, ImplantacionChecklistRequestDto, ImplantacionChecklistDto> {
     @Override
-    @Mapping(target = "idImplantacion", source = "solicitud.id")
+    // `solicitud` y no `solicitud.id`: el DTO lleva el objeto entero. SolNImplantacionMapper
+    // esta en los uses para que MapStruct sepa convertirlo.
+    @Mapping(target = "idImplantacion", source = "solicitud")
     @Mapping(target = "idEtapaImplantacion", source = "etapa")
     @Mapping(target = "idEstado", source = "estado")
     @Mapping(target = "idResponsable", source = "responsable")

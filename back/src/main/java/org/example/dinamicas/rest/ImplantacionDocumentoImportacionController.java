@@ -20,7 +20,7 @@ import org.example.dinamicas.service.ImplantacionDocumentoImportacionService;
 import static org.example.general.ApplicationConfig.Endpoints.SOLICITUDES_DOCUMENTO_IMPORTACION;
 
 /**
- * SOL_R_IMPLANTACION_DOCUMENTO: la grilla de documentos que entro desde el Word.
+ * 🐯 SOL_R_IMPLANTACION_DOCUMENTO: la grilla de documentos que entro desde el Word.
  *
  * NO es el panel IMPL_DOCUMENTO (ese tiene su propio controller y es el 1:1 con `completo` y
  * `comentario`). Comparten la palabra "documento" y nada mas.

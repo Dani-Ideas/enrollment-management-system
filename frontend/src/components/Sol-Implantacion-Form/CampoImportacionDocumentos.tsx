@@ -1,3 +1,4 @@
+// 🐯 IMPORTACIÓN DE DOCUMENTOS DESDE WORD: la pantalla de verificar y confirmar.
 import { DownloadIcon } from "lucide-react"
 import { CheckIcon, FileUpIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'

@@ -264,7 +264,9 @@ export interface SolNImplantacionConComponentesRequestDto {
 // asi que una fila con descripcion o conexion vacia pasaba el filtro y moria en el insert.
 export interface SolNImplantacionChecklistDto {
   id: number // ID_IMPLANTACION_CHECKLIST
-  idImplantacion: number // ID_IMPLANTACION    NOT NULL
+  // ❗ El nombre dice `id` pero NO es un numero: produccion anida la solicitud COMPLETA en
+  //    cada fila del checklist. Era `idImplantacion: number`, que no es lo que llega.
+  idImplantacion: SolNImplantacionDto // ID_IMPLANTACION    NOT NULL
   idEtapaImplantacion: CatEtapaImplantacionDto // ID_ETAPA_IMPLANTACION
   idEstado: CatEstadoDto // ID_MINIFORMEST     NOT NULL
   idResponsable: CatResponsableDto // ID_MINIFORMRESP    NOT NULL
@@ -324,9 +326,12 @@ export interface SolNImplantacionPruebasDto {
   //    (idImplantacion, idTipoPrueba), y los dos campos estan justo abajo. El
   //    `id: number // ID_IMPLANTACION_PRUEBA` que habia aca era una columna que la tabla
   //    real no tiene.
-  idImplantacion: number // ID_IMPLANTACION PK + FK, NOT NULL
-  idTipoPrueba: CatTipoPruebaDto // ID_TIPO_PRUEBA  PK + FK, NOT NULL
-  idEstado: CatEstadoDto // ID_MINIFORMEST  NOT NULL
+  //
+  // ⚠️ LOS TRES NOMBRES NO LLEVAN PREFIJO `id` ACA, al reves que en el checklist, y
+  //    `implantacion` es el objeto entero. Es asi en produccion; la asimetria no es nuestra.
+  implantacion: SolNImplantacionDto // ID_IMPLANTACION PK + FK, NOT NULL
+  prueba: CatTipoPruebaDto // ID_TIPO_PRUEBA  PK + FK, NOT NULL
+  estado: CatEstadoDto // ID_MINIFORMEST  NOT NULL
   ruta: string // RUTA       VARCHAR(100) NOT NULL
   alcance: string // ALCANCE    VARCHAR(100) NOT NULL
   resultado: string // RESULTADO  VARCHAR(100) NOT NULL
@@ -362,7 +367,9 @@ export interface SolNImplantacionPruebasRequestIdDto {
 // ⭐ La PK es TAMBIÉN la FK: hay a lo sumo UNA fila por solicitud sin ningún UNIQUE aparte,
 // y el id de la fila ES el id de la solicitud. Por eso el endpoint es un PUT y no un POST.
 export interface SolNImplantacionDocumentoDto {
-  id: number // ID_IMPLANTACION_DOCUMENTO = el id de la solicitud
+  // ❗ snake_case, la UNICA de todo el contrato. No es un error de transcripcion: es la
+  //    clave que manda produccion. Era `id`, que llegaba undefined.
+  id_implantacion: number // ID_IMPLANTACION_DOCUMENTO = el id de la solicitud
   completo: boolean // COMPLETO   NOT NULL
   comentario: string // COMENTARIO VARCHAR(100) NOT NULL
 }
@@ -525,14 +532,16 @@ export interface SolNImplantacionVerificacionDto {
   documento: SolNImplantacionDocumentoDto | null
   avisoVersiones: SolNImplantacionAvisoVersionesDto | null
   voBo: SolNImplantacionVOBODto | null
-  // 📄 La grilla importada desde Word (SOL_R_IMPLANTACION_DOCUMENTO).
+  // 🐯 📄 La grilla importada desde Word (SOL_R_IMPLANTACION_DOCUMENTO).
   //
   // Siempre es el total de la solicitud. No confundir con `documento`, que es el panel 1:1
   // IMPL_DOCUMENTO (el `completo` + `comentario`).
   //
   // useSolImplantacionForm la siembra en la caché bajo ['documentosImportados', id], así
   // que useImportacionDocumentos la encuentra sin pedirla de nuevo.
-  documentosImportados: SolNImplantacionDocumentoImportacionDto[]
+  // ⚠️ OPCIONAL: produccion NO manda este campo -- la importacion desde Word es
+  //    funcionalidad de este repo. Si falta, el panel de importacion pide su propio GET.
+  documentosImportados?: SolNImplantacionDocumentoImportacionDto[]
 }
 
 // =============================================================================
@@ -637,7 +646,7 @@ export interface CorreoPruebaDto {
 }
 
 // =============================================================================
-// 📚 CAT_DOCUMENTO  (catálogo) + importación de documentos desde Word
+// 🐯 📚 CAT_DOCUMENTO  (catálogo) + importación de documentos desde Word
 // =============================================================================
 //
 // CAT_DOCUMENTO

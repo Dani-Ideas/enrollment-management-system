@@ -15,7 +15,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Saca las filas de la PRIMERA tabla de un .docx, como listas de celdas en texto plano.
+ * 🐯 Saca las filas de la PRIMERA tabla de un .docx, como listas de celdas en texto plano.
  *
  * SIN DEPENDENCIAS NUEVAS, y es deliberado: un .docx es un ZIP con XML adentro, asi que
  * alcanza con java.util.zip y el StAX del JDK. Meter Apache POI o docx4j significaria un

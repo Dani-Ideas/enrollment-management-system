@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 
 /**
- * La subida del Word lleno. El archivo va en base64 dentro del JSON, igual que la plantilla.
+ * 🐯 La subida del Word lleno. El archivo va en base64 dentro del JSON, igual que la plantilla.
  */
 public record ImportarDocumentosWordRequestDto(
         @NotNull Long idImplantacion,

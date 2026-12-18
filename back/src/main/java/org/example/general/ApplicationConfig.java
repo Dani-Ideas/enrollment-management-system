@@ -35,7 +35,7 @@ public class ApplicationConfig extends ResourceConfig {
         // 📋 PLANTILLAS DE CHECKLIST: el catalogo por el que se agrupan.
         public static final String TIPOS_ARQUITECTURA = V2 + "/tipoarquitectura";
 
-        // CAT_DOCUMENTO: el catalogo de documentos esperados en una importacion. Fuera del
+        // 🐯 CAT_DOCUMENTO: el catalogo de documentos esperados en una importacion. Fuera del
         // bundle /v2/catalogos, que espeja campo por campo lo que manda produccion.
         public static final String CAT_DOCUMENTO = V2 + "/catDocumento";
 
@@ -61,7 +61,7 @@ public class ApplicationConfig extends ResourceConfig {
         //    cambios.
         public static final String SOLICITUDES_VERIFICACION = V2 + "/solicitudesImplVerificacion";
 
-        // La grilla de documentos importada desde Word.
+        // 🐯 La grilla de documentos importada desde Word.
         //
         // La PLANTILLA .docx no tiene endpoint: es un archivo estatico en frontend/public/
         // que Vite copia al WAR, asi que viaja dentro del EAR y se baja con un <a download>.

@@ -20,7 +20,7 @@ public record ImplantacionVerificacionDto(
         ImplantacionDocumentoDto documento,
         ImplantacionAvisoVersionDto avisoVersiones,
         ImplantacionVoBoDto voBo,
-        // 📄 La grilla importada desde Word (SOL_R_IMPLANTACION_DOCUMENTO).
+        // 🐯 📄 La grilla importada desde Word (SOL_R_IMPLANTACION_DOCUMENTO).
         //
         // Siempre es el total de la solicitud, nunca "lo creado en esta llamada": esta tabla
         // no tiene ruta de envio agregado, se escribe por su propio /confirmar.

@@ -6,7 +6,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * Lo que la pantalla recibe despues de subir el Word: las filas que se chuparon de la tabla,
+ * 🐯 Lo que la pantalla recibe despues de subir el Word: las filas que se chuparon de la tabla,
  * para que el usuario las VERIFIQUE antes de que toquen la base.
  *
  * NADA DE ESTO ESTA GUARDADO. Es el paso intermedio: el backend lee el .docx y devuelve lo

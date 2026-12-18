@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 
 /**
- * Alta o edicion de UNA fila de SOL_R_IMPLANTACION_DOCUMENTO.
+ * 🐯 Alta o edicion de UNA fila de SOL_R_IMPLANTACION_DOCUMENTO.
  *
  * La clave completa viaja en el cuerpo -- idImplantacion + idDocumento -- igual que en
  * pruebas, asi que el guardado es un upsert y no hace falta id en la ruta.

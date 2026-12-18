@@ -14,7 +14,10 @@ public interface ImplantacionDocumentoMapper extends RequestResponseMapper<Impla
 
     // Sin @Mapping para el id: con la PK compartida el id de la entidad YA es el de la
     // solicitud, asi que la copia directa alcanza.
+    // id_implantacion <- id: con la PK compartida el id de la entidad YA es el de la
+    // solicitud, pero el nombre del campo cambia, asi que el @Mapping es obligatorio.
     @Override
+    @Mapping(target = "id_implantacion", source = "id")
     ImplantacionDocumentoDto toDto(ImplantacionDocumentoEty entidad);
 
     // id ignorado: lo deriva @MapsId de la solicitud, que setea el servicio.

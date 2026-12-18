@@ -558,7 +558,7 @@ export function fetchImplantacionVerificacion(
 /**
  * GET /api/v2/catDocumento
  *
- * ⚠️ CAT_DOCUMENTO no es IMPL_DOCUMENTO: éste es el catálogo de documentos esperados, aquél
+ * 🐯 ⚠️ CAT_DOCUMENTO no es IMPL_DOCUMENTO: éste es el catálogo de documentos esperados, aquél
  * es el panel 1:1 de la solicitud. Ver el comentario en types.ts.
  *
  * ❗ HOY NO LA LLAMA NADIE. El catálogo viaja dentro de /v2/catalogos como `lstCatDocumento`,
@@ -576,7 +576,7 @@ export const CAT_DOCUMENTO_QUERY = {
 };
 
 // =============================================================================
-// 📝 LA PLANTILLA .DOCX NO TIENE API
+// 🐯 📝 LA PLANTILLA .DOCX NO TIENE API
 // =============================================================================
 //
 // Es un archivo estático en frontend/public/plantilla-documentos.docx. Vite copia esa
@@ -589,7 +589,7 @@ export const CAT_DOCUMENTO_QUERY = {
 // del repo y recompilando, no subiéndola desde la pantalla.
 
 // =============================================================================
-// 📥 IMPORTACIÓN DE DOCUMENTOS DESDE WORD  (SOL_R_IMPLANTACION_DOCUMENTO)
+// 🐯 📥 IMPORTACIÓN DE DOCUMENTOS DESDE WORD  (SOL_R_IMPLANTACION_DOCUMENTO)
 // =============================================================================
 //
 // ⭐ SON DOS LLAMADAS, y la separación es el punto:

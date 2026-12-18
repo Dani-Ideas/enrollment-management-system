@@ -2,6 +2,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+// 🐯 Monta la importación desde Word y la descarga de la plantilla estática.
 import { CampoImportacionDocumentos } from "./CampoImportacionDocumentos"
 
 import { COLUMNAS, type DocumentoEditable } from "./types"

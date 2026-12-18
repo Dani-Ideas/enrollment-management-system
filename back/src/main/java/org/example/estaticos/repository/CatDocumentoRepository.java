@@ -9,6 +9,7 @@ import org.example.estaticos.model.CatDocumentoEty;
 import java.util.List;
 import java.util.Optional;
 
+// 🐯 IMPORTACION DE DOCUMENTOS DESDE WORD.
 @Repository
 public interface CatDocumentoRepository extends CrudRepository<CatDocumentoEty, Long> {
     /**

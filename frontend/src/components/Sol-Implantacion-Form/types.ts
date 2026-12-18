@@ -578,22 +578,26 @@ export function verificacionACampos(d: SolNImplantacionVerificacionDto): EstadoV
     // tipo y su boton Quitar.
     pruebas: d.pruebas.map((p) => ({
       guardada: true,
-      idTipoPrueba: p.idTipoPrueba.id,
-      idEstado: p.idEstado.idEstado,
+      // `prueba` y `estado`, sin prefijo: asi los manda produccion. Ver
+      // SolNImplantacionPruebasDto en api/types.ts.
+      idTipoPrueba: p.prueba.id,
+      idEstado: p.estado.idEstado,
       ruta: p.ruta,
       alcance: p.alcance,
       resultado: p.resultado,
       comentario: p.comentario,
     })),
     // Los 1:1 pueden no existir todavia: ahi va el vacio, no null.
-    documento:
-      d.documento === null
-        ? { ...DOCUMENTO_VACIO }
-        : { completo: d.documento.completo, comentario: d.documento.comentario },
-    aviso:
-      d.avisoVersiones === null
-        ? { ...AVISO_VERSION_VACIO }
-        : { reporte: d.avisoVersiones.reporte },
+    //
+    // ⚠️ La condicion va INVERTIDA a proposito, no con `=== null`: asi cubre tambien la
+    //    clave ausente. Con `=== null`, un `documento` que no viene en el JSON es
+    //    `undefined`, la comparacion da false, y se caia leyendo `.completo` de undefined.
+    documento: d.documento
+      ? { completo: d.documento.completo, comentario: d.documento.comentario }
+      : { ...DOCUMENTO_VACIO },
+    aviso: d.avisoVersiones
+      ? { reporte: d.avisoVersiones.reporte }
+      : { ...AVISO_VERSION_VACIO },
   }
 }
 

@@ -595,10 +595,14 @@ export function useSolImplantacionForm({
       queryClient.setQueryData(['vobo', data.idImplantacion], data.voBo)
       // Lo mismo con la grilla importada: viene en esta respuesta, así que el panel de
       // importación la encuentra en la caché y se ahorra su propio GET.
-      queryClient.setQueryData(
-        ['documentosImportados', data.idImplantacion],
-        data.documentosImportados,
-      )
+      // Guardado condicional: produccion no manda este campo, y setQueryData(undefined)
+      // en Query v5 es un no-op silencioso que deja la cache a medias.
+      if (data.documentosImportados !== undefined) {
+        queryClient.setQueryData(
+          ['documentosImportados', data.idImplantacion],
+          data.documentosImportados,
+        )
+      }
     },
   })
 

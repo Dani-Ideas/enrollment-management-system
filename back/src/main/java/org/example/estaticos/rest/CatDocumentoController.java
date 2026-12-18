@@ -14,7 +14,7 @@ import org.example.estaticos.repository.CatDocumentoRepository;
 import static org.example.general.ApplicationConfig.Endpoints.CAT_DOCUMENTO;
 
 /**
- * El catalogo de documentos esperados. Solo lectura: las filas se cargan por script, como el
+ * 🐯 El catalogo de documentos esperados. Solo lectura: las filas se cargan por script, como el
  * resto de los catalogos de este proyecto.
  *
  * Va por su propio endpoint y NO dentro de /v2/catalogos a proposito: ese bundle espeja
