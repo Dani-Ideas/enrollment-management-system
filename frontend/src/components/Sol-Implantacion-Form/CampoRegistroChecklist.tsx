@@ -289,7 +289,14 @@ export function CampoRegistroChecklist({
               />
             </Field>
           </div>
-          {!disabled && (
+          {/*
+            🚫 QUITAR SOLO EN FILAS QUE TODAVIA NO SE GUARDARON (id === null). No hay DELETE
+               en este proyecto: sacar de la pantalla una fila que ya esta en la base no la
+               borra de ningun lado, solo la esconde -- vuelve en la proxima carga y mientras
+               tanto sigue contando para el Vo.Bo. Es preferible no ofrecer el boton que
+               ofrecer uno que miente. Mismo criterio que en CampoRegistroPruebas.
+          */}
+          {!disabled && item.id === null && (
             <Button
               type="button"
               variant="outline"

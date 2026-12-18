@@ -110,7 +110,7 @@ export function PanelVerificacion({ panel }: { panel: PanelImplantacionApi }) {
             <p className="truncate text-xs text-muted-foreground">
               {detalle.pruebas.length === 0
                 ? "Sin pruebas cargadas."
-                : detalle.pruebas.map((p) => p.idTipoPrueba.nombre).join(", ")}
+                : detalle.pruebas.map((p) => p.prueba.nombre).join(", ")}
             </p>
           </div>
           <BadgeCiclo tono={voBo?.pruebas === true ? "aprobado" : "borrador"}>

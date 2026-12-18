@@ -390,7 +390,19 @@ export function filaChecklistADto(
 // numeros planos. En la fila editable son `number | null` por el mismo motivo que arriba:
 // null = todavia sin elegir.
 export interface PruebaItemEditable {
-  id: number | null
+  // ❗ NO HAY `id`. IMPL_PRUEBAS tiene clave primaria COMPUESTA
+  //    (ID_IMPLANTACION, ID_TIPO_PRUEBA): no existe un id de fila. Antes habia un
+  //    `id: number | null` que era la PK sustituta ID_IMPLANTACION_PRUEBA, una columna que
+  //    la tabla real no tiene.
+  //
+  // ⭐ `guardada` ocupa su lugar, pero NO es lo mismo: el id servia para elegir entre POST
+  //    y PUT, y eso ya no hace falta (el guardado es un upsert por la clave). Lo unico que
+  //    la pantalla todavia necesita saber es si la fila YA existe en la base, por dos
+  //    motivos, los dos consecuencia de que no haya DELETE:
+  //      - el <select> de tipo de prueba se bloquea: cambiarlo seria cambiarle la identidad
+  //        a la fila, o sea crear otra y dejar la vieja huerfana para siempre;
+  //      - Quitar se deshabilita: no hay con que borrarla del servidor.
+  guardada: boolean
   idTipoPrueba: number | null
   idEstado: number | null
   ruta: string
@@ -400,7 +412,7 @@ export interface PruebaItemEditable {
 }
 
 export const PRUEBA_ITEM_VACIO: PruebaItemEditable = {
-  id: null,
+  guardada: false,
   idTipoPrueba: null,
   idEstado: null,
   ruta: '',
@@ -429,13 +441,15 @@ export function pruebaItemValido(p: PruebaItemEditable): boolean {
   )
 }
 
-// IMPL_PRUEBAS tiene UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA): una solicitud NO puede
-// tener dos filas del mismo tipo de prueba.
+// 🔑 (ID_IMPLANTACION, ID_TIPO_PRUEBA) es la CLAVE PRIMARIA de IMPL_PRUEBAS: una solicitud
+// NO puede tener dos filas del mismo tipo de prueba, porque serian la misma fila.
 //
-// El editor dejaba agregar las que quisieras, y como el envio es un POST por fila, la
-// primera entraba y la segunda moria con violacion de constraint a mitad de camino -- con
-// parte del checklist ya guardado y sin forma de saber que fila fue. Devuelve los ids de
-// tipo repetidos para que la pantalla avise ANTES de mandar nada.
+// ⚠️ ESTA FUNCION AHORA IMPORTA MAS QUE ANTES, no menos. Cuando la pareja era un UNIQUE
+//    sobre una PK sustituta, dos filas del mismo tipo reventaban en la base con violacion de
+//    constraint: feo, pero ruidoso. Ahora el guardado es un upsert por esa clave, asi que la
+//    segunda fila PISA a la primera sin decir nada y el usuario pierde lo que escribio.
+//
+//    Devuelve los ids de tipo repetidos para que la pantalla avise ANTES de mandar nada.
 export function tiposPruebaRepetidos(pruebas: PruebaItemEditable[]): number[] {
   const vistos = new Set<number>()
   const repetidos = new Set<number>()
@@ -540,8 +554,10 @@ export interface EstadoVerificacion {
 // VACIOS aunque la solicitud ya tuviera filas guardadas, y eso con un PUT que reemplaza es
 // catastrofico: enviar sin cargar borraria todo lo que habia.
 //
-// El `id` de cada fila se conserva aunque el request no lo mande: la pantalla lo usa como
-// clave de React, y tenerlo distingue una fila que vino de la base de una recien agregada.
+// Cada fila se marca como venida de la base: el checklist conserva su `id` (su tabla SI
+// tiene PK propia) y las pruebas se marcan con `guardada: true` (su clave es compuesta y no
+// hay id de fila). En los dos casos es lo que distingue una fila guardada de una recien
+// agregada, que es lo que decide si se puede quitar.
 export function verificacionACampos(d: SolNImplantacionVerificacionDto): EstadoVerificacion {
   return {
     checklist: d.checklist.map((f) => ({
@@ -557,24 +573,31 @@ export function verificacionACampos(d: SolNImplantacionVerificacionDto): EstadoV
       comentario: f.comentario ?? '',
     })),
     // Las respuestas anidan el catalogo y los editores guardan el id pelado.
+    //
+    // guardada: true porque estas filas vienen de la base. Es lo que bloquea su <select> de
+    // tipo y su boton Quitar.
     pruebas: d.pruebas.map((p) => ({
-      id: p.id,
-      idTipoPrueba: p.idTipoPrueba.id,
-      idEstado: p.idEstado.idEstado,
+      guardada: true,
+      // `prueba` y `estado`, sin prefijo: asi los manda produccion. Ver
+      // SolNImplantacionPruebasDto en api/types.ts.
+      idTipoPrueba: p.prueba.id,
+      idEstado: p.estado.idEstado,
       ruta: p.ruta,
       alcance: p.alcance,
       resultado: p.resultado,
       comentario: p.comentario,
     })),
     // Los 1:1 pueden no existir todavia: ahi va el vacio, no null.
-    documento:
-      d.documento === null
-        ? { ...DOCUMENTO_VACIO }
-        : { completo: d.documento.completo, comentario: d.documento.comentario },
-    aviso:
-      d.avisoVersiones === null
-        ? { ...AVISO_VERSION_VACIO }
-        : { reporte: d.avisoVersiones.reporte },
+    //
+    // ⚠️ La condicion va INVERTIDA a proposito, no con `=== null`: asi cubre tambien la
+    //    clave ausente. Con `=== null`, un `documento` que no viene en el JSON es
+    //    `undefined`, la comparacion da false, y se caia leyendo `.completo` de undefined.
+    documento: d.documento
+      ? { completo: d.documento.completo, comentario: d.documento.comentario }
+      : { ...DOCUMENTO_VACIO },
+    aviso: d.avisoVersiones
+      ? { reporte: d.avisoVersiones.reporte }
+      : { ...AVISO_VERSION_VACIO },
   }
 }
 
@@ -788,9 +811,9 @@ export const PASOS_GUARDABLES: PasoGuardable[] = [
   'aviso-versiones',
 ]
 
-export function esPasoGuardable(paso: PasoCadena): paso is PasoGuardable {
-  return (PASOS_GUARDABLES as PasoCadena[]).includes(paso)
-}
+// ❗ ACA ESTABA esPasoGuardable(paso): un type guard exportado que no usaba NADIE, ni en
+//    este archivo ni en el resto de src/. Se fue. Si vuelve a hacer falta, es un
+//    PASOS_GUARDABLES.includes() de una linea.
 
 // Lo que la pantalla necesita saber de un paso guardable.
 export interface EstadoGuardado {

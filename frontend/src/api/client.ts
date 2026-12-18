@@ -1,6 +1,12 @@
 import axios, { type AxiosRequestConfig } from "axios";
 import type {
   CatalogosGeneralesDto,
+  CatDocumentoDto,
+  ConfirmarImportacionRequestDto,
+  ImportarDocumentosWordRequestDto,
+  PrevisualizacionImportacionDto,
+  SolNImplantacionDocumentoImportacionDto,
+  SolNImplantacionDocumentoImportacionRequestDto,
   CatResponsableDto,
   CatSistemaDto,
   CatTipoArquitecturaDto,
@@ -15,11 +21,10 @@ import type {
   SolNImplantacionConComponentesRequestDto,
   SolNImplantacionAvisoVersionesUpdateDto,
   SolNImplantacionAvisoVersionesDto,
-  SolNImplantacionAvisoVersionesRequestDto,
   SolNImplantacionChecklistDto,
   SolNImplantacionChecklistRequestDto,
   SolNImplantacionDocumentoDto,
-  SolNImplantacionDocumentoRequestDto,
+  SolNImplantacionDocumentoUpdateDto,
   SolNImplantacionPruebasRequestIdDto,
   SolNImplantacionPruebasDto,
   SolNImplantacionPruebasRequestDto,
@@ -51,6 +56,9 @@ const RUTAS = {
   catalogos: '/catalogos',
   tipoSistemasUso: '/tiposistemasuso',
   tipoArquitectura: '/tipoarquitectura',
+  // CAT_DOCUMENTO: catálogo de documentos esperados. Fuera de /catalogos a propósito -- ese
+  // bundle espeja campo por campo lo que manda producción.
+  catDocumento: '/catDocumento',
   templates: '/templates',
   componente: '/componete', // Nota: Coincide con el backend (posible typo en backend)
 
@@ -67,6 +75,9 @@ const RUTAS = {
   // sacó, cada paso se guarda contra la ruta de su panel.
   // ❗ No es del contrato de producción (es la segunda ruta propia, junto con /correos).
   solicitudesImplVerificacion: '/solicitudesImplVerificacion',
+
+  // Importación de la grilla de documentos desde Word, y la plantilla .docx que se descarga.
+  solicitudesImplDocumentoImportacion: '/solicitudesImplDocumentoImportacion',
 
   // Solicitudes de Nueva Implantación
   solicitudesNImplDocumento: '/solicitudesNImplDocumento',
@@ -309,30 +320,22 @@ export function consultarSolicitudesImplAvisoVersiones(id: number): Promise<SolN
 }
 
 /**
- * PUT /api/v2/solicitudesImplAvisoVersiones
+ * PUT /api/v2/solicitudesImplAvisoVersiones  -- SIN id en la ruta: va en el CUERPO.
  *
- * ⚠️ OJO: pega en la ruta SIN el id, y el controller es @PUT @Path("/{id}"). Queda
- * declarada porque es la forma del contrato viejo, pero NO la uses: para guardar el aviso
- * de un paso está guardarSolNImplAvisoVersionesPorId(), acá abajo.
+ * Upsert del paso 'aviso-versiones': el backend busca la fila por solicitud y la crea o la
+ * actualiza. `solicitud.id` es el id de la SOLICITUD (IMPL_AVISO_VERSIONES comparte su PK
+ * con SOL_N_IMPLANTACION, así que son el mismo número).
+ *
+ * ⭐ Este es el nombre y la forma de producción, no una invención de este repo.
+ *
+ * ❗ ACÁ ABAJO HABÍA guardarSolNImplAvisoVersionesPorId(id, dto), que colgaba el id de la
+ *    URL. Esa era la invención: rompía el espejo con producción, donde los paneles son
+ *    recursos de primer nivel y el id viaja en el cuerpo. Se fue, y el controller del
+ *    backend se adaptó a esta forma.
  */
-export function actualizarSolicitudesImplAvisoVersiones(solicitud: SolNImplantacionAvisoVersionesUpdateDto): Promise<SolNImplantacionAvisoVersionesDto> {
+export function actualizarAvisoVersiones(solicitud: SolNImplantacionAvisoVersionesUpdateDto): Promise<SolNImplantacionAvisoVersionesDto> {
   return axiosClient
       .put<SolNImplantacionAvisoVersionesDto>(`${V2}${RUTAS.solicitudesImplAvisoVersiones}`, solicitud)
-      .then((res) => res.data);
-}
-
-/**
- * PUT /api/v2/solicitudesImplAvisoVersiones/{id}  -- el id ES el de la solicitud.
- *
- * Upsert: el backend busca la fila por solicitud y la crea o la actualiza. Es el guardado
- * del paso 'aviso-versiones'.
- */
-export function guardarSolNImplAvisoVersionesPorId(
-  id: number,
-  dto: SolNImplantacionAvisoVersionesRequestDto,
-): Promise<SolNImplantacionAvisoVersionesDto> {
-  return axiosClient
-      .put<SolNImplantacionAvisoVersionesDto>(`${V2}${RUTAS.solicitudesImplAvisoVersiones}/${id}`, dto)
       .then((res) => res.data);
 }
 
@@ -365,12 +368,12 @@ export function actualizarImplChecklistPorId(id: number, solicitud: SolNImplanta
       .then((res) => res.data);
 }
 
-/**
- * DELETE /api/v2/solicitudesImplChecklist/{id}
- * */
-export  function eliminarImplChecklistPorId(id:number):Promise<boolean>{
-  return axiosClient.delete<boolean>(`${V2}${RUTAS.solicitudesImplChecklist}/${id}`).then((res) => res.data);
-}
+// ❗ ACÁ ESTABA eliminarImplChecklistPorId(id). Se fue con el resto de los DELETE del
+//    proyecto: en el proyecto real casi no hay métodos de eliminación y ninguno grande, así
+//    que es código que no se va a agregar. El endpoint del backend también se quitó.
+//
+//    Consecuencia en pantalla: Quitar solo saca filas que todavía NO se guardaron. Una fila
+//    ya guardada se corrige, no se borra.
 
 /**
  *  GET	/api/v2/solicitudesNImplDocumento/{id}
@@ -380,13 +383,18 @@ export  function consultarSolNImplantacionDocumento(id: number): Promise<SolNImp
     .then((res) => res.data);
 }
 /**
- *  PUT	/api/v2/solicitudesNImplDocumento/{id}
- * */
-export function actualizarSolNImplantacionDocumento(
-  id: number,
-  solicitud: SolNImplantacionDocumentoRequestDto,
+ *  PUT /api/v2/solicitudesNImplDocumento  -- SIN id en la ruta: va en el CUERPO.
+ *
+ *  Upsert del paso 'documentacion'. Espeja a actualizarAvisoVersiones(): misma forma, mismo
+ *  motivo. `solicitud.id` es el id de la SOLICITUD.
+ *
+ *  ❗ ANTES era actualizarSolNImplantacionDocumento(id, dto), con el id colgado de la URL.
+ *     Ese método no existe en producción.
+ */
+export function actualizarDocumento(
+  solicitud: SolNImplantacionDocumentoUpdateDto,
 ): Promise<SolNImplantacionDocumentoDto> {
-  return axiosClient.put<SolNImplantacionDocumentoDto>(`${V2}${RUTAS.solicitudesNImplDocumento}/${id}`, solicitud)
+  return axiosClient.put<SolNImplantacionDocumentoDto>(`${V2}${RUTAS.solicitudesNImplDocumento}`, solicitud)
       .then((res) => res.data);
 }
 /**
@@ -398,29 +406,26 @@ export function consultarSolNImplantacionDocumentoPorImplantacion(solicitud: Sol
 }
 
 /**
- *  POST /api/v2/solicitudesNImplPruebas/
+ *  POST /api/v2/solicitudesNImplPruebas  -- UPSERT por (idImplantacion, idTipoPrueba).
+ *
+ *  🔑 IMPL_PRUEBAS tiene CLAVE PRIMARIA COMPUESTA: (ID_IMPLANTACION, ID_TIPO_PRUEBA). No hay
+ *     id de fila. El request ya mandaba los dos campos, así que el cuerpo no cambió: lo que
+ *     cambió es que crear y actualizar son LA MISMA llamada. La fila está o no está, y la
+ *     clave la trae el cliente.
+ *
+ *  ❗ ACÁ ABAJO HABÍA actualizarSolNImplantacionPruebasPorId(id, dto) y
+ *     eliminarSolNImplantacionPruebasPorId(id), las dos contra "el id de la fila", que es
+ *     una columna que la tabla real no tiene (ID_IMPLANTACION_PRUEBA, PK sustituta inventada
+ *     por este repo). El PUT era este mismo POST sin saberlo; el DELETE se fue con el resto
+ *     de los DELETE del proyecto.
+ *
+ *  ⚠️ Lo que esto implica en pantalla: el TIPO DE PRUEBA es parte de la identidad de la
+ *     fila. Cambiárselo a una fila ya guardada no la actualiza, crea otra y deja la vieja
+ *     donde estaba -- y sin DELETE, para siempre. Por eso CampoRegistroPruebas bloquea ese
+ *     <select> en cuanto la fila se guardó.
  * */
-export function crearSolNImplantacionPruebas(solicitud: SolNImplantacionPruebasRequestDto):Promise<SolNImplantacionPruebasDto>{
+export function guardarSolNImplantacionPruebas(solicitud: SolNImplantacionPruebasRequestDto):Promise<SolNImplantacionPruebasDto>{
   return axiosClient.post<SolNImplantacionPruebasDto>(`${V2}${RUTAS.solicitudesNImplPruebas}`, solicitud)
-      .then((res) => res.data);
-}
-
-/**
- *  PUT /api/v2/solicitudesNImplPruebas/{id}  -- el id es el de LA FILA, no el de la solicitud.
- * */
-export function actualizarSolNImplantacionPruebasPorId(
-  id: number,
-  solicitud: SolNImplantacionPruebasRequestDto,
-): Promise<SolNImplantacionPruebasDto> {
-  return axiosClient.put<SolNImplantacionPruebasDto>(`${V2}${RUTAS.solicitudesNImplPruebas}/${id}`, solicitud)
-      .then((res) => res.data);
-}
-
-/**
- *  DELETE /api/v2/solicitudesNImplPruebas/{id}  -- el id es el de LA FILA.
- * */
-export function eliminarSolNImplantacionPruebasPorId(id: number): Promise<boolean> {
-  return axiosClient.delete<boolean>(`${V2}${RUTAS.solicitudesNImplPruebas}/${id}`)
       .then((res) => res.data);
 }
 
@@ -528,19 +533,131 @@ export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImpla
 //    los cuatro paneles, POST para agregar y PUT para sincronizar. Se sacaron. Cada paso del
 //    wizard se guarda SOLO, contra la ruta de su panel:
 //
-//      checklist        crearImplChecklistPorId / actualizarImplChecklistPorId / eliminar…
-//      pruebas          crearSolNImplantacionPruebas / actualizar…PorId / eliminar…PorId
-//      documentación    actualizarSolNImplantacionDocumento
-//      aviso            guardarSolNImplAvisoVersionesPorId
+//      checklist        crearImplChecklistPorId / actualizarImplChecklistPorId
+//      pruebas          guardarSolNImplantacionPruebas   (upsert por la clave compuesta)
+//      documentación    actualizarDocumento              (id en el cuerpo)
+//      aviso            actualizarAvisoVersiones         (id en el cuerpo)
 //
 //    Lo que se perdió al sacarlo es la transacción: antes un 409 en la fila 3 de 5 se
-//    llevaba las dos primeras. Ahora no, y lo compensa el front quedándose con el id de cada
-//    fila creada, así reintentar actualiza en vez de duplicar. No reintroducir el agregado
-//    sin hablarlo: la pantalla ya no lo llama.
+//    llevaba las dos primeras. Ahora no, y lo que hace tolerable reintentar es que las dos
+//    rutas de fila son idempotentes: el checklist se queda con el id de cada fila creada, y
+//    pruebas directamente no tiene id -- su clave la arma el propio contenido de la fila. No
+//    reintroducir el agregado sin hablarlo: la pantalla ya no lo llama.
 export function fetchImplantacionVerificacion(
   id: number,
 ): Promise<SolNImplantacionVerificacionDto> {
   return request<SolNImplantacionVerificacionDto>(
     `${V2}${RUTAS.solicitudesImplVerificacion}/${id}`,
   );
+}
+
+// =============================================================================
+// 📚 CATÁLOGO DE DOCUMENTOS  (CAT_DOCUMENTO)
+// =============================================================================
+
+/**
+ * GET /api/v2/catDocumento
+ *
+ * 🐯 ⚠️ CAT_DOCUMENTO no es IMPL_DOCUMENTO: éste es el catálogo de documentos esperados, aquél
+ * es el panel 1:1 de la solicitud. Ver el comentario en types.ts.
+ *
+ * ❗ HOY NO LA LLAMA NADIE. El catálogo viaja dentro de /v2/catalogos como `lstCatDocumento`,
+ *    así que la pantalla lo saca de ahí y no hace este viaje. Queda declarada porque el
+ *    endpoint existe y sirve para mirarlo suelto; si se decide que sobra, se va con su
+ *    controller.
+ */
+export function fetchCatDocumento(): Promise<CatDocumentoDto[]> {
+  return request<CatDocumentoDto[]>(`${V2}${RUTAS.catDocumento}`);
+}
+
+export const CAT_DOCUMENTO_QUERY = {
+  queryKey: ['catDocumento'] as const,
+  queryFn: fetchCatDocumento,
+};
+
+// =============================================================================
+// 🐯 📝 LA PLANTILLA .DOCX NO TIENE API
+// =============================================================================
+//
+// Es un archivo estático en frontend/public/plantilla-documentos.docx. Vite copia esa
+// carpeta al build, así que termina servido bajo el base del proyecto y empaquetado en el
+// WAR -- o sea dentro del EAR. CampoDocumentacion lo baja con un <a download> y listo.
+//
+// Acá vivían fetchPlantillaDocumentoWord, PLANTILLA_DOCUMENTO_WORD_QUERY,
+// descargarPlantillaDocumentoWord y guardarPlantillaDocumentoWord, contra la tabla
+// PLANTILLA_DOCUMENTO_WORD. Se borró todo: la plantilla se reemplaza cambiando el archivo
+// del repo y recompilando, no subiéndola desde la pantalla.
+
+// =============================================================================
+// 🐯 📥 IMPORTACIÓN DE DOCUMENTOS DESDE WORD  (SOL_R_IMPLANTACION_DOCUMENTO)
+// =============================================================================
+//
+// ⭐ SON DOS LLAMADAS, y la separación es el punto:
+//
+//      1. previsualizarImportacionDocumentos()  -> lee el .docx. NO GUARDA NADA.
+//      2. confirmarImportacionDocumentos()      -> guarda lo que el usuario verificó.
+//
+//    El usuario compara lo extraído contra su Word y corrige antes de que nada llegue a la
+//    base. El .docx no se guarda en ningún momento: sólo se le sacan los datos.
+
+/** GET /api/v2/solicitudesImplDocumentoImportacion/{id} -- el id es el de la SOLICITUD. */
+export function fetchDocumentosImportados(
+  idImplantacion: number,
+): Promise<SolNImplantacionDocumentoImportacionDto[]> {
+  return request<SolNImplantacionDocumentoImportacionDto[]>(
+    `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/${idImplantacion}`,
+  );
+}
+
+/**
+ * PASO 1. POST /api/v2/solicitudesImplDocumentoImportacion/previsualizar
+ *
+ * Es POST aunque no escriba nada: manda el archivo en el cuerpo y no es cacheable.
+ */
+export function previsualizarImportacionDocumentos(
+  dto: ImportarDocumentosWordRequestDto,
+): Promise<PrevisualizacionImportacionDto> {
+  return axiosClient
+      .post<PrevisualizacionImportacionDto>(
+        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/previsualizar`, dto)
+      .then((res) => res.data);
+}
+
+/** PASO 2. POST /api/v2/solicitudesImplDocumentoImportacion/confirmar */
+export function confirmarImportacionDocumentos(
+  dto: ConfirmarImportacionRequestDto,
+): Promise<SolNImplantacionDocumentoImportacionDto[]> {
+  return axiosClient
+      .post<SolNImplantacionDocumentoImportacionDto[]>(
+        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/confirmar`, dto)
+      .then((res) => res.data);
+}
+
+/** PUT -- upsert de UNA fila, para corregir algo después de haber importado. */
+export function guardarDocumentoImportado(
+  dto: SolNImplantacionDocumentoImportacionRequestDto,
+): Promise<SolNImplantacionDocumentoImportacionDto> {
+  return axiosClient
+      .put<SolNImplantacionDocumentoImportacionDto>(
+        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}`, dto)
+      .then((res) => res.data);
+}
+
+/**
+ * Un File del <input type="file"> -> base64 sin el prefijo del dataURL.
+ *
+ * FileReader devuelve "data:<mime>;base64,XXXX"; acá se corta el prefijo porque lo que el
+ * backend espera es el base64 pelado (igual lo tolera si llega con prefijo).
+ */
+export function archivoABase64(archivo: File): Promise<string> {
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onerror = () => rechazar(new Error('No se pudo leer el archivo'));
+    lector.onload = () => {
+      const resultado = String(lector.result ?? '');
+      const coma = resultado.indexOf(',');
+      resolver(coma === -1 ? resultado : resultado.slice(coma + 1));
+    };
+    lector.readAsDataURL(archivo);
+  });
 }

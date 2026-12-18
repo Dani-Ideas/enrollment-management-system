@@ -112,6 +112,12 @@ export interface CatalogosGeneralesDto {
   lstCatTipoPrueba: CatTipoPruebaDto[]
   lstCatTipoArquitectura: CatTipoArquitecturaDto[]
   lstCatEtapaImplantacion: CatEtapaImplantacionDto[]
+  // CAT_DOCUMENTO: el catálogo de documentos esperados en una importación.
+  //
+  // ⚠️ Sale de CatalogoImplantacionCacheImpl, que carga UNA sola vez al arrancar: un
+  //    documento agregado después no aparece hasta el próximo redespliegue. Es el
+  //    comportamiento de todos los catálogos de este bundle, no algo propio de éste.
+  lstCatDocumento: CatDocumentoDto[]
   // Estas dos no las usa el wizard; quedan porque client.ts las importa.
   lstCatComponente: CatComponenteDto[]
   lstCatTipoSistemaUso: CatTipoSistemaUsoDto[]
@@ -258,7 +264,9 @@ export interface SolNImplantacionConComponentesRequestDto {
 // asi que una fila con descripcion o conexion vacia pasaba el filtro y moria en el insert.
 export interface SolNImplantacionChecklistDto {
   id: number // ID_IMPLANTACION_CHECKLIST
-  idImplantacion: number // ID_IMPLANTACION    NOT NULL
+  // ❗ El nombre dice `id` pero NO es un numero: produccion anida la solicitud COMPLETA en
+  //    cada fila del checklist. Era `idImplantacion: number`, que no es lo que llega.
+  idImplantacion: SolNImplantacionDto // ID_IMPLANTACION    NOT NULL
   idEtapaImplantacion: CatEtapaImplantacionDto // ID_ETAPA_IMPLANTACION
   idEstado: CatEstadoDto // ID_MINIFORMEST     NOT NULL
   idResponsable: CatResponsableDto // ID_MINIFORMRESP    NOT NULL
@@ -286,28 +294,44 @@ export interface SolNImplantacionChecklistRequestDto {
 // =============================================================================
 //
 // IMPL_PRUEBAS
-//   ID_IMPLANTACION_PRUEBA  PK, secuencia IMPL_PRUEBAS_SEQ
-//   ID_IMPLANTACION         FK -> SOL_N_IMPLANTACION  NOT NULL
-//   ID_TIPO_PRUEBA          FK -> CAT_TIPO_PRUEBA     NOT NULL
-//   ID_MINIFORMEST          FK -> MINIFORMEST         NOT NULL
-//   RUTA                    VARCHAR(100)              NOT NULL
-//   ALCANCE                 VARCHAR(100)              NOT NULL
-//   RESULTADO               VARCHAR(100)              NOT NULL
-//   COMENTARIO              VARCHAR(100)              NOT NULL
-//   UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA)   <- UK_IMPL_PRUEBAS_IMPL_TIPO
+//   ID_IMPLANTACION         PK + FK -> SOL_N_IMPLANTACION  NOT NULL  ┐ PK COMPUESTA
+//   ID_TIPO_PRUEBA          PK + FK -> CAT_TIPO_PRUEBA     NOT NULL  ┘
+//   ID_MINIFORMEST          FK -> MINIFORMEST              NOT NULL
+//   RUTA                    VARCHAR(100)                   NOT NULL
+//   ALCANCE                 VARCHAR(100)                   NOT NULL
+//   RESULTADO               VARCHAR(100)                   NOT NULL
+//   COMENTARIO              VARCHAR(100)                   NOT NULL
+//
+// 🔑 NO HAY COLUMNA SUSTITUTA. La clave primaria es la pareja, y punto: una solicitud tiene
+//    como mucho una fila por tipo de prueba, y esa pareja ES la fila.
+//
+//    Este repo modelaba un ID_IMPLANTACION_PRUEBA con su secuencia IMPL_PRUEBAS_SEQ y la
+//    pareja como UNIQUE (UK_IMPL_PRUEBAS_IMPL_TIPO). Funcionaba, pero mentia sobre la forma
+//    de la tabla, y de ahi salian un PUT /{id} contra un id inexistente y toda la
+//    contabilidad de ids que el front llevaba fila por fila. Ver
+//    DOCUMENTATION/migracion-pk-compuesta-pruebas.sql.
 //
 // ⚠️ Dos cosas que la pantalla no respetaba:
 //
 //   - COMENTARIO es NOT NULL (al contrario que en el checklist). Antes era un campo
 //     cualquiera que se podia dejar en blanco.
-//   - El UNIQUE: una solicitud no puede tener DOS filas del mismo tipo de prueba. El
-//     editor dejaba agregar N filas con el mismo tipo; la primera entraba y la segunda
-//     moria con violacion de constraint, a mitad del envio.
+//   - La CLAVE PRIMARIA es la pareja (ID_IMPLANTACION, ID_TIPO_PRUEBA): una solicitud no
+//     puede tener DOS filas del mismo tipo de prueba, porque serian la misma fila. Antes
+//     esto estaba modelado como un UNIQUE sobre una PK sustituta, y la segunda fila del
+//     mismo tipo moria con violacion de constraint a mitad del envio. Hoy no muere: la
+//     segunda PISA a la primera en silencio, que es peor. Por eso tiposPruebaRepetidos()
+//     sigue avisando antes de mandar nada.
 export interface SolNImplantacionPruebasDto {
-  id: number // ID_IMPLANTACION_PRUEBA
-  idImplantacion: number // ID_IMPLANTACION NOT NULL
-  idTipoPrueba: CatTipoPruebaDto // ID_TIPO_PRUEBA  NOT NULL
-  idEstado: CatEstadoDto // ID_MINIFORMEST  NOT NULL
+  // ❗ SIN `id`. IMPL_PRUEBAS no tiene PK sustituta: su clave primaria es la pareja
+  //    (idImplantacion, idTipoPrueba), y los dos campos estan justo abajo. El
+  //    `id: number // ID_IMPLANTACION_PRUEBA` que habia aca era una columna que la tabla
+  //    real no tiene.
+  //
+  // ⚠️ LOS TRES NOMBRES NO LLEVAN PREFIJO `id` ACA, al reves que en el checklist, y
+  //    `implantacion` es el objeto entero. Es asi en produccion; la asimetria no es nuestra.
+  implantacion: SolNImplantacionDto // ID_IMPLANTACION PK + FK, NOT NULL
+  prueba: CatTipoPruebaDto // ID_TIPO_PRUEBA  PK + FK, NOT NULL
+  estado: CatEstadoDto // ID_MINIFORMEST  NOT NULL
   ruta: string // RUTA       VARCHAR(100) NOT NULL
   alcance: string // ALCANCE    VARCHAR(100) NOT NULL
   resultado: string // RESULTADO  VARCHAR(100) NOT NULL
@@ -343,7 +367,9 @@ export interface SolNImplantacionPruebasRequestIdDto {
 // ⭐ La PK es TAMBIÉN la FK: hay a lo sumo UNA fila por solicitud sin ningún UNIQUE aparte,
 // y el id de la fila ES el id de la solicitud. Por eso el endpoint es un PUT y no un POST.
 export interface SolNImplantacionDocumentoDto {
-  id: number // ID_IMPLANTACION_DOCUMENTO = el id de la solicitud
+  // ❗ snake_case, la UNICA de todo el contrato. No es un error de transcripcion: es la
+  //    clave que manda produccion. Era `id`, que llegaba undefined.
+  id_implantacion: number // ID_IMPLANTACION_DOCUMENTO = el id de la solicitud
   completo: boolean // COMPLETO   NOT NULL
   comentario: string // COMENTARIO VARCHAR(100) NOT NULL
 }
@@ -474,17 +500,28 @@ export type SolRImplantacionChecklistTemplateDto =
 //    El GET es lo único que queda, porque no tiene reemplazo -- el GET de cada panel es por
 //    id de FILA, no por solicitud.
 
-// IMPL_DOCUMENTO es 1:1 con la solicitud, así que el cuerpo no lleva ningún id: el backend
-// hace upsert buscando por ID_IMPLANTACION.
+// ❗ ESTOS DOS YA NO SE USAN PARA GUARDAR. Quedan declarados porque son la forma del
+//    cuerpo sin id, pero los dos paneles 1:1 se guardan con los *UpdateDto de abajo, que
+//    llevan el id ADENTRO -- que es como lo manda producción. Ver actualizarDocumento() y
+//    actualizarAvisoVersiones() en client.ts.
 export interface SolNImplantacionDocumentoRequestDto {
   completo: boolean
   comentario: string // VARCHAR(100) NOT NULL
 }
 
-// IMPL_AVISO_VERSIONES, también 1:1 y también sin id en el cuerpo. No confundir con
-// SolNImplantacionAvisoVersionesUpdateDto, que es el de la ruta vieja y sí lleva `id`.
 export interface SolNImplantacionAvisoVersionesRequestDto {
   reporte: string // VARCHAR(100) NOT NULL
+}
+
+// ⭐ EL CUERPO DEL PUT DE DOCUMENTO, con el id de la SOLICITUD adentro.
+//
+// Espeja a SolNImplantacionAvisoVersionesUpdateDto, que ya existía y es el de producción.
+// `id` es el de la solicitud y no el de una fila de documento: IMPL_DOCUMENTO comparte su
+// PK con SOL_N_IMPLANTACION, así que son el mismo número.
+export interface SolNImplantacionDocumentoUpdateDto {
+  id: number
+  completo: boolean
+  comentario: string // VARCHAR(100) NOT NULL
 }
 
 // La respuesta del GET: el estado completo de la verificación de una solicitud.
@@ -495,6 +532,16 @@ export interface SolNImplantacionVerificacionDto {
   documento: SolNImplantacionDocumentoDto | null
   avisoVersiones: SolNImplantacionAvisoVersionesDto | null
   voBo: SolNImplantacionVOBODto | null
+  // 🐯 📄 La grilla importada desde Word (SOL_R_IMPLANTACION_DOCUMENTO).
+  //
+  // Siempre es el total de la solicitud. No confundir con `documento`, que es el panel 1:1
+  // IMPL_DOCUMENTO (el `completo` + `comentario`).
+  //
+  // useSolImplantacionForm la siembra en la caché bajo ['documentosImportados', id], así
+  // que useImportacionDocumentos la encuentra sin pedirla de nuevo.
+  // ⚠️ OPCIONAL: produccion NO manda este campo -- la importacion desde Word es
+  //    funcionalidad de este repo. Si falta, el panel de importacion pide su propio GET.
+  documentosImportados?: SolNImplantacionDocumentoImportacionDto[]
 }
 
 // =============================================================================
@@ -597,3 +644,125 @@ export interface CorreoPruebaDto {
   asunto: string
   destinatarios: string[]
 }
+
+// =============================================================================
+// 🐯 📚 CAT_DOCUMENTO  (catálogo) + importación de documentos desde Word
+// =============================================================================
+//
+// CAT_DOCUMENTO
+//   ID_DOCUMENTO  PK, secuencia CAT_DOCUMENTO_SEQ
+//   DOCUMENTO     VARCHAR(200)  NOT NULL
+//   PROYECTO_TI   BOOLEAN       NOT NULL   <- en pantalla y en el Word: "Solución TI"
+//
+// ⚠️ CAT_DOCUMENTO **no es** IMPL_DOCUMENTO. Los CAT_* son cosas ya prehechas (catálogos);
+//    IMPL_DOCUMENTO es el documento real de una solicitud, el panel 1:1 con `completo` y
+//    `comentario` que edita CampoDocumentacion. Son dos tablas distintas.
+//
+// CAT_DOCUMENTO define QUÉ FILAS se esperan en una importación: el Word sólo puede traer
+// valores de `documento` que ya estén en el catálogo. No se dan de alta documentos nuevos
+// desde la importación.
+export interface CatDocumentoDto {
+  id: number
+  documento: string
+  proyectoTi: boolean
+}
+
+// SOL_R_IMPLANTACION_DOCUMENTO
+//   ID_IMPLANTACION         PK + FK -> SOL_N_IMPLANTACION   NOT NULL  ┐ PK COMPUESTA
+//   ID_DOCUMENTO            PK + FK -> CAT_DOCUMENTO        NOT NULL  ┘
+//   ID_MINIFORMEST          FK -> MINIFORMEST               NOT NULL
+//   ID_ETAPA_IMPLANTACION   FK -> CAT_ETAPA_IMPLANTACION    NULL      <- el único opcional
+//   PROYECTO_TI             BOOLEAN                         NOT NULL
+//
+// 📌 SUPUESTO: el nombre de la tabla y su clave son decisión de este repo, porque todavía no
+//    se sabe dónde guarda esto el proyecto real. La clave es compuesta porque CAT_DOCUMENTO
+//    define las filas esperadas: una solicitud tiene como mucho UNA fila por documento del
+//    catálogo, y así reimportar actualiza en vez de duplicar.
+// Una fila de SOL_R_IMPLANTACION_DOCUMENTO tal como vuelve de la base.
+//
+// ⚠️ TRES CAMPOS SE FUERON: estado, etapa y proyectoTi. La tabla real no los tiene — es una
+//    tabla de unión pura (id_implantacion, id_documento, completo). `proyectoTi` sigue
+//    existiendo, pero dentro de `documento`, porque es columna de CAT_DOCUMENTO.
+export interface SolNImplantacionDocumentoImportacionDto {
+  idImplantacion: number
+  documento: CatDocumentoDto
+  completo: boolean
+}
+
+// Una fila lista para guardar. Es el DTO que llega a la base: por eso no lleva estado ni
+// etapa, aunque el Word los traiga.
+export interface SolNImplantacionDocumentoImportacionRequestDto {
+  idImplantacion: number
+  idDocumento: number
+  completo: boolean
+}
+
+// ⭐ Una fila TAL COMO SE LEYÓ DEL WORD, que no es lo mismo que una fila guardable.
+//
+//    `estado`, `etapa` y `solucionTi` vienen como texto crudo, sin resolver contra ningún
+//    catálogo, y NO se persisten: SOL_R_IMPLANTACION_DOCUMENTO no tiene columnas para ellos.
+//    Se muestran en la verificación para que el usuario compare contra su documento y nada
+//    más. Están acá, en un tipo aparte del request, justamente para que no se puedan mandar
+//    a guardar por accidente.
+export interface FilaLeidaImportacionDto {
+  documento: CatDocumentoDto
+  completo: boolean
+  estado: string
+  etapa: string
+  solucionTi: string
+}
+
+// ⭐ PASO 1 de la importación: subir el .docx. El archivo va en base64 dentro del JSON
+//    porque el cliente es un único axios con un solo helper de request; multipart obligaría
+//    a habilitar el proveedor multipart de Jersey.
+export interface ImportarDocumentosWordRequestDto {
+  idImplantacion: number
+  nombreArchivo: string
+  archivoBase64: string
+}
+
+// ⭐ LO QUE VUELVE DEL PASO 1. **Nada de esto está guardado todavía.**
+//
+// El backend lee la tabla del .docx, resuelve cada celda contra los catálogos y devuelve el
+// resultado para que el usuario lo VERIFIQUE contra su Word. Recién el paso 2 escribe.
+//
+// Tampoco se guarda el .docx que subió el usuario: de él sólo salen los datos. El único Word
+// que vive en base es la plantilla en blanco que se descarga.
+export interface PrevisualizacionImportacionDto {
+  filasLeidas: number
+  validas: number
+  rechazadas: FilaRechazadaImportacionDto[]
+  filas: FilaLeidaImportacionDto[]
+}
+
+// `numeroFila` cuenta como lo ve el usuario en Word: el encabezado es la fila 1.
+export interface FilaRechazadaImportacionDto {
+  numeroFila: number
+  documento: string
+  motivo: string
+}
+
+// ⭐ PASO 2: lo que el usuario verificó y acepta guardar. No se vuelve a mandar el Word —
+//    viajan las filas ya revisadas, que pueden diferir de lo que decía el archivo.
+export interface ConfirmarImportacionRequestDto {
+  idImplantacion: number
+  filas: SolNImplantacionDocumentoImportacionRequestDto[]
+}
+
+// =============================================================================
+// 📝 LA PLANTILLA .DOCX NO TIENE DTO
+// =============================================================================
+//
+// Es un archivo estático en frontend/public/plantilla-documentos.docx, no una fila en base.
+// Vite lo copia al WAR al compilar, así que viaja dentro del EAR y se baja con un
+// <a download> desde CampoDocumentacion. No hay endpoint ni tipo que mantener.
+//
+// ⚠️ SIGUE SIENDO ESTÁTICA en el sentido que importa: su tabla es un volcado de
+//    CAT_DOCUMENTO hecho A MANO. No se regenera. Si se agregan documentos al catálogo, hay
+//    que rehacer el .docx y volver a compilar.
+//
+//    La desincronización no rompe nada en silencio: una fila cuyo documento no esté en el
+//    catálogo se rechaza en la previsualización, con su motivo y su número de fila.
+//
+// Acá estaban PlantillaDocumentoWordDto y PlantillaDocumentoWordRequestDto, contra la tabla
+// PLANTILLA_DOCUMENTO_WORD. Se borró el slice entero.

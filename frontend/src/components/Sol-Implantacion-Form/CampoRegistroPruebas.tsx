@@ -49,9 +49,12 @@ export function CampoRegistroPruebas({
     return texto === '' ? null : Number(texto)
   }
 
-  // IMPL_PRUEBAS tiene UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA). El envio es un POST por
-  // fila, asi que sin este aviso la primera entraba y la segunda moria con violacion de
-  // constraint a mitad del envio, sin decir cual fila fue.
+  // 🔑 (ID_IMPLANTACION, ID_TIPO_PRUEBA) es la CLAVE PRIMARIA de IMPL_PRUEBAS.
+  //
+  // ⚠️ Este aviso importa MAS que antes. Cuando la pareja era un UNIQUE sobre una PK
+  //    sustituta, dos filas del mismo tipo reventaban con violacion de constraint a mitad
+  //    del envio: feo, pero el usuario se enteraba. Ahora el guardado es un upsert por esa
+  //    clave, asi que la segunda fila PISA a la primera en silencio.
   const repetidos = tiposPruebaRepetidos(items)
   const nombreTipo = (id: number): string =>
     tiposPruebaQuery.data?.find((t) => t.id === id)?.nombre ?? `#${id}`
@@ -73,12 +76,19 @@ export function CampoRegistroPruebas({
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Field>
               <FieldLabel>Tipo de prueba</FieldLabel>
+              {/*
+                🔒 SE BLOQUEA EN CUANTO LA FILA SE GUARDA, y no es una restriccion de
+                   producto: el tipo de prueba es parte de la CLAVE PRIMARIA de la fila.
+                   Cambiarselo a una fila que ya esta en la base no la actualiza -- crea otra
+                   fila y deja la vieja donde estaba. Y como en este proyecto no hay DELETE,
+                   esa fila vieja queda ahi para siempre, contando para el Vo.Bo.
+              */}
               <NativeSelect
                 value={aTexto(item.idTipoPrueba)}
                 onChange={(e) =>
                   onCambiar(indice, 'idTipoPrueba', aId(e.target.value))
                 }
-                disabled={disabled}
+                disabled={disabled || item.guardada}
               >
                 <option value="">
                   {tiposPruebaQuery.isLoading ? 'Cargando…' : 'Seleccioná…'}
@@ -89,6 +99,12 @@ export function CampoRegistroPruebas({
                   </option>
                 ))}
               </NativeSelect>
+              {item.guardada && !disabled && (
+                <p className="text-xs text-muted-foreground">
+                  El tipo no se puede cambiar: identifica la fila. Para otro
+                  tipo, agregá una prueba nueva.
+                </p>
+              )}
             </Field>
             <Field>
               <FieldLabel>Estado</FieldLabel>
@@ -153,7 +169,14 @@ export function CampoRegistroPruebas({
               />
             </Field>
           </div>
-          {!disabled && (
+          {/*
+            🚫 QUITAR SOLO EN FILAS QUE TODAVIA NO SE GUARDARON. No hay DELETE en este
+               proyecto: sacar de la pantalla una fila que ya esta en la base no la borra de
+               ningun lado, solo la esconde -- y vuelve a aparecer en la proxima carga,
+               mientras tanto sigue contando para el Vo.Bo. Es preferible no ofrecer el boton
+               que ofrecer uno que miente.
+          */}
+          {!disabled && !item.guardada && (
             <Button
               type="button"
               variant="outline"
