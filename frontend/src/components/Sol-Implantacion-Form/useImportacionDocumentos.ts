@@ -9,7 +9,7 @@ import {
 import type {
   FilaLeidaImportacionDto,
   FilaRechazadaImportacionDto,
-  SolNImplantacionDocumentoImportacionRequestDto,
+  SolRImplantacionDocumentoRequestDto,
 } from '@/api/types'
 
 /**
@@ -101,7 +101,7 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
 
   // --- PASO 2: guardar lo que el usuario verificó. ---
   const confirmarMutation = useMutation({
-    mutationFn: (listas: SolNImplantacionDocumentoImportacionRequestDto[]) =>
+    mutationFn: (listas: SolRImplantacionDocumentoRequestDto[]) =>
       confirmarImportacionDocumentos({
         idImplantacion: idImplantacion as number,
         filas: listas,

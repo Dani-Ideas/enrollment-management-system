@@ -5,8 +5,8 @@ import type {
   ConfirmarImportacionRequestDto,
   ImportarDocumentosWordRequestDto,
   PrevisualizacionImportacionDto,
-  SolNImplantacionDocumentoImportacionDto,
-  SolNImplantacionDocumentoImportacionRequestDto,
+  SolRImplantacionDocumentoDto,
+  SolRImplantacionDocumentoRequestDto,
   CatResponsableDto,
   CatSistemaDto,
   CatTipoArquitecturaDto,
@@ -604,8 +604,8 @@ export const CAT_DOCUMENTO_QUERY = {
 /** GET /api/v2/solRImplantacionDocumento/{id} -- el id es el de la SOLICITUD. */
 export function fetchDocumentosImportados(
   idImplantacion: number,
-): Promise<SolNImplantacionDocumentoImportacionDto[]> {
-  return request<SolNImplantacionDocumentoImportacionDto[]>(
+): Promise<SolRImplantacionDocumentoDto[]> {
+  return request<SolRImplantacionDocumentoDto[]>(
     `${V2}${RUTAS.solRImplantacionDocumento}/${idImplantacion}`,
   );
 }
@@ -627,19 +627,19 @@ export function previsualizarImportacionDocumentos(
 /** PASO 2. POST /api/v2/solRImplantacionDocumento/confirmar */
 export function confirmarImportacionDocumentos(
   dto: ConfirmarImportacionRequestDto,
-): Promise<SolNImplantacionDocumentoImportacionDto[]> {
+): Promise<SolRImplantacionDocumentoDto[]> {
   return axiosClient
-      .post<SolNImplantacionDocumentoImportacionDto[]>(
+      .post<SolRImplantacionDocumentoDto[]>(
         `${V2}${RUTAS.solRImplantacionDocumento}/confirmar`, dto)
       .then((res) => res.data);
 }
 
 /** PUT -- upsert de UNA fila, para corregir algo después de haber importado. */
 export function guardarDocumentoImportado(
-  dto: SolNImplantacionDocumentoImportacionRequestDto,
-): Promise<SolNImplantacionDocumentoImportacionDto> {
+  dto: SolRImplantacionDocumentoRequestDto,
+): Promise<SolRImplantacionDocumentoDto> {
   return axiosClient
-      .put<SolNImplantacionDocumentoImportacionDto>(
+      .put<SolRImplantacionDocumentoDto>(
         `${V2}${RUTAS.solRImplantacionDocumento}`, dto)
       .then((res) => res.data);
 }

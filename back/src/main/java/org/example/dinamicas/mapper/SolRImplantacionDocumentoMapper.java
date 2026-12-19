@@ -1,7 +1,7 @@
 package org.example.dinamicas.mapper;
 
-import org.example.dinamicas.dto.ImplantacionDocumentoImportacionDto;
-import org.example.dinamicas.model.ImplantacionDocumentoImportacionEty;
+import org.example.dinamicas.dto.SolRImplantacionDocumentoDto;
+import org.example.dinamicas.model.SolRImplantacionDocumentoEty;
 import org.example.estaticos.mapper.CatDocumentoMapper;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -19,9 +19,9 @@ import java.util.List;
  */
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI,
         uses = {CatDocumentoMapper.class, SolNImplantacionMapper.class})
-public interface ImplantacionDocumentoImportacionMapper {
+public interface SolRImplantacionDocumentoMapper {
     @Mapping(target = "idImplantacion", source = "solicitud")
-    ImplantacionDocumentoImportacionDto toDto(ImplantacionDocumentoImportacionEty entidad);
+    SolRImplantacionDocumentoDto toDto(SolRImplantacionDocumentoEty entidad);
 
-    List<ImplantacionDocumentoImportacionDto> toDtoList(List<ImplantacionDocumentoImportacionEty> entidades);
+    List<SolRImplantacionDocumentoDto> toDtoList(List<SolRImplantacionDocumentoEty> entidades);
 }

@@ -1,8 +1,8 @@
 package org.example.dinamicas.service;
 
 import org.example.dinamicas.dto.ConfirmarImportacionRequestDto;
-import org.example.dinamicas.dto.ImplantacionDocumentoImportacionDto;
-import org.example.dinamicas.dto.ImplantacionDocumentoImportacionRequestDto;
+import org.example.dinamicas.dto.SolRImplantacionDocumentoDto;
+import org.example.dinamicas.dto.SolRImplantacionDocumentoRequestDto;
 import org.example.dinamicas.dto.ImportarDocumentosWordRequestDto;
 import org.example.dinamicas.dto.PrevisualizacionImportacionDto;
 
@@ -21,15 +21,15 @@ import java.util.List;
  * base. Si el paso 1 escribiera, una tabla mal leida ya habria ensuciado la solicitud -- y
  * sin DELETE, para siempre.
  */
-public interface ImplantacionDocumentoImportacionService {
-    List<ImplantacionDocumentoImportacionDto> listarPorSolicitud(Long solicitudId);
+public interface SolRImplantacionDocumentoService {
+    List<SolRImplantacionDocumentoDto> listarPorSolicitud(Long solicitudId);
 
     /** Paso 1. Solo lectura: no toca la base. */
     PrevisualizacionImportacionDto previsualizar(ImportarDocumentosWordRequestDto dto);
 
     /** Paso 2. Guarda las filas ya verificadas. */
-    List<ImplantacionDocumentoImportacionDto> confirmar(ConfirmarImportacionRequestDto dto);
+    List<SolRImplantacionDocumentoDto> confirmar(ConfirmarImportacionRequestDto dto);
 
     /** Upsert de UNA fila suelta, para editar algo despues de haber importado. */
-    ImplantacionDocumentoImportacionDto guardar(ImplantacionDocumentoImportacionRequestDto dto);
+    SolRImplantacionDocumentoDto guardar(SolRImplantacionDocumentoRequestDto dto);
 }

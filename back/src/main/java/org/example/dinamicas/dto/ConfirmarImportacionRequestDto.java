@@ -17,6 +17,6 @@ import java.util.List;
 public record ConfirmarImportacionRequestDto(
         @NotNull Long idImplantacion,
         @NotNull @Size(min = 1, message = "No hay filas que confirmar")
-        @Valid List<ImplantacionDocumentoImportacionRequestDto> filas
+        @Valid List<SolRImplantacionDocumentoRequestDto> filas
 ) implements Serializable {
 }

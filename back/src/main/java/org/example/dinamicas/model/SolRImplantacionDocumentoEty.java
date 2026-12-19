@@ -47,9 +47,9 @@ import org.example.estaticos.model.CatDocumentoEty;
 @Setter
 @Entity
 @Table(name = "SOL_R_IMPLANTACION_DOCUMENTO")
-public class ImplantacionDocumentoImportacionEty {
+public class SolRImplantacionDocumentoEty {
     @EmbeddedId
-    private ImplantacionDocumentoImportacionIdEty id;
+    private SolRImplantacionDocumentoIdEty id;
 
     @MapsId("idImplantacion")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -65,6 +65,6 @@ public class ImplantacionDocumentoImportacionEty {
     @Column(name = "COMPLETO", nullable = false)
     private boolean completo;
 
-    public ImplantacionDocumentoImportacionEty() {
+    public SolRImplantacionDocumentoEty() {
     }
 }

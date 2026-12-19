@@ -6,17 +6,17 @@ import org.example.comun.ReferenciaInvalidaException;
 import org.example.comun.ReglaDeNegocioException;
 import org.example.comun.docx.LectorTablaDocx;
 import org.example.dinamicas.dto.ConfirmarImportacionRequestDto;
-import org.example.dinamicas.dto.ImplantacionDocumentoImportacionDto;
-import org.example.dinamicas.dto.ImplantacionDocumentoImportacionRequestDto;
+import org.example.dinamicas.dto.SolRImplantacionDocumentoDto;
+import org.example.dinamicas.dto.SolRImplantacionDocumentoRequestDto;
 import org.example.dinamicas.dto.ImportarDocumentosWordRequestDto;
 import org.example.dinamicas.dto.PrevisualizacionImportacionDto;
-import org.example.dinamicas.mapper.ImplantacionDocumentoImportacionMapper;
-import org.example.dinamicas.model.ImplantacionDocumentoImportacionEty;
-import org.example.dinamicas.model.ImplantacionDocumentoImportacionIdEty;
+import org.example.dinamicas.mapper.SolRImplantacionDocumentoMapper;
+import org.example.dinamicas.model.SolRImplantacionDocumentoEty;
+import org.example.dinamicas.model.SolRImplantacionDocumentoIdEty;
 import org.example.dinamicas.model.SolNImplantacionEty;
-import org.example.dinamicas.repository.ImplantacionDocumentoImportacionRepository;
+import org.example.dinamicas.repository.SolRImplantacionDocumentoRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
-import org.example.dinamicas.service.ImplantacionDocumentoImportacionService;
+import org.example.dinamicas.service.SolRImplantacionDocumentoService;
 import org.example.estaticos.mapper.CatDocumentoMapper;
 import org.example.estaticos.model.CatDocumentoEty;
 import org.example.estaticos.repository.CatDocumentoRepository;
@@ -33,7 +33,7 @@ import java.util.Set;
 
 // 🐯 IMPORTACION DE DOCUMENTOS DESDE WORD.
 @Stateless
-public class ImplantacionDocumentoImportacionServiceImpl implements ImplantacionDocumentoImportacionService {
+public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDocumentoService {
 
     // Encabezados que se buscan en la primera fila de la tabla del Word, ya normalizados.
     private static final String COL_ID_DOCUMENTO = "ID DOCUMENTO";
@@ -47,19 +47,19 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
     private static final Set<String> NEGATIVOS = Set.of("NO", "N", "FALSE", "0", "FALSO");
 
     @Inject
-    private ImplantacionDocumentoImportacionRepository importacionRepository;
+    private SolRImplantacionDocumentoRepository solRImplantacionDocumentoRepository;
     @Inject
     private SolNImplantacionRepository solNImplantacionRepository;
     @Inject
     private CatDocumentoRepository catDocumentoRepository;
     @Inject
-    private ImplantacionDocumentoImportacionMapper importacionMapper;
+    private SolRImplantacionDocumentoMapper solRImplantacionDocumentoMapper;
     @Inject
     private CatDocumentoMapper catDocumentoMapper;
 
     @Override
-    public List<ImplantacionDocumentoImportacionDto> listarPorSolicitud(Long solicitudId) {
-        return importacionMapper.toDtoList(importacionRepository.findBySolicitudId(solicitudId));
+    public List<SolRImplantacionDocumentoDto> listarPorSolicitud(Long solicitudId) {
+        return solRImplantacionDocumentoMapper.toDtoList(solRImplantacionDocumentoRepository.findBySolicitudId(solicitudId));
     }
 
     // =========================================================================
@@ -155,55 +155,55 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
     // =========================================================================
 
     @Override
-    public List<ImplantacionDocumentoImportacionDto> confirmar(ConfirmarImportacionRequestDto dto) {
+    public List<SolRImplantacionDocumentoDto> confirmar(ConfirmarImportacionRequestDto dto) {
         SolNImplantacionEty solicitud = exigirSolicitud(dto.idImplantacion());
-        List<ImplantacionDocumentoImportacionDto> guardadas = new ArrayList<>();
+        List<SolRImplantacionDocumentoDto> guardadas = new ArrayList<>();
 
-        for (ImplantacionDocumentoImportacionRequestDto fila : dto.filas()) {
+        for (SolRImplantacionDocumentoRequestDto fila : dto.filas()) {
             // La fila trae su propio idImplantacion; que no contradiga al del sobre.
             if (!dto.idImplantacion().equals(fila.idImplantacion())) {
                 throw new ReglaDeNegocioException(
                         "Una de las filas apunta a la solicitud " + fila.idImplantacion()
                                 + " y la importación es de la " + dto.idImplantacion());
             }
-            guardadas.add(importacionMapper.toDto(upsertDesde(solicitud, fila)));
+            guardadas.add(solRImplantacionDocumentoMapper.toDto(upsertDesde(solicitud, fila)));
         }
         return List.copyOf(guardadas);
     }
 
     @Override
-    public ImplantacionDocumentoImportacionDto guardar(ImplantacionDocumentoImportacionRequestDto dto) {
+    public SolRImplantacionDocumentoDto guardar(SolRImplantacionDocumentoRequestDto dto) {
         SolNImplantacionEty solicitud = exigirSolicitud(dto.idImplantacion());
-        return importacionMapper.toDto(upsertDesde(solicitud, dto));
+        return solRImplantacionDocumentoMapper.toDto(upsertDesde(solicitud, dto));
     }
 
     /**
      * Upsert por (idImplantacion, idDocumento). Reimportar el mismo Word actualiza las filas
      * en vez de duplicarlas, que es lo unico razonable cuando no hay DELETE.
      */
-    private ImplantacionDocumentoImportacionEty upsertDesde(
-            SolNImplantacionEty solicitud, ImplantacionDocumentoImportacionRequestDto dto) {
+    private SolRImplantacionDocumentoEty upsertDesde(
+            SolNImplantacionEty solicitud, SolRImplantacionDocumentoRequestDto dto) {
 
         CatDocumentoEty documento = catDocumentoRepository.findById(dto.idDocumento())
                 .orElseThrow(() -> new ReferenciaInvalidaException(
                         "No existe el documento de catálogo " + dto.idDocumento()));
 
-        ImplantacionDocumentoImportacionIdEty clave =
-                new ImplantacionDocumentoImportacionIdEty(solicitud.getId(), documento.getId());
-        Optional<ImplantacionDocumentoImportacionEty> existente = importacionRepository.findById(clave);
+        SolRImplantacionDocumentoIdEty clave =
+                new SolRImplantacionDocumentoIdEty(solicitud.getId(), documento.getId());
+        Optional<SolRImplantacionDocumentoEty> existente = solRImplantacionDocumentoRepository.findById(clave);
 
         if (existente.isPresent()) {
-            ImplantacionDocumentoImportacionEty fila = existente.get();
+            SolRImplantacionDocumentoEty fila = existente.get();
             fila.setCompleto(dto.completo());
-            return importacionRepository.update(fila);
+            return solRImplantacionDocumentoRepository.update(fila);
         }
 
-        ImplantacionDocumentoImportacionEty nueva = new ImplantacionDocumentoImportacionEty();
+        SolRImplantacionDocumentoEty nueva = new SolRImplantacionDocumentoEty();
         nueva.setId(clave);
         nueva.setSolicitud(solicitud);
         nueva.setDocumento(documento);
         nueva.setCompleto(dto.completo());
-        return importacionRepository.insert(nueva);
+        return solRImplantacionDocumentoRepository.insert(nueva);
     }
 
     // =========================================================================

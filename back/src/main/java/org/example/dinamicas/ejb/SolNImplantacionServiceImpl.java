@@ -57,7 +57,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
     @Inject
     private ImplantacionVoBoService voBoService;
     @Inject
-    private ImplantacionDocumentoImportacionService documentoImportacionService;
+    private SolRImplantacionDocumentoService solRImplantacionDocumentoService;
 
     @Override
     protected CrudRepository<SolNImplantacionEty, Long> repository() {
@@ -222,7 +222,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
                 .documento(documentoService.buscarPorSolicitud(solicitudId))
                 .avisoVersiones(avisoVersionService.buscarPorSolicitud(solicitudId))
                 .voBo(voBoService.buscarPorSolicitudONulo(solicitudId))
-                .documentosImportados(documentoImportacionService.listarPorSolicitud(solicitudId))
+                .documentosImportados(solRImplantacionDocumentoService.listarPorSolicitud(solicitudId))
                 .build();
     }
 }

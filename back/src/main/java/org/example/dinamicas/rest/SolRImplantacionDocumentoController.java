@@ -13,9 +13,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.example.dinamicas.dto.ConfirmarImportacionRequestDto;
-import org.example.dinamicas.dto.ImplantacionDocumentoImportacionRequestDto;
+import org.example.dinamicas.dto.SolRImplantacionDocumentoRequestDto;
 import org.example.dinamicas.dto.ImportarDocumentosWordRequestDto;
-import org.example.dinamicas.service.ImplantacionDocumentoImportacionService;
+import org.example.dinamicas.service.SolRImplantacionDocumentoService;
 
 import static org.example.general.ApplicationConfig.Endpoints.SOLICITUDES_DOCUMENTO_IMPORTACION;
 
@@ -36,15 +36,15 @@ import static org.example.general.ApplicationConfig.Endpoints.SOLICITUDES_DOCUME
 @Path(SOLICITUDES_DOCUMENTO_IMPORTACION)
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
-public class ImplantacionDocumentoImportacionController {
+public class SolRImplantacionDocumentoController {
     @Inject
-    private ImplantacionDocumentoImportacionService importacionService;
+    private SolRImplantacionDocumentoService solRImplantacionDocumentoService;
 
     /** Lo que la solicitud ya tiene importado. El id es el de la SOLICITUD. */
     @GET
     @Path("/{id}")
     public Response listar(@PathParam("id") Long solicitudId) {
-        return Response.ok(importacionService.listarPorSolicitud(solicitudId)).build();
+        return Response.ok(solRImplantacionDocumentoService.listarPorSolicitud(solicitudId)).build();
     }
 
     /**
@@ -56,19 +56,19 @@ public class ImplantacionDocumentoImportacionController {
     @POST
     @Path("/previsualizar")
     public Response previsualizar(@Valid ImportarDocumentosWordRequestDto dto) {
-        return Response.ok(importacionService.previsualizar(dto)).build();
+        return Response.ok(solRImplantacionDocumentoService.previsualizar(dto)).build();
     }
 
     /** PASO 2. Guarda las filas que el usuario verifico. */
     @POST
     @Path("/confirmar")
     public Response confirmar(@Valid ConfirmarImportacionRequestDto dto) {
-        return Response.ok(importacionService.confirmar(dto)).build();
+        return Response.ok(solRImplantacionDocumentoService.confirmar(dto)).build();
     }
 
     /** Upsert de UNA fila, para corregir algo despues de haber importado. */
     @PUT
-    public Response guardar(@Valid ImplantacionDocumentoImportacionRequestDto dto) {
-        return Response.ok(importacionService.guardar(dto)).build();
+    public Response guardar(@Valid SolRImplantacionDocumentoRequestDto dto) {
+        return Response.ok(solRImplantacionDocumentoService.guardar(dto)).build();
     }
 }

@@ -13,7 +13,7 @@ import java.io.Serializable;
  * ❗ ESTE ES EL DTO QUE LLEGA A LA BASE, y por eso NO tiene estado ni etapa: la tabla real no
  *    tiene esas columnas. Si alguna vez aparecen, se agregan aca y en la entidad a la vez.
  */
-public record ImplantacionDocumentoImportacionRequestDto(
+public record SolRImplantacionDocumentoRequestDto(
         @NotNull Long idImplantacion,
         @NotNull Long idDocumento,
         boolean completo

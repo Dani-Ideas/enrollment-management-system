@@ -7,7 +7,7 @@ import org.example.dinamicas.rest.ImplantacionChecklistController;
 import org.example.dinamicas.rest.ImplantacionChecklistTemplateController;
 import org.example.dinamicas.rest.ImplantacionPruebaController;
 import org.example.dinamicas.rest.ImplantacionDocumentoController;
-import org.example.dinamicas.rest.ImplantacionDocumentoImportacionController;
+import org.example.dinamicas.rest.SolRImplantacionDocumentoController;
 import org.example.dinamicas.rest.ImplantacionAvisoVersionController;
 import org.example.dinamicas.rest.ImplantacionVoBoController;
 import org.example.dinamicas.rest.CorreosController;
@@ -68,7 +68,7 @@ public class ApplicationConfig extends ResourceConfig {
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_AVISO_VERSIONES, ImplantacionAvisoVersionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VOBO, ImplantacionVoBoController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_DOCUMENTO_IMPORTACION,
-                ImplantacionDocumentoImportacionController.class);
+                SolRImplantacionDocumentoController.class);
         REGISTRO_ACTIVO.put(Endpoints.PLANTILLAS_CHECKLIST, ImplantacionChecklistTemplateController.class);
         REGISTRO_ACTIVO.put(Endpoints.CATALOGOS_IMPLANTACION, CatalogosImplantacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.CORREOS, CorreosController.class);

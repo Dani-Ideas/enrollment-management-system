@@ -13,6 +13,6 @@ public record ImplantacionVerificacionDto(
         ImplantacionDocumentoDto documento,
         ImplantacionAvisoVersionDto avisoVersiones,
         ImplantacionVoBoDto voBo,
-        List<ImplantacionDocumentoImportacionDto> documentosImportados
+        List<SolRImplantacionDocumentoDto> documentosImportados
 ) implements Serializable {
 }

@@ -21,7 +21,7 @@ import java.io.Serializable;
 @AllArgsConstructor
 @EqualsAndHashCode
 @Embeddable
-public class ImplantacionDocumentoImportacionIdEty implements Serializable {
+public class SolRImplantacionDocumentoIdEty implements Serializable {
     private Long idImplantacion;
     private Long idDocumento;
 }

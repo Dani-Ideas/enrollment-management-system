@@ -11,10 +11,10 @@ import java.io.Serializable;
  * necesita el id para identificar la fila y el texto para mostrarla.
  *
  * ❗ No lleva estado ni etapa. La tabla real no los tiene (ver
- *    ImplantacionDocumentoImportacionEty). Lo que el Word trae bajo esos nombres viaja solo
+ *    SolRImplantacionDocumentoEty). Lo que el Word trae bajo esos nombres viaja solo
  *    en PrevisualizacionImportacionDto.FilaLeida, que no se persiste.
  */
-public record ImplantacionDocumentoImportacionDto(
+public record SolRImplantacionDocumentoDto(
         // La solicitud ENTERA, no su id, aunque el nombre diga `id`.
         SolNImplantacionDto idImplantacion,
         CatDocumentoDto documento,

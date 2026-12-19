@@ -541,7 +541,7 @@ export interface SolNImplantacionVerificacionDto {
   // que useImportacionDocumentos la encuentra sin pedirla de nuevo.
   // ⚠️ OPCIONAL: produccion NO manda este campo -- la importacion desde Word es
   //    funcionalidad de este repo. Si falta, el panel de importacion pide su propio GET.
-  documentosImportados?: SolNImplantacionDocumentoImportacionDto[]
+  documentosImportados?: SolRImplantacionDocumentoDto[]
 }
 
 // =============================================================================
@@ -683,7 +683,7 @@ export interface CatDocumentoDto {
 // ⚠️ TRES CAMPOS SE FUERON: estado, etapa y proyectoTi. La tabla real no los tiene — es una
 //    tabla de unión pura (id_implantacion, id_documento, completo). `proyectoTi` sigue
 //    existiendo, pero dentro de `documento`, porque es columna de CAT_DOCUMENTO.
-export interface SolNImplantacionDocumentoImportacionDto {
+export interface SolRImplantacionDocumentoDto {
   // La solicitud ENTERA, no su id, aunque el nombre diga `id`.
   idImplantacion: SolNImplantacionDto
   documento: CatDocumentoDto
@@ -692,7 +692,7 @@ export interface SolNImplantacionDocumentoImportacionDto {
 
 // Una fila lista para guardar. Es el DTO que llega a la base: por eso no lleva estado ni
 // etapa, aunque el Word los traiga.
-export interface SolNImplantacionDocumentoImportacionRequestDto {
+export interface SolRImplantacionDocumentoRequestDto {
   idImplantacion: number
   idDocumento: number
   completo: boolean
@@ -747,7 +747,7 @@ export interface FilaRechazadaImportacionDto {
 //    viajan las filas ya revisadas, que pueden diferir de lo que decía el archivo.
 export interface ConfirmarImportacionRequestDto {
   idImplantacion: number
-  filas: SolNImplantacionDocumentoImportacionRequestDto[]
+  filas: SolRImplantacionDocumentoRequestDto[]
 }
 
 // =============================================================================

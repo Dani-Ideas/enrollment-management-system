@@ -34,7 +34,7 @@ public record PrevisualizacionImportacionDto(
      *    leen del documento pero NO tienen columna en SOL_R_IMPLANTACION_DOCUMENTO, asi que
      *    anidar este record aca -- en vez de reutilizar el DTO de la fila persistida -- hace
      *    estructuralmente imposible que se filtren al guardado: el camino a la base pasa por
-     *    ImplantacionDocumentoImportacionRequestDto, que no los tiene.
+     *    SolRImplantacionDocumentoRequestDto, que no los tiene.
      *
      *    Van como TEXTO CRUDO, sin resolver contra ningun catalogo, y por eso tampoco pueden
      *    hacer que una fila se rechace. Resolverlos seria validar -- y hacer fallar -- datos
