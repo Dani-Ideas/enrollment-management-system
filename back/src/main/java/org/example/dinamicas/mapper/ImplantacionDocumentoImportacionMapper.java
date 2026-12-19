@@ -18,10 +18,10 @@ import java.util.List;
  * tiene esas columnas. El unico catalogo anidado es CAT_DOCUMENTO.
  */
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI,
-        uses = {CatDocumentoMapper.class})
+        uses = {CatDocumentoMapper.class, SolNImplantacionMapper.class})
 public interface ImplantacionDocumentoImportacionMapper {
-    @Mapping(target = "idImplantacion", source = "id.idImplantacion")
+    @Mapping(target = "idImplantacion", source = "solicitud")
     ImplantacionDocumentoImportacionDto toDto(ImplantacionDocumentoImportacionEty entidad);
 
-    List<ImplantacionDocumentoImportacionDto> toDto(List<ImplantacionDocumentoImportacionEty> entidades);
+    List<ImplantacionDocumentoImportacionDto> toDtoList(List<ImplantacionDocumentoImportacionEty> entidades);
 }

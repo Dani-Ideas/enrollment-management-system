@@ -36,6 +36,6 @@ public class CatDocumentoController {
 
     @GET
     public Response listar() {
-        return Response.ok(catDocumentoMapper.toDto(catDocumentoRepository.listarOrdenados())).build();
+        return Response.ok(catDocumentoMapper.toDtoList(catDocumentoRepository.listarOrdenados())).build();
     }
 }

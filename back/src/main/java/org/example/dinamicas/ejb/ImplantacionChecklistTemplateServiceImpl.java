@@ -11,8 +11,9 @@ import org.example.dinamicas.mapper.ImplantacionChecklistTemplateMapper;
 import org.example.dinamicas.model.ImplantacionChecklistTemplateEty;
 import org.example.dinamicas.repository.ImplantacionChecklistTemplateRepository;
 import org.example.dinamicas.service.ImplantacionChecklistTemplateService;
-import org.example.estaticos.mapper.CatTipoArquitecturaMapper;
 import org.example.estaticos.model.CatTipoArquitecturaEty;
+import org.example.estaticos.repository.CatTipoArquitecturaRepository;
+import org.example.comun.ReferenciaInvalidaException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,7 +29,7 @@ public class ImplantacionChecklistTemplateServiceImpl implements ImplantacionChe
     @Inject
     private ImplantacionChecklistTemplateMapper implantacionChecklistTemplateMapper;
     @Inject
-    private CatTipoArquitecturaMapper catTipoArquitecturaMapper;
+    private CatTipoArquitecturaRepository catTipoArquitecturaRepository;
 
     @Override
     public List<ImplantacionChecklistTemplateDto> listar() {
@@ -54,7 +55,10 @@ public class ImplantacionChecklistTemplateServiceImpl implements ImplantacionChe
         if (nombre.isEmpty()) {
             throw new ReglaDeNegocioException("La plantilla necesita un nombre");
         }
-        CatTipoArquitecturaEty arquitectura = catTipoArquitecturaMapper.desdeId(dto.tipoArquitectura());
+        // Por el repositorio y no por el mapper: el mapper transforma, el repositorio consulta.
+        CatTipoArquitecturaEty arquitectura = catTipoArquitecturaRepository.findById(dto.tipoArquitectura())
+                .orElseThrow(() -> new ReferenciaInvalidaException(
+                        "No existe el tipo de arquitectura " + dto.tipoArquitectura()));
 
         if (!implantacionChecklistTemplateRepository.findByNombreYArquitectura(nombre, arquitectura.getId()).isEmpty()) {
             throw new ReglaDeNegocioException(
@@ -96,6 +100,6 @@ public class ImplantacionChecklistTemplateServiceImpl implements ImplantacionChe
                 primera.getNombre(),
                 primera.getTipoArquitectura().getId(),
                 primera.getTipoArquitectura().getNombre(),
-                implantacionChecklistTemplateMapper.toDto(filas));
+                implantacionChecklistTemplateMapper.toDtoList(filas));
     }
 }

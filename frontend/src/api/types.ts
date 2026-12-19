@@ -684,7 +684,8 @@ export interface CatDocumentoDto {
 //    tabla de unión pura (id_implantacion, id_documento, completo). `proyectoTi` sigue
 //    existiendo, pero dentro de `documento`, porque es columna de CAT_DOCUMENTO.
 export interface SolNImplantacionDocumentoImportacionDto {
-  idImplantacion: number
+  // La solicitud ENTERA, no su id, aunque el nombre diga `id`.
+  idImplantacion: SolNImplantacionDto
   documento: CatDocumentoDto
   completo: boolean
 }

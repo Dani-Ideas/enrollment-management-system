@@ -3,23 +3,20 @@ package org.example.dinamicas.ejb;
 import jakarta.data.repository.CrudRepository;
 import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
-import org.example.comun.CrudServiceBase;
-import org.example.comun.ReferenciaInvalidaException;
-import org.example.comun.ReglaDeNegocioException;
-import org.example.comun.RequestResponseMapper;
-import org.example.dinamicas.service.NotificacionImplantacionService;
-import org.example.dinamicas.dto.ComponenteRequestDto;
-import org.example.dinamicas.dto.ImplantacionConComponentesDto;
-import org.example.dinamicas.dto.ImplantacionConComponentesRequestDto;
-import org.example.dinamicas.dto.SolNImplantacionDto;
-import org.example.dinamicas.dto.SolNImplantacionRequestDto;
+import org.example.comun.*;
+import org.example.dinamicas.dto.*;
+import org.example.dinamicas.service.*;
 import org.example.dinamicas.mapper.ComponenteMapper;
 import org.example.dinamicas.mapper.SolNImplantacionMapper;
 import org.example.dinamicas.model.ImplComponenteEty;
 import org.example.dinamicas.model.SolNImplantacionEty;
 import org.example.dinamicas.repository.ComponenteRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
-import org.example.dinamicas.service.SolNImplantacionService;
+import org.example.estaticos.model.MiniFormRespEty;
+import org.example.estaticos.repository.MiniFormAmbRepository;
+import org.example.estaticos.repository.MiniFormEstRepository;
+import org.example.estaticos.repository.MiniFormRespRepository;
+import org.example.estaticos.repository.MiniFormSisRepository;
 
 import java.util.List;
 import java.util.Objects;
@@ -27,8 +24,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Stateless
-public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacionEty, Long, SolNImplantacionRequestDto, SolNImplantacionDto>
-        implements SolNImplantacionService {
+public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacionEty, Long, SolNImplantacionRequestDto, SolNImplantacionDto> implements SolNImplantacionService {
     @Inject
     private SolNImplantacionRepository solNImplantacionRepository;
     @Inject
@@ -39,9 +35,29 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
     @Inject
     private ComponenteMapper componenteMapper;
 
-    // 📧 CORREOS: el aviso del alta.
+    @Inject
+    private MiniFormEstRepository miniFormEstRepository;
+    @Inject
+    private MiniFormSisRepository miniFormSisRepository;
+    @Inject
+    private MiniFormRespRepository miniFormRespRepository;
+    @Inject
+    private MiniFormAmbRepository miniFormAmbRepository;
+
     @Inject
     private NotificacionImplantacionService notificaciones;
+    @Inject
+    private ImplantacionChecklistService checklistService;
+    @Inject
+    private ImplantacionPruebaService pruebaService;
+    @Inject
+    private ImplantacionDocumentoService documentoService;
+    @Inject
+    private ImplantacionAvisoVersionService avisoVersionService;
+    @Inject
+    private ImplantacionVoBoService voBoService;
+    @Inject
+    private ImplantacionDocumentoImportacionService documentoImportacionService;
 
     @Override
     protected CrudRepository<SolNImplantacionEty, Long> repository() {
@@ -60,7 +76,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
 
     @Override
     public List<SolNImplantacionDto> listar() {
-        return solNImplantacionMapper.toDto(solNImplantacionRepository.listarConCatalogos());
+        return solNImplantacionMapper.toDtoList(solNImplantacionRepository.listarConCatalogos());
     }
 
     @Override
@@ -68,7 +84,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
         SolNImplantacionEty solicitud = obtener(id);
         return new ImplantacionConComponentesDto(
                 solNImplantacionMapper.toDto(solicitud),
-                componenteMapper.toDto(solicitud.getComponentes()));
+                componenteMapper.toDtoList(solicitud.getComponentes()));
     }
 
     private static boolean componenteUtil(ComponenteRequestDto c) {
@@ -98,9 +114,10 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
         List<ComponenteRequestDto> componentes = exigirAlMenosUnComponente(dto.componentes());
 
         SolNImplantacionEty nueva = solNImplantacionMapper.toEntity(datos);
+        asignarCatalogos(nueva, datos);
         SolNImplantacionEty creada = solNImplantacionRepository.insert(nueva);
 
-        List<ImplComponenteEty> hijos = componenteMapper.toEntity(componentes);
+        List<ImplComponenteEty> hijos = componenteMapper.toEntityList(componentes);
         hijos.forEach(hijo -> hijo.setSolicitud(creada));
         List<ImplComponenteEty> componentesCreados = componenteRepository.insertAll(hijos);
 
@@ -108,7 +125,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
 
         return new ImplantacionConComponentesDto(
                 solNImplantacionMapper.toDto(creada),
-                componenteMapper.toDto(componentesCreados));
+                componenteMapper.toDtoList(componentesCreados));
     }
 
     @Override
@@ -116,6 +133,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
         SolNImplantacionEty existente = obtener(id);
 
         solNImplantacionMapper.actualizarDesde(existente, dto.implantacion());
+        asignarCatalogos(existente, dto.implantacion());
         SolNImplantacionEty actualizada = solNImplantacionRepository.update(existente);
 
         if (dto.componentes() != null) {
@@ -125,7 +143,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
 
         return new ImplantacionConComponentesDto(
                 solNImplantacionMapper.toDto(actualizada),
-                componenteMapper.toDto(actualizada.getComponentes()));
+                componenteMapper.toDtoList(actualizada.getComponentes()));
     }
 
     private void sincronizarComponentes(
@@ -168,10 +186,43 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
                 .filter(entrante -> entrante.id() == null)
                 .toList();
         if (!nuevosDtos.isEmpty()) {
-            List<ImplComponenteEty> nuevos = componenteMapper.toEntity(nuevosDtos);
+            List<ImplComponenteEty> nuevos = componenteMapper.toEntityList(nuevosDtos);
             nuevos.forEach(hijo -> hijo.setSolicitud(solicitud));
             List<ImplComponenteEty> creadas = componenteRepository.insertAll(nuevos);
             existentes.addAll(creadas);
         }
+    }
+
+    private void asignarCatalogos(SolNImplantacionEty entidad, SolNImplantacionRequestDto dto) {
+        entidad.setEstado(miniFormEstRepository.findById(dto.idEstado())
+                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el estado " + dto.idEstado())));
+        entidad.setSistema(miniFormSisRepository.findById(dto.idSistema())
+                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el sistema " + dto.idSistema())));
+        entidad.setResponsableProyecto(responsable(dto.idResponsableProyecto()));
+        entidad.setResponsableDesarrollo(responsable(dto.idResponsableDesarrollo()));
+        entidad.setResponsableImplantacion(responsable(dto.idResponsableImplantacion()));
+        entidad.setAmbiente(miniFormAmbRepository.findById(dto.idAmbiente())
+                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el ambiente " + dto.idAmbiente())));
+    }
+
+    private MiniFormRespEty responsable(Long id) {
+        return miniFormRespRepository.findById(id)
+                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el responsable " + id));
+    }
+
+    @Override
+    public ImplantacionVerificacionDto consultar(Long solicitudId) {
+        if (solNImplantacionRepository.findById(solicitudId).isEmpty()) {
+            throw new RecursoNoEncontradoException("No existe la solicitud " + solicitudId);
+        }
+        return ImplantacionVerificacionDto.builder()
+                .idImplantacion(solicitudId)
+                .checklist(checklistService.listarPorSolicitud(solicitudId))
+                .pruebas(pruebaService.listarPorSolicitud(solicitudId))
+                .documento(documentoService.buscarPorSolicitud(solicitudId))
+                .avisoVersiones(avisoVersionService.buscarPorSolicitud(solicitudId))
+                .voBo(voBoService.buscarPorSolicitudONulo(solicitudId))
+                .documentosImportados(documentoImportacionService.listarPorSolicitud(solicitudId))
+                .build();
     }
 }

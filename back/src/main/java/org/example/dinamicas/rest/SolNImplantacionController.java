@@ -46,6 +46,12 @@ public class SolNImplantacionController {
         return Response.ok(solNImplantacionService.buscarConComponentes(id)).build();
     }
 
+    @GET
+    @Path("/{id}/verificar")
+    public Response consultarVerificacion(@PathParam("id") Long id) {
+        return Response.ok(solNImplantacionService.consultar(id)).build();
+    }
+
     @POST
     public Response crear(@Valid ImplantacionConComponentesRequestDto dto, @Context UriInfo uriInfo) {
         ImplantacionConComponentesDto creada = solNImplantacionService.crear(dto);

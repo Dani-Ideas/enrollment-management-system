@@ -74,10 +74,9 @@ const RUTAS = {
   // ⭐ Lectura del estado completo de la verificación. SOLO GET: el POST/PUT agregado se
   // sacó, cada paso se guarda contra la ruta de su panel.
   // ❗ No es del contrato de producción (es la segunda ruta propia, junto con /correos).
-  solicitudesImplVerificacion: '/solicitudesImplVerificacion',
 
   // Importación de la grilla de documentos desde Word, y la plantilla .docx que se descarga.
-  solicitudesImplDocumentoImportacion: '/solicitudesImplDocumentoImportacion',
+  solRImplantacionDocumento: '/solRImplantacionDocumento',
 
   // Solicitudes de Nueva Implantación
   solicitudesNImplDocumento: '/solicitudesNImplDocumento',
@@ -519,7 +518,7 @@ export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImpla
 //  Falta este endpoint
 
 // =============================================================================
-// 🧾 GET /api/v2/solicitudesImplVerificacion/{id}  -- SOLO LECTURA
+// 🧾 GET /api/v2/solicitudesImplantacion/{id}/verificar  -- SOLO LECTURA
 // =============================================================================
 //
 // ⭐ EL ESTADO COMPLETO DE LA VERIFICACION, por ID_IMPLANTACION: checklist, pruebas,
@@ -546,8 +545,10 @@ export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImpla
 export function fetchImplantacionVerificacion(
   id: number,
 ): Promise<SolNImplantacionVerificacionDto> {
+  // Cuelga de la solicitud: no hay ruta propia. El controller es
+  // SolNImplantacionController y el metodo SolNImplantacionService.consultar().
   return request<SolNImplantacionVerificacionDto>(
-    `${V2}${RUTAS.solicitudesImplVerificacion}/${id}`,
+    `${V2}${RUTAS.solicitudesImplantacion}/${id}/verificar`,
   );
 }
 
@@ -600,17 +601,17 @@ export const CAT_DOCUMENTO_QUERY = {
 //    El usuario compara lo extraído contra su Word y corrige antes de que nada llegue a la
 //    base. El .docx no se guarda en ningún momento: sólo se le sacan los datos.
 
-/** GET /api/v2/solicitudesImplDocumentoImportacion/{id} -- el id es el de la SOLICITUD. */
+/** GET /api/v2/solRImplantacionDocumento/{id} -- el id es el de la SOLICITUD. */
 export function fetchDocumentosImportados(
   idImplantacion: number,
 ): Promise<SolNImplantacionDocumentoImportacionDto[]> {
   return request<SolNImplantacionDocumentoImportacionDto[]>(
-    `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/${idImplantacion}`,
+    `${V2}${RUTAS.solRImplantacionDocumento}/${idImplantacion}`,
   );
 }
 
 /**
- * PASO 1. POST /api/v2/solicitudesImplDocumentoImportacion/previsualizar
+ * PASO 1. POST /api/v2/solRImplantacionDocumento/previsualizar
  *
  * Es POST aunque no escriba nada: manda el archivo en el cuerpo y no es cacheable.
  */
@@ -619,17 +620,17 @@ export function previsualizarImportacionDocumentos(
 ): Promise<PrevisualizacionImportacionDto> {
   return axiosClient
       .post<PrevisualizacionImportacionDto>(
-        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/previsualizar`, dto)
+        `${V2}${RUTAS.solRImplantacionDocumento}/previsualizar`, dto)
       .then((res) => res.data);
 }
 
-/** PASO 2. POST /api/v2/solicitudesImplDocumentoImportacion/confirmar */
+/** PASO 2. POST /api/v2/solRImplantacionDocumento/confirmar */
 export function confirmarImportacionDocumentos(
   dto: ConfirmarImportacionRequestDto,
 ): Promise<SolNImplantacionDocumentoImportacionDto[]> {
   return axiosClient
       .post<SolNImplantacionDocumentoImportacionDto[]>(
-        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}/confirmar`, dto)
+        `${V2}${RUTAS.solRImplantacionDocumento}/confirmar`, dto)
       .then((res) => res.data);
 }
 
@@ -639,7 +640,7 @@ export function guardarDocumentoImportado(
 ): Promise<SolNImplantacionDocumentoImportacionDto> {
   return axiosClient
       .put<SolNImplantacionDocumentoImportacionDto>(
-        `${V2}${RUTAS.solicitudesImplDocumentoImportacion}`, dto)
+        `${V2}${RUTAS.solRImplantacionDocumento}`, dto)
       .then((res) => res.data);
 }
 

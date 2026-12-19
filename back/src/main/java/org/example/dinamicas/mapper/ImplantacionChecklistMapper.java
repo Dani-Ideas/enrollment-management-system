@@ -18,8 +18,6 @@ import org.mapstruct.MappingTarget;
                 SolNImplantacionMapper.class})
 public interface ImplantacionChecklistMapper extends RequestResponseMapper<ImplantacionChecklistEty, ImplantacionChecklistRequestDto, ImplantacionChecklistDto> {
     @Override
-    // `solicitud` y no `solicitud.id`: el DTO lleva el objeto entero. SolNImplantacionMapper
-    // esta en los uses para que MapStruct sepa convertirlo.
     @Mapping(target = "idImplantacion", source = "solicitud")
     @Mapping(target = "idEtapaImplantacion", source = "etapa")
     @Mapping(target = "idEstado", source = "estado")
@@ -29,14 +27,10 @@ public interface ImplantacionChecklistMapper extends RequestResponseMapper<Impla
     @Override
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "solicitud", ignore = true)
-    @Mapping(target = "etapa", source = "idEtapaImplantacion.id")
-    @Mapping(target = "estado", source = "idEstado.idEstado")
-    @Mapping(target = "responsable", source = "idResponsable.idResponsable")
+    @Mapping(target = "etapa", ignore = true)
+    @Mapping(target = "estado", ignore = true)
+    @Mapping(target = "responsable", ignore = true)
     ImplantacionChecklistEty toEntity(ImplantacionChecklistRequestDto dto);
-
-    // ❗ ACA HABIA un desdeFila(ImplantacionChecklistFilaRequestDto): la misma fila pero
-    //    sin ID_IMPLANTACION adentro, para el envio agregado. Se fue con el: las filas que
-    //    llegan hoy traen su idImplantacion, asi que alcanza con toEntity().
 
     @InheritConfiguration(name = "toEntity")
     void actualizarDesde(@MappingTarget ImplantacionChecklistEty entidad, ImplantacionChecklistRequestDto dto);

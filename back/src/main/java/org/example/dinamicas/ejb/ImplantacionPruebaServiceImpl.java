@@ -12,7 +12,9 @@ import org.example.dinamicas.model.SolNImplantacionPruebasIdEty;
 import org.example.dinamicas.repository.ImplantacionPruebaRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.ImplantacionPruebaService;
-import org.example.estaticos.mapper.CatTipoPruebaMapper;
+import org.example.estaticos.model.MiniFormEstEty;
+import org.example.estaticos.repository.CatTipoPruebaRepository;
+import org.example.estaticos.repository.MiniFormEstRepository;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +28,9 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
     @Inject
     private ImplantacionPruebaMapper implantacionPruebaMapper;
     @Inject
-    private CatTipoPruebaMapper catTipoPruebaMapper;
+    private CatTipoPruebaRepository catTipoPruebaRepository;
+    @Inject
+    private MiniFormEstRepository miniFormEstRepository;
     @Inject
     private ImplantacionVoBoRecalculador voBoRecalculador;
 
@@ -49,6 +53,7 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
             ImplantacionPruebaEty fila = existente.get();
             // actualizarDesde() NO toca id, solicitud ni tipoPrueba: son la clave primaria.
             implantacionPruebaMapper.actualizarDesde(fila, dto);
+            fila.setEstado(estadoDe(dto));
             ImplantacionPruebaEty actualizado = implantacionPruebaRepository.update(fila);
             voBoRecalculador.recalcular(solicitudId);
             return implantacionPruebaMapper.toDto(actualizado);
@@ -57,29 +62,26 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
         SolNImplantacionEty solicitud = solNImplantacionRepository.findById(solicitudId)
                 .orElseThrow(() -> new ReferenciaInvalidaException("No existe la solicitud " + solicitudId));
         ImplantacionPruebaEty nuevo = implantacionPruebaMapper.toEntity(dto);
-        // El @EmbeddedId se setea explicito ademas de las relaciones. @MapsId lo completaria
-        // solo al hacer flush, pero dejarlo en null hasta entonces es pedirle un NPE al
-        // proveedor; con la clave puesta de entrada, insert() y el toDto() de la vuelta
-        // trabajan sobre una entidad entera.
         nuevo.setId(clave);
         nuevo.setSolicitud(solicitud);
-        // desdeId() tira 422 si el id de tipo no existe.
-        nuevo.setTipoPrueba(catTipoPruebaMapper.desdeId(tipoPruebaId));
+        nuevo.setTipoPrueba(catTipoPruebaRepository.findById(tipoPruebaId)
+                .orElseThrow(() -> new ReferenciaInvalidaException(
+                        "No existe el tipo de prueba " + tipoPruebaId)));
+        nuevo.setEstado(estadoDe(dto));
         ImplantacionPruebaEty creado = implantacionPruebaRepository.insert(nuevo);
         voBoRecalculador.recalcular(solicitudId);
         return implantacionPruebaMapper.toDto(creado);
     }
 
-    @Override
-    public List<ImplantacionPruebaDto> listarPorSolicitud(Long solicitudId) {
-        return implantacionPruebaMapper.toDto(
-                implantacionPruebaRepository.findBySolicitudId(solicitudId));
+    private MiniFormEstEty estadoDe(ImplantacionPruebaRequestDto dto) {
+        Long estadoId = dto.idEstado();
+        return miniFormEstRepository.findById(estadoId)
+                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el estado " + estadoId));
     }
 
-    // ❗ ACA ESTABAN crearTodas(), reemplazarTodas() y las cuatro validaciones del UNIQUE
-    //    (ID_IMPLANTACION, ID_TIPO_PRUEBA) sobre el lote entero. Se fueron con el envio
-    //    agregado, y la regla que cuidaban dejo de existir: esa pareja es la PK, asi que
-    //    "dos filas del mismo tipo" ya no es un error posible -- es una sola fila.
-    //
-    //    Tambien se fue obtener(Long): sin PK sustituta no hay id de fila con que pedirla.
+    @Override
+    public List<ImplantacionPruebaDto> listarPorSolicitud(Long solicitudId) {
+        return implantacionPruebaMapper.toDtoList(
+                implantacionPruebaRepository.findBySolicitudId(solicitudId));
+    }
 }

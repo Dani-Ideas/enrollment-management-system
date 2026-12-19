@@ -10,7 +10,6 @@ import org.example.dinamicas.rest.ImplantacionDocumentoController;
 import org.example.dinamicas.rest.ImplantacionDocumentoImportacionController;
 import org.example.dinamicas.rest.ImplantacionAvisoVersionController;
 import org.example.dinamicas.rest.ImplantacionVoBoController;
-import org.example.dinamicas.rest.ImplantacionVerificacionController;
 import org.example.dinamicas.rest.CorreosController;
 import org.glassfish.jersey.server.ResourceConfig;
 
@@ -34,49 +33,22 @@ public class ApplicationConfig extends ResourceConfig {
         public static final String TIPOS_PRUEBA = V2 + "/tipoprueba";
         // 📋 PLANTILLAS DE CHECKLIST: el catalogo por el que se agrupan.
         public static final String TIPOS_ARQUITECTURA = V2 + "/tipoarquitectura";
-
-        // 🐯 CAT_DOCUMENTO: el catalogo de documentos esperados en una importacion. Fuera del
-        // bundle /v2/catalogos, que espeja campo por campo lo que manda produccion.
         public static final String CAT_DOCUMENTO = V2 + "/catDocumento";
-
         public static final String SOLICITUDES = V2 + "/solicitudesImplantacion";
-
         public static final String SOLICITUDES_CHECKLIST = V2 + "/solicitudesImplChecklist";
         public static final String SOLICITUDES_PRUEBAS = V2 + "/solicitudesNImplPruebas";
         public static final String SOLICITUDES_DOCUMENTO = V2 + "/solicitudesNImplDocumento";
         public static final String SOLICITUDES_AVISO_VERSIONES = V2 + "/solicitudesImplAvisoVersiones";
         public static final String SOLICITUDES_VOBO = V2 + "/solicitudesImplVOBO";
 
-        // ⭐ LECTURA DE LA VERIFICACION, SOLO GET: checklist + pruebas + documento + aviso
-        // + Vo.Bo. de una solicitud, en un viaje. Existe porque el GET de cada panel es por
-        // id de FILA, no por solicitud, asi que no habia otra forma de saber que tiene
-        // guardado una solicitud que se abre para editar.
-        //
-        // ❗ TENIA TAMBIEN UN POST Y UN PUT -- el envio agregado, los cuatro paneles en un
-        //    cuerpo -- y se sacaron: cada paso del wizard se guarda solo, contra la ruta de
-        //    su panel, con su propio boton. No reintroducirlos: la pantalla no los llama.
-        //
-        // ❗ NO es del contrato de produccion. Es la segunda ruta propia del proyecto,
-        //    junto con /v2/correos. Las cinco rutas por panel de arriba siguen vivas y sin
-        //    cambios.
-        public static final String SOLICITUDES_VERIFICACION = V2 + "/solicitudesImplVerificacion";
-
-        // 🐯 La grilla de documentos importada desde Word.
-        //
-        // La PLANTILLA .docx no tiene endpoint: es un archivo estatico en frontend/public/
-        // que Vite copia al WAR, asi que viaja dentro del EAR y se baja con un <a download>.
-        // Hubo un /v2/plantillaDocumentoWord con su tabla y su servicio; se borro entero.
         public static final String SOLICITUDES_DOCUMENTO_IMPORTACION =
-                V2 + "/solicitudesImplDocumentoImportacion";
+                V2 + "/solRImplantacionDocumento";
 
         // 📋 PLANTILLAS DE CHECKLIST: presets GLOBALES, no cuelgan de ninguna solicitud.
         public static final String PLANTILLAS_CHECKLIST = V2 + "/solicitudesImplChecklistTemplates";
 
-        // 📧 CORREOS: el envio de avisos.
         public static final String CORREOS = V2 + "/correos";
-
         public static final String CATALOGOS_IMPLANTACION = V2 + "/catalogos";
-
         public static final String ENDPOINTS = "/endpoints";
     }
 
@@ -95,7 +67,6 @@ public class ApplicationConfig extends ResourceConfig {
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_DOCUMENTO, ImplantacionDocumentoController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_AVISO_VERSIONES, ImplantacionAvisoVersionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VOBO, ImplantacionVoBoController.class);
-        REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VERIFICACION, ImplantacionVerificacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_DOCUMENTO_IMPORTACION,
                 ImplantacionDocumentoImportacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.PLANTILLAS_CHECKLIST, ImplantacionChecklistTemplateController.class);

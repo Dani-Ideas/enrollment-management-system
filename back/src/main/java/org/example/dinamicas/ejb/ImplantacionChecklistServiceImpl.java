@@ -12,6 +12,9 @@ import org.example.dinamicas.model.SolNImplantacionEty;
 import org.example.dinamicas.repository.ImplantacionChecklistRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.ImplantacionChecklistService;
+import org.example.estaticos.repository.CatEtapaImplantacionRepository;
+import org.example.estaticos.repository.MiniFormEstRepository;
+import org.example.estaticos.repository.MiniFormRespRepository;
 
 import java.util.List;
 
@@ -25,6 +28,12 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
     private ImplantacionChecklistMapper implantacionChecklistMapper;
     @Inject
     private ImplantacionVoBoRecalculador voBoRecalculador;
+    @Inject
+    private CatEtapaImplantacionRepository catEtapaImplantacionRepository;
+    @Inject
+    private MiniFormEstRepository miniFormEstRepository;
+    @Inject
+    private MiniFormRespRepository miniFormRespRepository;
 
     @Override
     public ImplantacionChecklistDto buscarPorId(Long id) {
@@ -38,6 +47,7 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
                 .orElseThrow(() -> new ReferenciaInvalidaException("No existe la solicitud " + solicitudId));
         ImplantacionChecklistEty nuevo = implantacionChecklistMapper.toEntity(dto);
         nuevo.setSolicitud(solicitud);
+        asignarCatalogos(nuevo, dto);
         ImplantacionChecklistEty creado = implantacionChecklistRepository.insert(nuevo);
         voBoRecalculador.recalcular(solicitudId);
         return implantacionChecklistMapper.toDto(creado);
@@ -47,26 +57,29 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
     public ImplantacionChecklistDto actualizar(Long id, ImplantacionChecklistRequestDto dto) {
         ImplantacionChecklistEty existente = obtener(id);
         implantacionChecklistMapper.actualizarDesde(existente, dto);
+        asignarCatalogos(existente, dto);
         ImplantacionChecklistEty actualizado = implantacionChecklistRepository.update(existente);
         voBoRecalculador.recalcular(existente.getSolicitud().getId());
         return implantacionChecklistMapper.toDto(actualizado);
     }
-
-    // ❗ ACA ESTABA eliminar(Long). Se fue junto con el resto de los DELETE del proyecto:
-    //    en el proyecto real casi no hay metodos de eliminacion y ninguno grande, asi que es
-    //    codigo que no se va a agregar. La pantalla solo deja quitar filas que todavia NO se
-    //    guardaron (las que tienen id null); una fila ya guardada se corrige, no se borra.
-
     @Override
     public List<ImplantacionChecklistDto> listarPorSolicitud(Long solicitudId) {
-        return implantacionChecklistMapper.toDto(
+        return implantacionChecklistMapper.toDtoList(
                 implantacionChecklistRepository.findBySolicitudId(solicitudId));
     }
+    private void asignarCatalogos(ImplantacionChecklistEty entidad, ImplantacionChecklistRequestDto dto) {
+        Long etapaId = dto.idEtapaImplantacion().id();
+        entidad.setEtapa(catEtapaImplantacionRepository.findById(etapaId)
+                .orElseThrow(() -> new ReferenciaInvalidaException("No existe la etapa " + etapaId)));
 
-    // ❗ ACA ESTABAN crearTodas() Y reemplazarTodas(), el alta y la sincronizacion en lote
-    //    del envio agregado. Se fueron con el: la pantalla guarda fila por fila con
-    //    crear/actualizar/eliminar, que son las rutas del contrato de produccion, y se queda
-    //    con el id de cada fila creada para no duplicarla al reintentar.
+        Long estadoId = dto.idEstado().idEstado();
+        entidad.setEstado(miniFormEstRepository.findById(estadoId)
+                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el estado " + estadoId)));
+
+        Long responsableId = dto.idResponsable().idResponsable();
+        entidad.setResponsable(miniFormRespRepository.findById(responsableId)
+                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el responsable " + responsableId)));
+    }
 
     private ImplantacionChecklistEty obtener(Long id) {
         return implantacionChecklistRepository.findById(id)

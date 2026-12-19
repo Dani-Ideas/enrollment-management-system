@@ -6,8 +6,8 @@ public interface RequestResponseMapper<E, REQ,   RES> {
 
     RES toDto(E entity);
     E toEntity(REQ dto);
-    List<RES> toDto(List<E> entities);
-    List<E> toEntity(List<REQ> dtos);
+    List<RES> toDtoList(List<E> entities);
+    List<E> toEntityList(List<REQ> dtos);
 
     default void actualizarDesde(E entidad, REQ dto) {
         throw new UnsupportedOperationException(

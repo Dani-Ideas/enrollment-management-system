@@ -16,8 +16,6 @@ import org.mapstruct.MappingTarget;
                 SolNImplantacionMapper.class})
 public interface ImplantacionPruebaMapper extends RequestResponseMapper<ImplantacionPruebaEty, ImplantacionPruebaRequestDto, ImplantacionPruebaDto> {
     @Override
-    // Los tres nombres del contrato: `implantacion` (objeto entero), `prueba`, `estado`.
-    // `estado` ya coincide con el campo de la entidad, asi que no necesita @Mapping.
     @Mapping(target = "implantacion", source = "solicitud")
     @Mapping(target = "prueba", source = "tipoPrueba")
     ImplantacionPruebaDto toDto(ImplantacionPruebaEty entidad);
@@ -25,12 +23,9 @@ public interface ImplantacionPruebaMapper extends RequestResponseMapper<Implanta
     @Override
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "solicitud", ignore = true)
-    @Mapping(target = "tipoPrueba", source = "idTipoPrueba")
-    @Mapping(target = "estado", source = "idEstado")
+    @Mapping(target = "tipoPrueba", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     ImplantacionPruebaEty toEntity(ImplantacionPruebaRequestDto dto);
-
-    // ❗ ACA HABIA un desdeFila(ImplantacionPruebaFilaRequestDto), la fila del envio
-    //    agregado sin ID_IMPLANTACION. Se fue con el agregado: hoy alcanza con toEntity().
 
     /**
      * ❗ NO hereda la configuracion de toEntity(), a diferencia del resto de los mappers.
@@ -43,6 +38,6 @@ public interface ImplantacionPruebaMapper extends RequestResponseMapper<Implanta
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "solicitud", ignore = true)
     @Mapping(target = "tipoPrueba", ignore = true)
-    @Mapping(target = "estado", source = "idEstado")
+    @Mapping(target = "estado", ignore = true)
     void actualizarDesde(@MappingTarget ImplantacionPruebaEty entidad, ImplantacionPruebaRequestDto dto);
 }

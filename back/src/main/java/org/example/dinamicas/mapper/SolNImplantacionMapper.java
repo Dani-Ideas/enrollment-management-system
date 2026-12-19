@@ -27,12 +27,12 @@ public interface SolNImplantacionMapper extends RequestResponseMapper<SolNImplan
 
     @Override
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "estado", source = "idEstado")
-    @Mapping(target = "sistema", source = "idSistema")
-    @Mapping(target = "responsableProyecto", source = "idResponsableProyecto")
-    @Mapping(target = "responsableDesarrollo", source = "idResponsableDesarrollo")
-    @Mapping(target = "responsableImplantacion", source = "idResponsableImplantacion")
-    @Mapping(target = "ambiente", source = "idAmbiente")
+    @Mapping(target = "estado", ignore = true)
+    @Mapping(target = "sistema", ignore = true)
+    @Mapping(target = "responsableProyecto", ignore = true)
+    @Mapping(target = "responsableDesarrollo", ignore = true)
+    @Mapping(target = "responsableImplantacion", ignore = true)
+    @Mapping(target = "ambiente", ignore = true)
     @Mapping(target = "fechaImplantacionPlanteada", source = "fechaImplantacionPlaneada")
     @Mapping(target = "componentes", ignore = true)
     @Mapping(target = "checklist", ignore = true)

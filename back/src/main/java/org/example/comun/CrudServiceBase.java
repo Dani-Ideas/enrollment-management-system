@@ -9,7 +9,7 @@ public abstract class CrudServiceBase<E, K, REQ, RES> {
     protected abstract RequestResponseMapper<E, REQ, RES> mapper();
 
     public List<RES> listar() {
-        return mapper().toDto(repository().findAll().toList());
+        return mapper().toDtoList(repository().findAll().toList());
     }
 
     public RES buscarPorId(K id) {

@@ -59,7 +59,7 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
 
     @Override
     public List<ImplantacionDocumentoImportacionDto> listarPorSolicitud(Long solicitudId) {
-        return importacionMapper.toDto(importacionRepository.findBySolicitudId(solicitudId));
+        return importacionMapper.toDtoList(importacionRepository.findBySolicitudId(solicitudId));
     }
 
     // =========================================================================
@@ -138,13 +138,6 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
                     "La fila no identifica ningún documento: ni Id documento ni Documento");
         }
 
-        // CAT_DOCUMENTO define las filas que se esperan: un documento que no esté en el
-        // catálogo se rechaza, no se da de alta.
-        //
-        // El Id manda sobre el nombre cuando viene: es la PK, y el nombre es texto que el
-        // usuario puede haber tocado sin querer al llenar la plantilla. Si no viene Id, se
-        // resuelve por nombre -- así un Word armado a mano, sin la columna de Id, sigue
-        // entrando.
         CatDocumentoEty documento = textoId.isBlank()
                 ? porNombre(textoDocumento)
                 : porId(textoId, textoDocumento);
@@ -191,7 +184,9 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
     private ImplantacionDocumentoImportacionEty upsertDesde(
             SolNImplantacionEty solicitud, ImplantacionDocumentoImportacionRequestDto dto) {
 
-        CatDocumentoEty documento = catDocumentoMapper.desdeId(dto.idDocumento());
+        CatDocumentoEty documento = catDocumentoRepository.findById(dto.idDocumento())
+                .orElseThrow(() -> new ReferenciaInvalidaException(
+                        "No existe el documento de catálogo " + dto.idDocumento()));
 
         ImplantacionDocumentoImportacionIdEty clave =
                 new ImplantacionDocumentoImportacionIdEty(solicitud.getId(), documento.getId());
@@ -199,8 +194,6 @@ public class ImplantacionDocumentoImportacionServiceImpl implements Implantacion
 
         if (existente.isPresent()) {
             ImplantacionDocumentoImportacionEty fila = existente.get();
-            // solicitud y documento son la clave: no se tocan. `completo` es lo unico que
-            // esta tabla tiene para actualizar.
             fila.setCompleto(dto.completo());
             return importacionRepository.update(fila);
         }

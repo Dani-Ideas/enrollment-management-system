@@ -15,7 +15,8 @@ import java.io.Serializable;
  *    en PrevisualizacionImportacionDto.FilaLeida, que no se persiste.
  */
 public record ImplantacionDocumentoImportacionDto(
-        Long idImplantacion,
+        // La solicitud ENTERA, no su id, aunque el nombre diga `id`.
+        SolNImplantacionDto idImplantacion,
         CatDocumentoDto documento,
         boolean completo
 ) implements Serializable {
