@@ -429,25 +429,41 @@ export function guardarSolNImplantacionPruebas(solicitud: SolNImplantacionPrueba
 }
 
 /**
- *  GET	/api/v2/solicitudesImplResultado/{id}
- * */
-export function consultarImplantacionResultadoPorId(id: number): Promise<SolNImplantacionResultadoDto[]> {
-  return axiosClient.get<SolNImplantacionResultadoDto[]>(`${V2}${RUTAS.solicitudesImplResultado}/${id}`)
-    .then((res) => res.data)
+ * GET /api/v2/solicitudesImplResultado/{id}
+ *
+ * El {id} es el de la SOLICITUD y devuelve el historial entero, no una fila.
+ *
+ * ❗ Las tres de abajo pasaban por axiosClient directo y ahora van por request(): asi el
+ *    error sale como ErrorHttp con el `detail` del ProblemDetails ya parseado, en vez de un
+ *    AxiosError crudo que en pantalla se lee "Request failed with status code 422".
+ */
+export function consultarImplantacionResultadoPorId(
+  id: number,
+): Promise<SolNImplantacionResultadoDto[]> {
+  return request<SolNImplantacionResultadoDto[]>(
+    `${V2}${RUTAS.solicitudesImplResultado}/${id}`,
+  )
 }
 
-// POST /api/v2/solicitudesImplResultado/
-export function createImplResultados(dto: SolNImplantacionResultadoRequestDto): Promise<SolNImplantacionResultadoDto> {
-  return axiosClient
-      .post<SolNImplantacionResultadoDto>(`${V2}${RUTAS.solicitudesImplResultado}`, dto)
-      .then((res) => res.data);
+// POST /api/v2/solicitudesImplResultado
+export function createImplResultados(
+  dto: SolNImplantacionResultadoRequestDto,
+): Promise<SolNImplantacionResultadoDto> {
+  return request<SolNImplantacionResultadoDto>(
+    `${V2}${RUTAS.solicitudesImplResultado}`,
+    { method: 'POST', data: dto },
+  )
 }
 
-// PUT /api/v2/solicitudesImplResultado/{id}
-export function updateImplResultadosPorId(id: number, dto: SolNImplantacionResultadoRequestDto): Promise<SolNImplantacionResultadoDto> {
-  return axiosClient
-      .put<SolNImplantacionResultadoDto>(`${V2}${RUTAS.solicitudesImplResultado}/${id}`, dto)
-      .then((res) => res.data);
+// PUT /api/v2/solicitudesImplResultado/{id} -- aca el {id} SI es el de la fila.
+export function updateImplResultadosPorId(
+  id: number,
+  dto: SolNImplantacionResultadoRequestDto,
+): Promise<SolNImplantacionResultadoDto> {
+  return request<SolNImplantacionResultadoDto>(
+    `${V2}${RUTAS.solicitudesImplResultado}/${id}`,
+    { method: 'PUT', data: dto },
+  )
 }
 // GET /api/v2/solicitudesImplVOBO/{id}
 //

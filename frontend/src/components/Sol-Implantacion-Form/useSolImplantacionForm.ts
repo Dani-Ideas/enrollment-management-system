@@ -3,6 +3,7 @@ import { traza } from '@/lib/traza'
 import type { PanelImperativeHandle } from 'react-resizable-panels'
 import { useForm, useStore } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from '@/components/ui/toast'
 import {
   actualizarAvisoVersiones,
   actualizarDocumento,
@@ -15,12 +16,16 @@ import {
   fetchSolicitudesImplantacion,
   fetchSolicitudImplantacionConComponete,
   fetchSolNImplVOBOPorId,
+  consultarImplantacionResultadoPorId,
+  createImplResultados,
   updateSolicitudImplantacion,
   updateSolNImplVOBOPorId,
 } from '@/api/client'
 import type {
   SolNImplantacionConComponentesDto,
   SolNImplantacionDto,
+  SolNImplantacionResultadoDto,
+  SolNImplantacionResultadoRequestDto,
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
 } from '@/api/types'
@@ -460,6 +465,12 @@ export function useSolImplantacionForm({
     ...AVISO_VERSION_VACIO,
   })
 
+  // 🚦 Paso de implantacion: el combo y el cuadro de texto. No son un "editable" como los
+  //    otros porque no se precargan ni se comparan contra un baseline: cada envio es un
+  //    cambio de estado nuevo que se apila en el historial, no una edicion de lo anterior.
+  const [resultadoEstadoId, setResultadoEstadoId] = useState('')
+  const [resultadoComentario, setResultadoComentario] = useState('')
+
   // Las acciones del checklist tienen la firma GENERICA que pide su editor: el valor de
   // cada campo depende del campo (los catalogos son objetos, el resto strings).
   const checklistAcciones = {
@@ -565,6 +576,63 @@ export function useSolImplantacionForm({
   const buscarSolicitudMutation = useMutation({
     mutationFn: (id: number) => fetchSolicitudImplantacionConComponete(id),
   })
+
+  // --- 🚦 SOL_N_IMPLANTACION_RESULTADO: historial de cambios de estado ---
+  //
+  // El {id} del GET es el de la SOLICITUD y devuelve la lista entera, no una fila.
+  const resultadosQuery = useQuery({
+    queryKey: ['resultados', solicitudIdActual],
+    queryFn: () =>
+      solicitudIdActual === null
+        ? []
+        : consultarImplantacionResultadoPorId(solicitudIdActual),
+    enabled: solicitudIdActual !== null,
+    staleTime: 5 * 1000,
+  })
+  const resultados: SolNImplantacionResultadoDto[] = resultadosQuery.data ?? []
+
+  const registrarResultadoMutation = useMutation({
+    mutationFn: (dto: SolNImplantacionResultadoRequestDto) =>
+      createImplResultados(dto),
+    onSuccess: () => {
+      // El comentario se limpia pero el combo NO: deja a la vista el estado que quedo
+      // vigente, que es justo lo que el paso tiene que mostrar al volver a entrar.
+      setResultadoComentario('')
+      void queryClient.invalidateQueries({
+        queryKey: ['resultados', solicitudIdActual],
+      })
+      // El backend tambien movio SOL_N_IMPLANTACION.ID_ESTADO. Se refleja en el formulario
+      // para que el "estado actual" de arriba no quede mostrando el anterior: al recargar
+      // sale de la solicitud igual, pero sin esto habria que recargar para verlo.
+      form.setFieldValue('estadoId', resultadoEstadoId)
+      toast.add({
+        type: 'success',
+        title: 'Estado actualizado',
+        description: 'El cambio quedo registrado en el historial.',
+      })
+    },
+    onError: (error) => {
+      toast.add({
+        type: 'error',
+        title: 'No se pudo actualizar el estado',
+        description: error instanceof Error ? error.message : String(error),
+      })
+    },
+  })
+
+  const resultadoListoParaGuardar =
+    solicitudIdActual !== null &&
+    resultadoEstadoId !== '' &&
+    resultadoComentario.trim() !== ''
+
+  function registrarResultado() {
+    if (!resultadoListoParaGuardar || solicitudIdActual === null) return
+    registrarResultadoMutation.mutate({
+      idImplantacion: solicitudIdActual,
+      idEstado: Number(resultadoEstadoId),
+      comentario: resultadoComentario,
+    })
+  }
 
   // ⭐ ACTUALIZAR: traer los paneles que la solicitud YA tiene guardados.
   //
@@ -1421,6 +1489,16 @@ export function useSolImplantacionForm({
     // Vo.Bo.
     voBo,
     voBoId,
+    // 🚦 Paso de implantacion
+    resultados,
+    resultadosQuery,
+    resultadoEstadoId,
+    setResultadoEstadoId,
+    resultadoComentario,
+    setResultadoComentario,
+    resultadoListoParaGuardar,
+    registrarResultado,
+    registrarResultadoMutation,
     setVoBoId,
     actualizarVoBo,
     voBoMutation,

@@ -71,6 +71,8 @@ export const COLUMNAS = {
   documento: { comentario: 100 },
   // IMPL_AVISO_VERSIONES.REPORTE NOT NULL
   aviso: { reporte: 100 },
+  // SOL_N_IMPLANTACION_RESULTADO.COMENTARIO VARCHAR(100) NOT NULL
+  resultado: { comentario: 100 },
 } as const
 
 // =============================================================================
@@ -177,14 +179,36 @@ export function filtrarJefes(
 // en el <select>, no para filtrar.
 export const ID_ESTADO_CHECKLIST_DESDE = 100
 
-// Sin cota superior: el checklist se queda con TODO el tramo de 100 para arriba.
+// 🚦 ESTADOS DEL PASO DE IMPLANTACION (MINIFORMEST, id 300-399).
 //
-// ❗ Hubo un tercer tramo (id >= 400) para un "estado del Vo.Bo." -- sin revisar / en
-//    revision / aprobado / desaprobado -- que servia de cota de arriba. Era invencion de la
-//    imitacion: IMPL_VOBO no tiene columna de estado (es el id y tres booleanos), asi que
-//    esas filas de catalogo no existen y el tramo tampoco. No reintroducirlo.
+// 300 Iniciada · 301 En proceso · 302 Implantada · 303 Fallida. Son el combo del paso
+// `implantacion`, el que mueve SOL_N_IMPLANTACION.ID_ESTADO y deja la fila en
+// SOL_N_IMPLANTACION_RESULTADO.
+export const ID_ESTADO_IMPLANTACION_DESDE = 300
+
+// El ancho de cada tramo: los ids se agrupan de centena en centena.
+const ANCHO_TRAMO = 100
+
+// ❗ ESTE CORTE AHORA TIENE COTA DE ARRIBA, y antes no.
+//
+//    Estaba escrito como `>= 100` a secas, con el razonamiento de que el checklist se queda
+//    con todo lo de 100 para arriba porque no hay ningun otro tramo. Al agregarse el de
+//    implantacion eso dejo de ser cierto: sin cota, esEstadoDeChecklist(300) daria true y el
+//    <select> del checklist listaria 8 opciones en vez de 4, mezclando "Iniciada" con los
+//    "---CHKL". El numero del tramo no cambia nada -- en 200 o en 500 pasaria igual --, lo
+//    que hacia falta era acotar.
 export function esEstadoDeChecklist(idEstado: number): boolean {
-  return idEstado >= ID_ESTADO_CHECKLIST_DESDE
+  return (
+    idEstado >= ID_ESTADO_CHECKLIST_DESDE &&
+    idEstado < ID_ESTADO_CHECKLIST_DESDE + ANCHO_TRAMO
+  )
+}
+
+export function esEstadoDeImplantacion(idEstado: number): boolean {
+  return (
+    idEstado >= ID_ESTADO_IMPLANTACION_DESDE &&
+    idEstado < ID_ESTADO_IMPLANTACION_DESDE + ANCHO_TRAMO
+  )
 }
 
 // Los del checklist. Si la base todavia no tiene ninguno, devuelve la lista entera: con el
@@ -203,10 +227,25 @@ export function filtrarEstadosChecklist(
 // hay salida de emergencia a proposito: si no quedara ninguno con id < 100 el catalogo
 // estaria vacio de verdad, y mostrar los del checklist en el estado de la solicitud seria
 // peor que mostrar nada.
+//
+// ❗ El corte es `< 100` y NO `!esEstadoDeChecklist`, que es como estaba. Con el tramo de
+//    implantacion existiendo, negar el del checklist dejaria entrar los 300 al <select> de
+//    la solicitud, que es el error espejo del que tenia el checklist.
 export function filtrarEstadosGenerales(
   estados: CatEstadoDto[] | undefined,
 ): CatEstadoDto[] {
-  return (estados ?? []).filter((e) => !esEstadoDeChecklist(e.idEstado))
+  return (estados ?? []).filter((e) => e.idEstado < ID_ESTADO_CHECKLIST_DESDE)
+}
+
+// Los del paso de implantacion. Falla abierto igual que filtrarEstadosChecklist: si la base
+// todavia no tiene las filas 300-303 devuelve la lista entera, porque un <select> vacio
+// dejaria el paso imposible de completar.
+export function filtrarEstadosImplantacion(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto[] {
+  const lista = estados ?? []
+  const propios = lista.filter((e) => esEstadoDeImplantacion(e.idEstado))
+  return propios.length === 0 ? lista : propios
 }
 
 // 🔢 VERSION: digitos y puntos.

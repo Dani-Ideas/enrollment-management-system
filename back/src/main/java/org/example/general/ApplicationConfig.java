@@ -3,6 +3,7 @@ package org.example.general;
 import jakarta.ws.rs.ApplicationPath;
 import org.example.estaticos.rest.*;
 import org.example.dinamicas.rest.SolNImplantacionController;
+import org.example.dinamicas.rest.SolNImplantacionResultadoController;
 import org.example.dinamicas.rest.ImplantacionChecklistController;
 import org.example.dinamicas.rest.ImplantacionChecklistTemplateController;
 import org.example.dinamicas.rest.ImplantacionPruebaController;
@@ -37,6 +38,7 @@ public class ApplicationConfig extends ResourceConfig {
         public static final String SOLICITUDES = V2 + "/solicitudesImplantacion";
         public static final String SOLICITUDES_CHECKLIST = V2 + "/solicitudesImplChecklist";
         public static final String SOLICITUDES_PRUEBAS = V2 + "/solicitudesNImplPruebas";
+        public static final String SOLICITUDES_RESULTADO = V2 + "/solicitudesImplResultado";
         public static final String SOLICITUDES_DOCUMENTO = V2 + "/solicitudesNImplDocumento";
         public static final String SOLICITUDES_AVISO_VERSIONES = V2 + "/solicitudesImplAvisoVersiones";
         public static final String SOLICITUDES_VOBO = V2 + "/solicitudesImplVOBO";
@@ -64,6 +66,8 @@ public class ApplicationConfig extends ResourceConfig {
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES, SolNImplantacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_CHECKLIST, ImplantacionChecklistController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_PRUEBAS, ImplantacionPruebaController.class);
+        REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_RESULTADO,
+                SolNImplantacionResultadoController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_DOCUMENTO, ImplantacionDocumentoController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_AVISO_VERSIONES, ImplantacionAvisoVersionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_VOBO, ImplantacionVoBoController.class);

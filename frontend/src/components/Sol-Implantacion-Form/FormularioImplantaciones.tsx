@@ -14,6 +14,7 @@ import {
   CampoRegistroChecklist,
   DetalleImplantacion,
   CampoDocumentacion,
+  CampoImplantacion,
   type PasoCadena,
   PasosNavegacion,
   CampoRegistroPruebas,
@@ -39,6 +40,7 @@ import {
   CarouselContent,
   CarouselItem,
 } from '@/components/ui/carousel'
+import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from '@/components/ui/toast'
 import {
@@ -175,6 +177,15 @@ export function FormularioImplantaciones({
     aviso,
     setAviso,
     voBo,
+    resultados,
+    resultadosQuery,
+    resultadoEstadoId,
+    setResultadoEstadoId,
+    resultadoComentario,
+    setResultadoComentario,
+    resultadoListoParaGuardar,
+    registrarResultado,
+    registrarResultadoMutation,
     guardarPaso,
     estadoDePaso,
     guardandoAlgo,
@@ -837,16 +848,11 @@ export function FormularioImplantaciones({
         return (
           <div className="space-y-4">
             <h3 className="text-sm font-medium">Implantación</h3>
-            {/* ❗ Este paso NO tiene tabla propia. Las 15 tablas del dominio no incluyen
-                ninguna IMPL_IMPLANTACION: las dos fechas que muestra viven en
-                SOL_N_IMPLANTACION y ya se cargaron en el paso de registro. Por eso es de
-                solo lectura y no manda nada -- es la confirmacion de lo planificado antes
-                de avisar las versiones. El dia que haya panel detras, el editor va aca. */}
-            <p className="text-xs text-muted-foreground">
-              Fechas de la solicitud, cargadas en el registro. Este paso no
-              guarda nada por su cuenta.
-            </p>
-            <dl className="grid gap-2 text-sm">
+            {/* Las dos fechas son de solo lectura: viven en SOL_N_IMPLANTACION y se
+                cargaron en el paso de registro. Lo que SI guarda este paso es el cambio de
+                estado -- SOL_N_IMPLANTACION_RESULTADO mas el ID_ESTADO de la solicitud --,
+                que es el editor que este comentario anticipaba cuando no existia la tabla. */}
+            <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-muted-foreground">
                   Fecha de implantación planeada
@@ -860,6 +866,26 @@ export function FormularioImplantaciones({
                 <dd>{campos.fechaReal || 'sin definir'}</dd>
               </div>
             </dl>
+            <Separator />
+            <CampoImplantacion
+              idPrefix="sol-impl"
+              estadoVigente={
+                estadosQuery.data?.find(
+                  (e) => String(e.idEstado) === campos.estadoId,
+                )?.estado ?? null
+              }
+              estados={estadosQuery.data}
+              cargandoEstados={estadosQuery.isLoading}
+              estadoId={resultadoEstadoId}
+              onCambiarEstado={setResultadoEstadoId}
+              comentario={resultadoComentario}
+              onCambiarComentario={setResultadoComentario}
+              historial={resultados}
+              cargandoHistorial={resultadosQuery.isLoading}
+              onGuardar={registrarResultado}
+              guardando={registrarResultadoMutation.isPending}
+              listoParaGuardar={resultadoListoParaGuardar}
+            />
             <PieNivel
               hayPasoSiguiente
               etiquetaSalir={etiquetaSalir}

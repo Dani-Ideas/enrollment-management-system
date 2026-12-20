@@ -428,23 +428,31 @@ export interface SolNImplantacionVOBORequestDto {
 }
 
 // =============================================================================
-// ❓ IMPL_RESULTADO (/v2/solicitudesImplResultado)
+// ✅ SOL_N_IMPLANTACION_RESULTADO (/v2/solicitudesImplResultado)
 // =============================================================================
 //
-// 👀 SIN VERIFICAR. En el DDL de referencia no hay ninguna tabla de resultados: los
-// resultados de prueba viven en IMPL_PRUEBAS.RESULTADO. Estos dos tipos quedan declarados
-// solo porque client.ts los importa; el wizard no los usa en ningun punto.
+// El historial de cambios de estado de la implantacion. Antes estos dos tipos eran un
+// `resultado: string` inventado para que client.ts compilara; la tabla real tiene DOS
+// columnas, `estado` y `comentario`, y no tiene ninguna que se llame resultado.
 //
-// Si el endpoint se va a usar, hay que sacar su forma del backend: lo de abajo es el
-// minimo para que client.ts compile, no un contrato.
+// ❗ `estado` de la RESPUESTA es el NOMBRE como texto, no un id: la tabla lo guarda
+//    congelado (VARCHAR(30)) para que el historial se siga leyendo aunque el catalogo
+//    cambie. Por eso el REQUEST manda `idEstado` y la respuesta devuelve `estado`: no son
+//    el mismo campo con distinto nombre.
+//
+// El estado VIGENTE no se lee de aca sino de SolNImplantacionDto.estado: esta lista es
+// solo el log que va debajo del combo.
 export interface SolNImplantacionResultadoDto {
   id: number
   idImplantacion: number
-  resultado: string
+  estado: string // ESTADO VARCHAR(30), el nombre congelado
+  comentario: string // COMENTARIO VARCHAR(100)
+  fechaRegistro: string // dd/MM/yyyy HH:mm:ss
 }
 export interface SolNImplantacionResultadoRequestDto {
   idImplantacion: number
-  resultado: string
+  idEstado: number // con este se mueve SOL_N_IMPLANTACION.ID_ESTADO
+  comentario: string
 }
 
 // =============================================================================
