@@ -4,17 +4,14 @@ import type { PanelImperativeHandle } from 'react-resizable-panels'
 import { useForm, useStore } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  actualizarAvisoVersiones,
+  actualizarDocumento,
   actualizarImplChecklistPorId,
-  actualizarSolNImplantacionDocumento,
-  actualizarSolNImplantacionPruebasPorId,
   CATALOGOS_GENERALES_QUERY,
   crearImplantacionConComponentes,
   crearImplChecklistPorId,
-  crearSolNImplantacionPruebas,
-  eliminarImplChecklistPorId,
-  eliminarSolNImplantacionPruebasPorId,
   fetchImplantacionVerificacion,
-  guardarSolNImplAvisoVersionesPorId,
+  guardarSolNImplantacionPruebas,
   fetchSolicitudesImplantacion,
   fetchSolicitudImplantacionConComponete,
   fetchSolNImplVOBOPorId,
@@ -133,9 +130,11 @@ function huellasVacias(): Record<PasoGuardable, string | null> {
   }
 }
 
-function idsDe(filas: { id: number | null }[]): number[] {
-  return filas.map((f) => f.id).filter((x): x is number => x !== null)
-}
+// ❗ ACA ESTABA idsDe(filas), que juntaba los ids no nulos de un array de filas. Servia
+//    para dos cosas que ya no existen: llevar la lista de ids vivos del checklist (para
+//    saber a quien pedirle el DELETE) y la misma lista para pruebas (que ni siquiera tiene
+//    ids: su clave es compuesta). Sin DELETE no hay a quien borrar, y sin PK sustituta en
+//    pruebas no hay id que juntar.
 
 export function useSolImplantacionForm({
   accion: accionUrl,
@@ -573,8 +572,8 @@ export function useSolImplantacionForm({
   // arrancaran vacios -- como arrancaban antes de que existiera este GET -- el primer envio
   // borraria el checklist y las pruebas que la solicitud ya tenia.
   //
-  // El Vo.Bo. viene en la misma respuesta, asi que se siembra en la cache y el paso de
-  // Vo.Bo. lo muestra sin pedir nada mas.
+  // El Vo.Bo. y la grilla importada vienen en la misma respuesta, asi que se siembran en la
+  // cache y sus pasos las muestran sin pedir nada mas.
   const cargarVerificacionMutation = useMutation({
     mutationFn: (id: number) => fetchImplantacionVerificacion(id),
     onSuccess: (data) => {
@@ -585,12 +584,25 @@ export function useSolImplantacionForm({
       setAviso(cargado.aviso)
       // ⭐ Lo recien cargado ES, por definicion, lo que el backend ya tiene: se registra
       // como guardado para que el resumen no arranque marcando los cuatro pasos en ambar
-      // antes de que el usuario toque nada. Y se anotan los ids, que son con lo que
-      // despues se piden los DELETE de las filas que el usuario saque.
-      idsChecklistRef.current = idsDe(cargado.checklist)
-      idsPruebasRef.current = idsDe(cargado.pruebas)
+      // antes de que el usuario toque nada.
+      //
+      // ❗ ACA SE ANOTABAN ADEMAS idsChecklistRef e idsPruebasRef, la lista de ids que el
+      //    backend ya tenia, para poder pedir el DELETE de las filas que el usuario sacara
+      //    de la pantalla. No hay mas DELETE, asi que no hay nada que anotar: cada fila ya
+      //    se trae puesto si viene de la base (el checklist en su `id`, las pruebas en
+      //    `guardada`), que es lo unico que la pantalla necesita.
       setHuellaGuardada(huellasDe(cargado))
       queryClient.setQueryData(['vobo', data.idImplantacion], data.voBo)
+      // Lo mismo con la grilla importada: viene en esta respuesta, así que el panel de
+      // importación la encuentra en la caché y se ahorra su propio GET.
+      // Guardado condicional: produccion no manda este campo, y setQueryData(undefined)
+      // en Query v5 es un no-op silencioso que deja la cache a medias.
+      if (data.documentosImportados !== undefined) {
+        queryClient.setQueryData(
+          ['documentosImportados', data.idImplantacion],
+          data.documentosImportados,
+        )
+      }
     },
   })
 
@@ -820,15 +832,16 @@ export function useSolImplantacionForm({
   //
   // ❗ LO QUE SE PIERDE frente al envio agregado, y conviene tenerlo presente: la
   //    transaccionalidad. En checklist y en pruebas, si una fila falla, las anteriores YA
-  //    quedaron guardadas. Lo que lo hace tolerable es que cada fila creada se queda con su
-  //    id en pantalla: al apretar Guardar de nuevo, esa fila se ACTUALIZA en vez de
-  //    duplicarse, asi que reintentar es seguro.
+  //    quedaron guardadas. Lo que lo hace tolerable es que reintentar no duplica nada: la
+  //    fila de checklist se queda con su id en pantalla y la siguiente vuelta la ACTUALIZA,
+  //    y la de pruebas directamente no tiene id -- su clave sale del propio contenido
+  //    (idImplantacion + idTipoPrueba), asi que el POST es un upsert idempotente.
 
-  // Los ids que el backend YA tiene para esta solicitud. Hace falta recordarlos aparte del
-  // array editable: si el usuario borra una fila de la pantalla, su id se va con ella y no
-  // quedaria con que pedir el DELETE.
-  const idsChecklistRef = useRef<number[]>([])
-  const idsPruebasRef = useRef<number[]>([])
+  // ❗ ACA ESTABAN idsChecklistRef e idsPruebasRef: los ids que el backend ya tenia para
+  //    esta solicitud, recordados aparte del array editable para que, si el usuario sacaba
+  //    una fila de la pantalla, quedara con que pedirle el DELETE. Los dos se fueron con los
+  //    DELETE. Hoy una fila guardada no se puede sacar: Quitar solo funciona en las que
+  //    todavia no viajaron.
 
   const [huellaGuardada, setHuellaGuardada] = useState(huellasVacias)
 
@@ -850,20 +863,16 @@ export function useSolImplantacionForm({
 
   // ¿Hay algo que mandar en este paso? Con todo vacio el boton no tiene nada que hacer.
   //
-  // ❗ Para checklist y pruebas tambien cuenta el caso "habia filas guardadas y el usuario
-  //    las borro todas": no queda nada escrito, pero SI hay algo que guardar (los DELETE).
+  // ❗ ANTES para checklist y pruebas tambien contaba el caso "habia filas guardadas y el
+  //    usuario las borro todas": no quedaba nada escrito, pero si habia algo que mandar (los
+  //    DELETE). Ese caso ya no existe -- sin DELETE, una fila guardada no se puede sacar --
+  //    asi que alcanza con mirar si hay alguna fila completa.
   function hayAlgoEn(paso: PasoGuardable): boolean {
     switch (paso) {
       case 'checklist':
-        return (
-          checklist.some((f) => filaChecklistADto(f, 0) !== null) ||
-          idsChecklistRef.current.length > 0
-        )
+        return checklist.some((f) => filaChecklistADto(f, 0) !== null)
       case 'pruebas':
-        return (
-          pruebas.some((p) => filaPruebaADto(p, 0) !== null) ||
-          idsPruebasRef.current.length > 0
-        )
+        return pruebas.some((p) => filaPruebaADto(p, 0) !== null)
       case 'documentacion':
         return documento.completo || documento.comentario.trim() !== ''
       case 'aviso-versiones':
@@ -882,52 +891,45 @@ export function useSolImplantacionForm({
   // con el que la pantalla las marca en ambar, asi que el usuario ya sabe por que no salen.
   async function guardarFilasChecklist(id: number): Promise<void> {
     const actualizadas = [...checklist]
-    const conservados = new Set(idsDe(actualizadas))
-    for (const viejo of idsChecklistRef.current) {
-      if (!conservados.has(viejo)) await eliminarImplChecklistPorId(viejo)
-    }
-    const vivos = new Set<number>()
     for (let i = 0; i < actualizadas.length; i++) {
       const fila = actualizadas[i]
       const dto = filaChecklistADto(fila, id)
       if (dto === null) continue
       if (fila.id === null) {
+        // La fila se queda con el id que le dio el backend: al reintentar se ACTUALIZA en
+        // vez de duplicarse.
         const creada = await crearImplChecklistPorId(dto)
         actualizadas[i] = { ...fila, id: creada.id }
-        vivos.add(creada.id)
       } else {
         await actualizarImplChecklistPorId(fila.id, dto)
-        vivos.add(fila.id)
       }
     }
-    idsChecklistRef.current = [...vivos]
     setChecklist(actualizadas)
   }
 
-  // ❗ Los DELETE van PRIMERO, y en pruebas no es cosmetico: IMPL_PRUEBAS tiene
-  //    UNIQUE (ID_IMPLANTACION, ID_TIPO_PRUEBA). Si el usuario borra la fila del tipo A y
-  //    agrega otra nueva con ese mismo tipo, crear antes de borrar choca contra el unique.
+  // 🔑 UN SOLO UPSERT POR FILA, sin distinguir crear de actualizar.
+  //
+  // IMPL_PRUEBAS tiene clave primaria COMPUESTA (ID_IMPLANTACION, ID_TIPO_PRUEBA), y el DTO
+  // ya manda las dos: con eso el backend sabe solo si la fila existe. No hay id de fila que
+  // recordar, ni POST contra PUT que elegir.
+  //
+  // ❗ ACA HABIA, ademas de ese if, una pasada de DELETE AL PRINCIPIO contra idsPruebasRef,
+  //    y el comentario explicaba que el orden no era cosmetico: con la pareja como UNIQUE,
+  //    borrar la fila del tipo A y agregar otra del mismo tipo chocaba si se creaba antes de
+  //    borrar. Ese problema desaparecio por los dos lados -- no hay DELETE, y la pareja es la
+  //    PK, asi que "otra fila del mismo tipo" ES la misma fila y el upsert la pisa.
   async function guardarFilasPruebas(id: number): Promise<void> {
     const actualizadas = [...pruebas]
-    const conservados = new Set(idsDe(actualizadas))
-    for (const viejo of idsPruebasRef.current) {
-      if (!conservados.has(viejo)) await eliminarSolNImplantacionPruebasPorId(viejo)
-    }
-    const vivos = new Set<number>()
     for (let i = 0; i < actualizadas.length; i++) {
       const fila = actualizadas[i]
       const dto = filaPruebaADto(fila, id)
       if (dto === null) continue
-      if (fila.id === null) {
-        const creada = await crearSolNImplantacionPruebas(dto)
-        actualizadas[i] = { ...fila, id: creada.id }
-        vivos.add(creada.id)
-      } else {
-        await actualizarSolNImplantacionPruebasPorId(fila.id, dto)
-        vivos.add(fila.id)
-      }
+      await guardarSolNImplantacionPruebas(dto)
+      // Queda marcada como venida de la base: su <select> de tipo se bloquea y Quitar se
+      // deshabilita, porque de aca en mas cambiarle el tipo seria crear OTRA fila y dejar
+      // esta huerfana, y no hay DELETE con que limpiarla.
+      actualizadas[i] = { ...fila, guardada: true }
     }
-    idsPruebasRef.current = [...vivos]
     setPruebas(actualizadas)
   }
 
@@ -950,12 +952,16 @@ export function useSolImplantacionForm({
       } else if (paso === 'pruebas') {
         await guardarFilasPruebas(id)
       } else if (paso === 'documentacion') {
-        await actualizarSolNImplantacionDocumento(id, {
+        // 🔁 El id va en el CUERPO, no en la ruta: es la forma de produccion para los
+        //    paneles. Ver actualizarDocumento() en client.ts.
+        await actualizarDocumento({
+          id,
           completo: documento.completo,
           comentario: documento.comentario,
         })
       } else {
-        await guardarSolNImplAvisoVersionesPorId(id, { reporte: aviso.reporte })
+        // 🔁 Idem: {id, reporte} en el cuerpo.
+        await actualizarAvisoVersiones({ id, reporte: aviso.reporte })
       }
       return { paso, huella }
     },
@@ -1023,10 +1029,9 @@ export function useSolImplantacionForm({
     setDocumento({ ...DOCUMENTO_VACIO })
     setAviso({ ...AVISO_VERSION_VACIO })
     setVoBoId(null)
-    // Sin esto, una solicitud nueva heredaria los ids de la anterior y el primer Guardar
-    // intentaria borrar filas ajenas.
-    idsChecklistRef.current = []
-    idsPruebasRef.current = []
+    // ❗ ACA SE LIMPIABAN idsChecklistRef e idsPruebasRef. Era importante: sin eso, una
+    //    solicitud nueva heredaba los ids de la anterior y el primer Guardar intentaba
+    //    borrar filas ajenas. Los dos refs ya no existen, y con ellos se fue esa trampa.
     setHuellaGuardada(huellasVacias())
     setUltimoGuardado(null)
     guardarPasoMutation.reset()
