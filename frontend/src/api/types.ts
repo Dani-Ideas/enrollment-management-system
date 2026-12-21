@@ -713,10 +713,9 @@ export interface SolRImplantacionDocumentoRequestDto {
 export interface FilaLeidaImportacionDto {
   documento: CatDocumentoDto
   completo: boolean
-  // Ya viene resuelto contra MINIFORMEST, no como texto crudo: una fila cuyo estado no
-  // resuelva se rechaza y no llega hasta aca. Null solo si el Word no trae columna Estado.
-  estado: CatEstadoDto | null
-  // Estos dos siguen siendo texto crudo: no tienen columna y se descartan al confirmar.
+  // Texto crudo del Word. Lo resuelve el front contra el catalogo cacheado, no el back.
+  estado: string
+  // Estos dos tambien son crudos, pero ademas no tienen columna: se descartan al confirmar.
   etapa: string
   solucionTi: string
 }

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  CATALOGOS_GENERALES_QUERY,
   archivoABase64,
   confirmarImportacionDocumentos,
   fetchDocumentosImportados,
   previsualizarImportacionDocumentos,
 } from '@/api/client'
 import type {
+  CatEstadoDto,
   FilaLeidaImportacionDto,
   FilaRechazadaImportacionDto,
   SolRImplantacionDocumentoRequestDto,
@@ -57,6 +59,11 @@ export interface FilaEnRevision {
 export function useImportacionDocumentos(idImplantacion: number | null) {
   const queryClient = useQueryClient()
 
+  // Misma clave que el resto de la app, asi que esto sale del cache y no pide nada:
+  // CATALOGOS_GENERALES_QUERY tiene staleTime 'static' y RootLayout lo prefetchea.
+  const catalogosQuery = useQuery(CATALOGOS_GENERALES_QUERY)
+  const estadosCatalogo = catalogosQuery.data?.lstCatEstado ?? []
+
   const [estado, setEstado] = useState<EstadoImportacion>('vacio')
   const [filas, setFilas] = useState<FilaEnRevision[]>([])
   const [rechazadas, setRechazadas] = useState<FilaRechazadaImportacionDto[]>([])
@@ -93,7 +100,7 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
       })
     },
     onSuccess: (datos, archivo) => {
-      setFilas(datos.filas.map(aFilaEnRevision))
+      setFilas(datos.filas.map((f) => aFilaEnRevision(f, estadosCatalogo)))
       setRechazadas(datos.rechazadas)
       setNombreArchivo(archivo.name)
       // Aunque no haya entrado ninguna fila válida se pasa a 'verificando': el usuario tiene
@@ -168,13 +175,36 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
   }
 }
 
-function aFilaEnRevision(d: FilaLeidaImportacionDto): FilaEnRevision {
+/**
+ * Normaliza igual que el back normaliza los nombres de documento: sin acentos, sin espacios
+ * de sobra y en mayusculas. El texto del Word viene tipeado a mano, asi que "En Progreso  " y
+ * "en progreso" tienen que caer en la misma fila del catalogo.
+ */
+function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase()
+}
+
+function aFilaEnRevision(
+  d: FilaLeidaImportacionDto,
+  estados: CatEstadoDto[],
+): FilaEnRevision {
+  const buscado = normalizar(d.estado)
+  const encontrado =
+    buscado === ''
+      ? undefined
+      : estados.find((e) => normalizar(e.estado) === buscado)
+
   return {
     idDocumento: d.documento.id,
     documento: d.documento.documento,
     completo: d.completo,
-    idEstado: d.estado?.idEstado ?? null,
-    estado: d.estado?.estado ?? '',
+    idEstado: encontrado?.idEstado ?? null,
+    estado: d.estado,
     etapa: d.etapa,
     solucionTi: d.solucionTi,
   }

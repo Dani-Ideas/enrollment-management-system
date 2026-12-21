@@ -18,7 +18,6 @@ import org.example.dinamicas.repository.SolRImplantacionDocumentoRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.SolRImplantacionDocumentoService;
 import org.example.estaticos.mapper.CatDocumentoMapper;
-import org.example.estaticos.mapper.MiniFormEstMapper;
 import org.example.estaticos.model.CatDocumentoEty;
 import org.example.estaticos.model.MiniFormEstEty;
 import org.example.estaticos.repository.CatDocumentoRepository;
@@ -63,8 +62,6 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
     @Inject
     private MiniFormEstRepository miniFormEstRepository;
 
-    @Inject
-    private MiniFormEstMapper miniFormEstMapper;
 
     @Override
     public List<SolRImplantacionDocumentoDto> listarPorSolicitud(Long solicitudId) {
@@ -129,12 +126,12 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
      * Una fila del Word -> una FilaLeida, SIN persistir y SIN tocar la base mas que para
      * resolver el documento.
      *
-     * ❗ EL ESTADO YA SE RESUELVE contra MINIFORMEST, porque ahora tiene columna y se guarda.
-     *    Una fila cuyo estado no exista en el catalogo se RECHAZA con su motivo, igual que una
-     *    cuyo documento no exista: guardar una FK que no resuelve no es una opcion.
+     * ❗ EL ESTADO VIAJA COMO TEXTO CRUDO y lo resuelve el FRONT, que tiene los catalogos
+     *    cacheados y manda de vuelta el idEstado ya resuelto. El back no lo busca: validar aca
+     *    el mismo texto seria ir a la base por algo que el cliente ya sabe.
      *
-     *    ETAPA y SOLUCION TI siguen leyendose como texto crudo y siguen sin resolverse: no
-     *    tienen columna, asi que validarlos seria hacer fallar filas por datos que se tiran.
+     *    ETAPA y SOLUCION TI tambien van crudos, pero por otro motivo: no tienen columna, asi
+     *    que nadie los resuelve ni los guarda.
      */
     private PrevisualizacionImportacionDto.FilaLeida resolverFila(
             List<String> fila, Map<String, Integer> columnas, String textoDocumento) {
@@ -149,12 +146,10 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
                 ? porNombre(textoDocumento)
                 : porId(textoId, textoDocumento);
 
-        MiniFormEstEty estado = estadoDesdeTexto(celda(fila, columnas.get(COL_ESTADO)));
-
         return new PrevisualizacionImportacionDto.FilaLeida(
                 catDocumentoMapper.toDto(documento),
                 leerCompleto(celda(fila, columnas.get(COL_COMPLETO))),
-                estado == null ? null : miniFormEstMapper.toDto(estado),
+                celda(fila, columnas.get(COL_ESTADO)),
                 celda(fila, columnas.get(COL_ETAPA)),
                 celda(fila, columnas.get(COL_SOLUCION_TI)));
     }
@@ -273,22 +268,6 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
         }
         throw new ReglaDeNegocioException(
                 "No se entiende \"" + texto + "\" en Completo: poné Sí o No");
-    }
-
-    /**
-     * El texto de la columna Estado del Word -> la fila de MINIFORMEST.
-     *
-     * Una celda VACIA devuelve null: la columna Estado es opcional en la plantilla y un Word
-     * que no la traiga no tiene por que rechazar todas sus filas. Un texto que SI vino pero no
-     * resuelve si rechaza la fila, porque es un dato equivocado, no un dato ausente.
-     */
-    private MiniFormEstEty estadoDesdeTexto(String textoEstado) {
-        if (textoEstado == null || textoEstado.isBlank()) {
-            return null;
-        }
-        return miniFormEstRepository.findPorEstado(normalizar(textoEstado))
-                .orElseThrow(() -> new ReglaDeNegocioException(
-                        "\"" + textoEstado + "\" no está en el catálogo de estados"));
     }
 
     /** El id que vuelve del front al confirmar. Nulo es valido: la columna es nullable. */
