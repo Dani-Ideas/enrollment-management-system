@@ -18,8 +18,11 @@ import org.example.dinamicas.repository.SolRImplantacionDocumentoRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.SolRImplantacionDocumentoService;
 import org.example.estaticos.mapper.CatDocumentoMapper;
+import org.example.estaticos.mapper.MiniFormEstMapper;
 import org.example.estaticos.model.CatDocumentoEty;
+import org.example.estaticos.model.MiniFormEstEty;
 import org.example.estaticos.repository.CatDocumentoRepository;
+import org.example.estaticos.repository.MiniFormEstRepository;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -56,6 +59,12 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
     private SolRImplantacionDocumentoMapper solRImplantacionDocumentoMapper;
     @Inject
     private CatDocumentoMapper catDocumentoMapper;
+
+    @Inject
+    private MiniFormEstRepository miniFormEstRepository;
+
+    @Inject
+    private MiniFormEstMapper miniFormEstMapper;
 
     @Override
     public List<SolRImplantacionDocumentoDto> listarPorSolicitud(Long solicitudId) {
@@ -120,14 +129,12 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
      * Una fila del Word -> una FilaLeida, SIN persistir y SIN tocar la base mas que para
      * resolver el documento.
      *
-     * ❗ ESTADO Y ETAPA SE LEEN COMO TEXTO CRUDO y no se resuelven contra ningun catalogo.
-     *    SOL_R_IMPLANTACION_DOCUMENTO no tiene columnas para ellos, asi que resolverlos seria
-     *    validar -- y hacer fallar filas por -- datos que despues se tiran. Van tal cual
-     *    vinieron para que el usuario los vea en la verificacion, y mueren ahi.
+     * ❗ EL ESTADO YA SE RESUELVE contra MINIFORMEST, porque ahora tiene columna y se guarda.
+     *    Una fila cuyo estado no exista en el catalogo se RECHAZA con su motivo, igual que una
+     *    cuyo documento no exista: guardar una FK que no resuelve no es una opcion.
      *
-     *    Efecto secundario bueno: ya no hay forma de que una fila se rechace por el estado o
-     *    la etapa. Lo unico que puede rechazarla es el documento, que es lo unico que se
-     *    guarda.
+     *    ETAPA y SOLUCION TI siguen leyendose como texto crudo y siguen sin resolverse: no
+     *    tienen columna, asi que validarlos seria hacer fallar filas por datos que se tiran.
      */
     private PrevisualizacionImportacionDto.FilaLeida resolverFila(
             List<String> fila, Map<String, Integer> columnas, String textoDocumento) {
@@ -142,10 +149,12 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
                 ? porNombre(textoDocumento)
                 : porId(textoId, textoDocumento);
 
+        MiniFormEstEty estado = estadoDesdeTexto(celda(fila, columnas.get(COL_ESTADO)));
+
         return new PrevisualizacionImportacionDto.FilaLeida(
                 catDocumentoMapper.toDto(documento),
                 leerCompleto(celda(fila, columnas.get(COL_COMPLETO))),
-                celda(fila, columnas.get(COL_ESTADO)),
+                estado == null ? null : miniFormEstMapper.toDto(estado),
                 celda(fila, columnas.get(COL_ETAPA)),
                 celda(fila, columnas.get(COL_SOLUCION_TI)));
     }
@@ -192,9 +201,14 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
                 new SolRImplantacionDocumentoIdEty(solicitud.getId(), documento.getId());
         Optional<SolRImplantacionDocumentoEty> existente = solRImplantacionDocumentoRepository.findById(clave);
 
+        // ❗ `completo` NO SE ESCRIBE, ni al insertar ni al actualizar. Sigue llegando en el
+        //    request y sigue viajando en la respuesta porque el front lo muestra, pero no se
+        //    persiste: queda con el default de la fila. Lo que esta fila guarda es el estado.
+        MiniFormEstEty estado = estadoDesdeId(dto.idEstado());
+
         if (existente.isPresent()) {
             SolRImplantacionDocumentoEty fila = existente.get();
-            fila.setCompleto(dto.completo());
+            fila.setEstado(estado);
             return solRImplantacionDocumentoRepository.update(fila);
         }
 
@@ -202,7 +216,7 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
         nueva.setId(clave);
         nueva.setSolicitud(solicitud);
         nueva.setDocumento(documento);
-        nueva.setCompleto(dto.completo());
+        nueva.setEstado(estado);
         return solRImplantacionDocumentoRepository.insert(nueva);
     }
 
@@ -259,6 +273,32 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
         }
         throw new ReglaDeNegocioException(
                 "No se entiende \"" + texto + "\" en Completo: poné Sí o No");
+    }
+
+    /**
+     * El texto de la columna Estado del Word -> la fila de MINIFORMEST.
+     *
+     * Una celda VACIA devuelve null: la columna Estado es opcional en la plantilla y un Word
+     * que no la traiga no tiene por que rechazar todas sus filas. Un texto que SI vino pero no
+     * resuelve si rechaza la fila, porque es un dato equivocado, no un dato ausente.
+     */
+    private MiniFormEstEty estadoDesdeTexto(String textoEstado) {
+        if (textoEstado == null || textoEstado.isBlank()) {
+            return null;
+        }
+        return miniFormEstRepository.findPorEstado(normalizar(textoEstado))
+                .orElseThrow(() -> new ReglaDeNegocioException(
+                        "\"" + textoEstado + "\" no está en el catálogo de estados"));
+    }
+
+    /** El id que vuelve del front al confirmar. Nulo es valido: la columna es nullable. */
+    private MiniFormEstEty estadoDesdeId(Long idEstado) {
+        if (idEstado == null) {
+            return null;
+        }
+        return miniFormEstRepository.findById(idEstado)
+                .orElseThrow(() -> new ReferenciaInvalidaException(
+                        "No existe el estado " + idEstado));
     }
 
     private CatDocumentoEty porNombre(String textoDocumento) {

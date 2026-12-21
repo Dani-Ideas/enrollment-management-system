@@ -1,6 +1,7 @@
 package org.example.dinamicas.dto;
 
 import org.example.estaticos.dto.CatDocumentoDto;
+import org.example.estaticos.dto.MiniFormEstDto;
 
 import java.io.Serializable;
 import java.util.List;
@@ -43,7 +44,7 @@ public record PrevisualizacionImportacionDto(
     public record FilaLeida(
             CatDocumentoDto documento,
             boolean completo,
-            String estado,
+            MiniFormEstDto estado,
             String etapa,
             String solucionTi
     ) implements Serializable {

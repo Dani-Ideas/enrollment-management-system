@@ -1,6 +1,7 @@
 package org.example.dinamicas.dto;
 
 import org.example.estaticos.dto.CatDocumentoDto;
+import org.example.estaticos.dto.MiniFormEstDto;
 
 import java.io.Serializable;
 
@@ -18,6 +19,7 @@ public record SolRImplantacionDocumentoDto(
         // La solicitud ENTERA, no su id, aunque el nombre diga `id`.
         SolNImplantacionDto idImplantacion,
         CatDocumentoDto documento,
-        boolean completo
+        boolean completo,
+        MiniFormEstDto estado
 ) implements Serializable {
 }

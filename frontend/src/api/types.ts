@@ -688,6 +688,9 @@ export interface SolRImplantacionDocumentoDto {
   idImplantacion: SolNImplantacionDto
   documento: CatDocumentoDto
   completo: boolean
+  // ID_ESTADO: lo unico que esta fila guarda de verdad. Null en las filas viejas, que se
+  // insertaron antes de que la columna existiera.
+  estado: CatEstadoDto | null
 }
 
 // Una fila lista para guardar. Es el DTO que llega a la base: por eso no lleva estado ni
@@ -695,7 +698,9 @@ export interface SolRImplantacionDocumentoDto {
 export interface SolRImplantacionDocumentoRequestDto {
   idImplantacion: number
   idDocumento: number
+  // Sigue viajando porque el front lo muestra, pero el back ya NO lo persiste.
   completo: boolean
+  idEstado: number | null
 }
 
 // ⭐ Una fila TAL COMO SE LEYÓ DEL WORD, que no es lo mismo que una fila guardable.
@@ -708,7 +713,10 @@ export interface SolRImplantacionDocumentoRequestDto {
 export interface FilaLeidaImportacionDto {
   documento: CatDocumentoDto
   completo: boolean
-  estado: string
+  // Ya viene resuelto contra MINIFORMEST, no como texto crudo: una fila cuyo estado no
+  // resuelva se rechaza y no llega hasta aca. Null solo si el Word no trae columna Estado.
+  estado: CatEstadoDto | null
+  // Estos dos siguen siendo texto crudo: no tienen columna y se descartan al confirmar.
   etapa: string
   solucionTi: string
 }

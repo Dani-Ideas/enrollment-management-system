@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.estaticos.model.CatDocumentoEty;
+import org.example.estaticos.model.MiniFormEstEty;
 
 /**
  * 🐯 SOL_R_IMPLANTACION_DOCUMENTO: que documentos del catalogo aplican a una solicitud y si
@@ -29,15 +30,14 @@ import org.example.estaticos.model.CatDocumentoEty;
  * y SOL_R_* las de relacion. Por eso conviven SOL_N_IMPLANTACION_DOCUMENTO (el panel 1:1,
  * que aca es IMPL_DOCUMENTO) y esta. Son dos tablas distintas, no una.
  *
- * ❗ ACA HABIA TRES COLUMNAS QUE NO EXISTEN: ID_MINIFORMEST, ID_ETAPA_IMPLANTACION y
- *    PROYECTO_TI. Las invente al no tener el DDL. La tabla real es una tabla de union pura:
- *    la unica columna propia es `completo`. PROYECTO_TI existe, pero en CAT_DOCUMENTO, que
- *    es el catalogo -- no en la relacion.
+ * ❗ ID_ESTADO YA NO CUELGA. Era la columna que el Word traia y que no se guardaba en ningun
+ *    lado: el parser la leia, viajaba en la previsualizacion y moria ahi. Ahora es columna de
+ *    esta tabla y es lo que este slice existe para guardar.
  *
- *    El Word SIGUE trayendo Estado y Etapa y el parser los SIGUE leyendo: viajan en la
- *    previsualizacion para que el usuario los vea, y mueren ahi. No tienen columna todavia.
- *    Cuando se sepa en que tabla van, el lugar para engancharlos es el servicio, no esta
- *    entidad.
+ *    ETAPA y SOLUCION TI siguen colgando igual que antes: el parser los lee y viajan en la
+ *    previsualizacion para que el usuario los vea, pero no tienen columna. Quedan para un
+ *    cambio futuro. PROYECTO_TI existe, pero en CAT_DOCUMENTO, que es el catalogo -- no en la
+ *    relacion.
  *
  * La clave compuesta se mantiene porque era correcta: una solicitud tiene como mucho UNA
  * fila por documento del catalogo, y eso hace que reimportar el mismo Word actualice en vez
@@ -61,9 +61,25 @@ public class SolRImplantacionDocumentoEty {
     @JoinColumn(name = "ID_DOCUMENTO", nullable = false)
     private CatDocumentoEty documento;
 
-    /** `completo BIT NOT NULL`: la unica columna propia de la tabla. */
+    /**
+     * `completo BIT NOT NULL`. Se sigue recibiendo y sigue viajando en la respuesta, pero el
+     * service ya NO lo escribe: queda con el default de la fila. Se deja la columna porque es
+     * NOT NULL en el DDL real y porque el front lo sigue mostrando.
+     */
     @Column(name = "COMPLETO", nullable = false)
     private boolean completo;
+
+    /**
+     * FK al catalogo de estados, que es lo que esta fila existe para guardar.
+     *
+     * NULLABLE a proposito: `create-or-extend-tables` solo agrega columnas, y una NOT NULL
+     * sobre una tabla que ya tiene filas las dejaria invalidas. Las filas importadas siempre
+     * traen estado -- el service rechaza la fila cuyo texto no resuelva --, pero las que ya
+     * estaban guardadas desde antes quedan en nulo.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ID_ESTADO")
+    private MiniFormEstEty estado;
 
     public SolRImplantacionDocumentoEty() {
     }

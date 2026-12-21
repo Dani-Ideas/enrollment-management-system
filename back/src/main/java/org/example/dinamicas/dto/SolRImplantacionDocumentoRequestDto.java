@@ -16,6 +16,7 @@ import java.io.Serializable;
 public record SolRImplantacionDocumentoRequestDto(
         @NotNull Long idImplantacion,
         @NotNull Long idDocumento,
-        boolean completo
+        boolean completo,
+        Long idEstado
 ) implements Serializable {
 }

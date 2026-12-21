@@ -36,16 +36,19 @@ export type EstadoImportacion = 'vacio' | 'verificando' | 'guardado'
 /**
  * Una fila en revisión: lo que vino del Word, ya editable por el usuario.
  *
- * ⚠️ SÓLO `completo` SE GUARDA. SOL_R_IMPLANTACION_DOCUMENTO es (id_implantacion,
- *    id_documento, completo) y nada más, así que `estado`, `etapa` y `solucionTi` son el
- *    texto crudo del Word, se muestran para que el usuario compare contra su documento, y se
- *    descartan al confirmar. Son `string` y no ids justamente para que se note: no hay
- *    catálogo detrás ni nada que preseleccionar.
+ * ⚠️ AHORA LO QUE SE GUARDA ES EL ESTADO. SOL_R_IMPLANTACION_DOCUMENTO sumó ID_ESTADO, así
+ *    que `estado` ya no es texto crudo: viene resuelto contra MINIFORMEST y su id es lo que
+ *    se manda al confirmar.
+ *
+ *    `completo` se sigue mostrando y se sigue mandando, pero el back ya NO lo persiste.
+ *    `etapa` y `solucionTi` siguen siendo texto crudo del Word: no tienen columna, se muestran
+ *    para que el usuario compare contra su documento, y se descartan al confirmar.
  */
 export interface FilaEnRevision {
   idDocumento: number
   documento: string
   completo: boolean
+  idEstado: number | null
   estado: string
   etapa: string
   solucionTi: string
@@ -127,12 +130,14 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
 
   function confirmar() {
     if (idImplantacion === null) return
-    // Se mandan idDocumento y completo, y nada más: es exactamente lo que la tabla tiene.
+    // `idEstado` es lo que el back guarda. `completo` viaja igual porque el contrato lo
+    // declara y el front lo muestra, aunque del otro lado ya no se persista.
     confirmarMutation.mutate(
       filas.map((f) => ({
         idImplantacion,
         idDocumento: f.idDocumento,
         completo: f.completo,
+        idEstado: f.idEstado,
       })),
     )
   }
@@ -168,7 +173,8 @@ function aFilaEnRevision(d: FilaLeidaImportacionDto): FilaEnRevision {
     idDocumento: d.documento.id,
     documento: d.documento.documento,
     completo: d.completo,
-    estado: d.estado,
+    idEstado: d.estado?.idEstado ?? null,
+    estado: d.estado?.estado ?? '',
     etapa: d.etapa,
     solucionTi: d.solucionTi,
   }
