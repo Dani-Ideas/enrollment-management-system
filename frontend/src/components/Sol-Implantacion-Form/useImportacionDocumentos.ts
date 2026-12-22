@@ -200,7 +200,7 @@ function aFilaEnRevision(
       : estados.find((e) => normalizar(e.estado) === buscado)
 
   return {
-    idDocumento: d.documento.id,
+    idDocumento: d.documento.idDocumento,
     documento: d.documento.documento,
     completo: d.completo,
     idEstado: encontrado?.idEstado ?? null,

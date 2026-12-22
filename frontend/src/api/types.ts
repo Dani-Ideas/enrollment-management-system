@@ -662,7 +662,9 @@ export interface CorreoPruebaDto {
 // valores de `documento` que ya estén en el catálogo. No se dan de alta documentos nuevos
 // desde la importación.
 export interface CatDocumentoDto {
-  id: number
+  // ID_DOCUMENTO. No es `id` pelado: cada catalogo del contrato expone su PK con su propio
+  // nombre, y CAT_DOCUMENTO tambien. Leerlo como `id` daba undefined -> null en el confirmar.
+  idDocumento: number
   documento: string
   proyectoTi: boolean
 }
