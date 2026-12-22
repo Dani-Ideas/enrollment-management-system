@@ -670,7 +670,9 @@ export interface CorreoPruebaDto {
 // valores de `documento` que ya estén en el catálogo. No se dan de alta documentos nuevos
 // desde la importación.
 export interface CatDocumentoDto {
-  id: number
+  // ID_DOCUMENTO. No es `id` pelado: cada catalogo del contrato expone su PK con su propio
+  // nombre, y CAT_DOCUMENTO tambien. Leerlo como `id` daba undefined -> null en el confirmar.
+  idDocumento: number
   documento: string
   proyectoTi: boolean
 }
@@ -696,6 +698,9 @@ export interface SolRImplantacionDocumentoDto {
   idImplantacion: SolNImplantacionDto
   documento: CatDocumentoDto
   completo: boolean
+  // ID_ESTADO: lo unico que esta fila guarda de verdad. Null en las filas viejas, que se
+  // insertaron antes de que la columna existiera.
+  estado: CatEstadoDto | null
 }
 
 // Una fila lista para guardar. Es el DTO que llega a la base: por eso no lleva estado ni
@@ -703,7 +708,9 @@ export interface SolRImplantacionDocumentoDto {
 export interface SolRImplantacionDocumentoRequestDto {
   idImplantacion: number
   idDocumento: number
+  // Sigue viajando porque el front lo muestra, pero el back ya NO lo persiste.
   completo: boolean
+  idEstado: number | null
 }
 
 // ⭐ Una fila TAL COMO SE LEYÓ DEL WORD, que no es lo mismo que una fila guardable.

@@ -3,6 +3,7 @@ package org.example.estaticos.mapper;
 import org.example.estaticos.dto.CatDocumentoDto;
 import org.example.estaticos.model.CatDocumentoEty;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
 import java.util.List;
@@ -17,6 +18,10 @@ import java.util.List;
 // resuelve ids. Aca se dejan los dos toDto sueltos para no inventar esa interfaz.
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI)
 public interface CatDocumentoMapper {
+
+    // La entidad dice `id` y el contrato de produccion dice `idDocumento`. Cada catalogo
+    // expone su PK con su propio nombre; CAT_DOCUMENTO no es la excepcion que creiamos.
+    @Mapping(target = "idDocumento", source = "id")
     CatDocumentoDto toDto(CatDocumentoEty documento);
 
     List<CatDocumentoDto> toDtoList(List<CatDocumentoEty> documentos);

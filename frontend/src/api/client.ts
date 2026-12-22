@@ -46,6 +46,17 @@ const axiosClient = axios.create({
   baseURL: API_BASE,
   headers: { "Content-Type": "application/json" },
 });
+
+// ⭐ TODO error sale de aca como ErrorHttp, con el cuerpo ya legible.
+//
+// Antes esto vivia solo en request(), y las funciones que llaman a axiosClient directo
+// dejaban llegar a la pantalla un AxiosError crudo que se leia "Request failed with status
+// code 400" -- sin decir que campo. El interceptor las cubre a todas sin tocarlas.
+axiosClient.interceptors.response.use(
+  (respuesta) => respuesta,
+  (error: unknown) =>
+    Promise.reject(new ErrorHttp(parseErrorBody(error), statusDe(error))),
+);
 // control de rutas
 const RUTAS = {
   // Catálogos Generales
@@ -111,21 +122,47 @@ function statusDe(error: unknown): number | null {
   return axios.isAxiosError(error) ? (error.response?.status ?? null) : null
 }
 
+/** Junta los campos que fallaron, con tope para que el toast no sea una pared de texto. */
+function resumirCampos(campos: string[]): string {
+  const TOPE = 3;
+  if (campos.length <= TOPE) return campos.join(" · ");
+  return `${campos.slice(0, TOPE).join(" · ")} (y ${campos.length - TOPE} más)`;
+}
+
 function parseErrorBody(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const body: unknown = error.response?.data;
-    if (typeof body === "object" && body !== null) {
-      const valores = Object.values(body as Record<string, unknown>);
-      if (valores.length > 0) {
-        return valores.join(", ");
-      }
-    }
-    if (error.response) {
-      return `${error.response.status} ${error.response.statusText}`;
-    }
-    return error.message;
+  if (!axios.isAxiosError(error)) {
+    return error instanceof Error ? error.message : String(error);
   }
-  return error instanceof Error ? error.message : String(error);
+  const body: unknown = error.response?.data;
+  if (typeof body === "object" && body !== null) {
+    const p = body as Record<string, unknown>;
+
+    // ProblemDetails de este backend: `errores` es un mapa campo -> mensaje. Antes caia en el
+    // Object.values() y se imprimia "[object Object]", que es exactamente por que un 400 de
+    // validacion no se podia diagnosticar desde la pantalla.
+    if (typeof p.errores === "object" && p.errores !== null) {
+      const campos = Object.entries(p.errores as Record<string, unknown>).map(
+        ([campo, mensaje]) => `${campo}: ${String(mensaje)}`,
+      );
+      if (campos.length > 0) return resumirCampos(campos);
+    }
+
+    // proyectoDebut manda otra forma: `errors: [{field, violationMessage}]`. Este archivo es
+    // el mismo en los dos repos, asi que entiende las dos.
+    if (Array.isArray(p.errors)) {
+      const campos = (p.errors as Record<string, unknown>[]).map(
+        (e) => `${String(e.field ?? "")}: ${String(e.violationMessage ?? "")}`,
+      );
+      if (campos.length > 0) return resumirCampos(campos);
+    }
+
+    if (typeof p.detail === "string" && p.detail !== "") return p.detail;
+    if (typeof p.title === "string" && p.title !== "") return p.title;
+  }
+  if (error.response) {
+    return `${error.response.status} ${error.response.statusText}`;
+  }
+  return error.message;
 }
 // uso de axios
 async function request<T>(path: string, config?: AxiosRequestConfig): Promise<T> {
@@ -133,6 +170,9 @@ async function request<T>(path: string, config?: AxiosRequestConfig): Promise<T>
     const response = await axiosClient.request<T>({ url: path, ...config });
     return response.data;
   } catch (error) {
+    // El interceptor ya lo convirtio. Volver a envolverlo perderia el status, porque
+    // statusDe() solo sabe leer AxiosError.
+    if (error instanceof ErrorHttp) throw error;
     throw new ErrorHttp(parseErrorBody(error), statusDe(error));
   }
 }

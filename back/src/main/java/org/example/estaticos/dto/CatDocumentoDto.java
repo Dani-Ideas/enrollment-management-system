@@ -4,7 +4,7 @@ import java.io.Serializable;
 
 // 🐯 IMPORTACION DE DOCUMENTOS DESDE WORD.
 public record CatDocumentoDto(
-        Long id,
+        Long idDocumento,
         String documento,
         boolean proyectoTi
 ) implements Serializable {

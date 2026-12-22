@@ -1,6 +1,7 @@
 package org.example.dinamicas.dto;
 
 import org.example.estaticos.dto.CatDocumentoDto;
+import org.example.estaticos.dto.MiniFormEstDto;
 
 import java.io.Serializable;
 
@@ -10,14 +11,16 @@ import java.io.Serializable;
  * El catalogo va anidado, como en el resto de las respuestas de este contrato: la pantalla
  * necesita el id para identificar la fila y el texto para mostrarla.
  *
- * ❗ No lleva estado ni etapa. La tabla real no los tiene (ver
- *    SolRImplantacionDocumentoEty). Lo que el Word trae bajo esos nombres viaja solo
- *    en PrevisualizacionImportacionDto.FilaLeida, que no se persiste.
+ * ❗ SI lleva estado: la tabla sumo ID_ESTADO y es lo unico que esta fila guarda de verdad.
+ *    Va anidado y nullable, porque las filas insertadas antes de que la columna existiera lo
+ *    tienen en nulo. La ETAPA sigue sin columna: lo que el Word trae bajo ese nombre viaja
+ *    solo en PrevisualizacionImportacionDto.FilaLeida, que no se persiste.
  */
 public record SolRImplantacionDocumentoDto(
         // La solicitud ENTERA, no su id, aunque el nombre diga `id`.
         SolNImplantacionDto idImplantacion,
         CatDocumentoDto documento,
-        boolean completo
+        boolean completo,
+        MiniFormEstDto estado
 ) implements Serializable {
 }

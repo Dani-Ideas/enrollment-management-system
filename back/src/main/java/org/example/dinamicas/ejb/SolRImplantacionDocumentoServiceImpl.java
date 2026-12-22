@@ -19,7 +19,9 @@ import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.SolRImplantacionDocumentoService;
 import org.example.estaticos.mapper.CatDocumentoMapper;
 import org.example.estaticos.model.CatDocumentoEty;
+import org.example.estaticos.model.MiniFormEstEty;
 import org.example.estaticos.repository.CatDocumentoRepository;
+import org.example.estaticos.repository.MiniFormEstRepository;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -56,6 +58,10 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
     private SolRImplantacionDocumentoMapper solRImplantacionDocumentoMapper;
     @Inject
     private CatDocumentoMapper catDocumentoMapper;
+
+    @Inject
+    private MiniFormEstRepository miniFormEstRepository;
+
 
     @Override
     public List<SolRImplantacionDocumentoDto> listarPorSolicitud(Long solicitudId) {
@@ -120,14 +126,12 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
      * Una fila del Word -> una FilaLeida, SIN persistir y SIN tocar la base mas que para
      * resolver el documento.
      *
-     * ❗ ESTADO Y ETAPA SE LEEN COMO TEXTO CRUDO y no se resuelven contra ningun catalogo.
-     *    SOL_R_IMPLANTACION_DOCUMENTO no tiene columnas para ellos, asi que resolverlos seria
-     *    validar -- y hacer fallar filas por -- datos que despues se tiran. Van tal cual
-     *    vinieron para que el usuario los vea en la verificacion, y mueren ahi.
+     * ❗ EL ESTADO VIAJA COMO TEXTO CRUDO y lo resuelve el FRONT, que tiene los catalogos
+     *    cacheados y manda de vuelta el idEstado ya resuelto. El back no lo busca: validar aca
+     *    el mismo texto seria ir a la base por algo que el cliente ya sabe.
      *
-     *    Efecto secundario bueno: ya no hay forma de que una fila se rechace por el estado o
-     *    la etapa. Lo unico que puede rechazarla es el documento, que es lo unico que se
-     *    guarda.
+     *    ETAPA y SOLUCION TI tambien van crudos, pero por otro motivo: no tienen columna, asi
+     *    que nadie los resuelve ni los guarda.
      */
     private PrevisualizacionImportacionDto.FilaLeida resolverFila(
             List<String> fila, Map<String, Integer> columnas, String textoDocumento) {
@@ -192,18 +196,31 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
                 new SolRImplantacionDocumentoIdEty(solicitud.getId(), documento.getId());
         Optional<SolRImplantacionDocumentoEty> existente = solRImplantacionDocumentoRepository.findById(clave);
 
+        // ❗ `completo` NO SE ESCRIBE, ni al insertar ni al actualizar. Sigue llegando en el
+        //    request y sigue viajando en la respuesta porque el front lo muestra, pero no se
+        //    persiste: queda con el default de la fila. Lo que esta fila guarda es el estado.
+        MiniFormEstEty estado = estadoDesdeId(dto.idEstado());
+
+        // ❗ El setEstado DESPUES de guardar no es redundante: update() y insert() hacen merge
+        //    y persist, que devuelven OTRA instancia gestionada, y en esa el @ManyToOne LAZY
+        //    vuelve a ser un proxy sin inicializar. Sin esto la respuesta salia con estado
+        //    nulo aunque la columna quedara bien escrita.
         if (existente.isPresent()) {
             SolRImplantacionDocumentoEty fila = existente.get();
-            fila.setCompleto(dto.completo());
-            return solRImplantacionDocumentoRepository.update(fila);
+            fila.setEstado(estado);
+            SolRImplantacionDocumentoEty guardada = solRImplantacionDocumentoRepository.update(fila);
+            guardada.setEstado(estado);
+            return guardada;
         }
 
         SolRImplantacionDocumentoEty nueva = new SolRImplantacionDocumentoEty();
         nueva.setId(clave);
         nueva.setSolicitud(solicitud);
         nueva.setDocumento(documento);
-        nueva.setCompleto(dto.completo());
-        return solRImplantacionDocumentoRepository.insert(nueva);
+        nueva.setEstado(estado);
+        SolRImplantacionDocumentoEty insertada = solRImplantacionDocumentoRepository.insert(nueva);
+        insertada.setEstado(estado);
+        return insertada;
     }
 
     // =========================================================================
@@ -259,6 +276,16 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
         }
         throw new ReglaDeNegocioException(
                 "No se entiende \"" + texto + "\" en Completo: poné Sí o No");
+    }
+
+    /** El id que vuelve del front al confirmar. Nulo es valido: la columna es nullable. */
+    private MiniFormEstEty estadoDesdeId(Long idEstado) {
+        if (idEstado == null) {
+            return null;
+        }
+        return miniFormEstRepository.findById(idEstado)
+                .orElseThrow(() -> new ReferenciaInvalidaException(
+                        "No existe el estado " + idEstado));
     }
 
     private CatDocumentoEty porNombre(String textoDocumento) {

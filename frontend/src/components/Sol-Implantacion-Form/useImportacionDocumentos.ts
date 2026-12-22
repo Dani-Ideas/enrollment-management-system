@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  CATALOGOS_GENERALES_QUERY,
   archivoABase64,
   confirmarImportacionDocumentos,
   fetchDocumentosImportados,
   previsualizarImportacionDocumentos,
 } from '@/api/client'
 import type {
+  CatEstadoDto,
   FilaLeidaImportacionDto,
   FilaRechazadaImportacionDto,
   SolRImplantacionDocumentoRequestDto,
@@ -36,16 +38,19 @@ export type EstadoImportacion = 'vacio' | 'verificando' | 'guardado'
 /**
  * Una fila en revisión: lo que vino del Word, ya editable por el usuario.
  *
- * ⚠️ SÓLO `completo` SE GUARDA. SOL_R_IMPLANTACION_DOCUMENTO es (id_implantacion,
- *    id_documento, completo) y nada más, así que `estado`, `etapa` y `solucionTi` son el
- *    texto crudo del Word, se muestran para que el usuario compare contra su documento, y se
- *    descartan al confirmar. Son `string` y no ids justamente para que se note: no hay
- *    catálogo detrás ni nada que preseleccionar.
+ * ⚠️ AHORA LO QUE SE GUARDA ES EL ESTADO. SOL_R_IMPLANTACION_DOCUMENTO sumó ID_ESTADO, así
+ *    que `estado` ya no es texto crudo: viene resuelto contra MINIFORMEST y su id es lo que
+ *    se manda al confirmar.
+ *
+ *    `completo` se sigue mostrando y se sigue mandando, pero el back ya NO lo persiste.
+ *    `etapa` y `solucionTi` siguen siendo texto crudo del Word: no tienen columna, se muestran
+ *    para que el usuario compare contra su documento, y se descartan al confirmar.
  */
 export interface FilaEnRevision {
   idDocumento: number
   documento: string
   completo: boolean
+  idEstado: number | null
   estado: string
   etapa: string
   solucionTi: string
@@ -53,6 +58,11 @@ export interface FilaEnRevision {
 
 export function useImportacionDocumentos(idImplantacion: number | null) {
   const queryClient = useQueryClient()
+
+  // Misma clave que el resto de la app, asi que esto sale del cache y no pide nada:
+  // CATALOGOS_GENERALES_QUERY tiene staleTime 'static' y RootLayout lo prefetchea.
+  const catalogosQuery = useQuery(CATALOGOS_GENERALES_QUERY)
+  const estadosCatalogo = catalogosQuery.data?.lstCatEstado ?? []
 
   const [estado, setEstado] = useState<EstadoImportacion>('vacio')
   const [filas, setFilas] = useState<FilaEnRevision[]>([])
@@ -90,7 +100,7 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
       })
     },
     onSuccess: (datos, archivo) => {
-      setFilas(datos.filas.map(aFilaEnRevision))
+      setFilas(datos.filas.map((f) => aFilaEnRevision(f, estadosCatalogo)))
       setRechazadas(datos.rechazadas)
       setNombreArchivo(archivo.name)
       // Aunque no haya entrado ninguna fila válida se pasa a 'verificando': el usuario tiene
@@ -127,12 +137,14 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
 
   function confirmar() {
     if (idImplantacion === null) return
-    // Se mandan idDocumento y completo, y nada más: es exactamente lo que la tabla tiene.
+    // `idEstado` es lo que el back guarda. `completo` viaja igual porque el contrato lo
+    // declara y el front lo muestra, aunque del otro lado ya no se persista.
     confirmarMutation.mutate(
       filas.map((f) => ({
         idImplantacion,
         idDocumento: f.idDocumento,
         completo: f.completo,
+        idEstado: f.idEstado,
       })),
     )
   }
@@ -163,11 +175,35 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
   }
 }
 
-function aFilaEnRevision(d: FilaLeidaImportacionDto): FilaEnRevision {
+/**
+ * Normaliza igual que el back normaliza los nombres de documento: sin acentos, sin espacios
+ * de sobra y en mayusculas. El texto del Word viene tipeado a mano, asi que "En Progreso  " y
+ * "en progreso" tienen que caer en la misma fila del catalogo.
+ */
+function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase()
+}
+
+function aFilaEnRevision(
+  d: FilaLeidaImportacionDto,
+  estados: CatEstadoDto[],
+): FilaEnRevision {
+  const buscado = normalizar(d.estado)
+  const encontrado =
+    buscado === ''
+      ? undefined
+      : estados.find((e) => normalizar(e.estado) === buscado)
+
   return {
-    idDocumento: d.documento.id,
+    idDocumento: d.documento.idDocumento,
     documento: d.documento.documento,
     completo: d.completo,
+    idEstado: encontrado?.idEstado ?? null,
     estado: d.estado,
     etapa: d.etapa,
     solucionTi: d.solucionTi,
