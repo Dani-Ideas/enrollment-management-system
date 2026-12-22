@@ -36,11 +36,16 @@ public record PrevisualizacionImportacionDto(
      *    estructuralmente imposible que se filtren al guardado: el camino a la base pasa por
      *    SolRImplantacionDocumentoRequestDto, que no los tiene.
      *
-     *    Van como TEXTO CRUDO, sin resolver contra ningun catalogo, y por eso tampoco pueden
-     *    hacer que una fila se rechace. Resolverlos seria validar -- y hacer fallar -- datos
-     *    que despues se tiran. Cuando se sepa donde se guardan, ahi se resuelven.
+     *    Van como TEXTO CRUDO. El `estado` SI se resuelve, pero del otro lado: el front lo
+     *    cruza contra el catalogo que ya tiene cacheado y rechaza la fila si no da. `etapa` y
+     *    `solucionTi` siguen sin columna, asi que no pueden hacer que una fila se rechace.
      */
     public record FilaLeida(
+            // 📍 El numero de fila del Word, igual que en FilaRechazada: el front necesita poder
+            // decir cual rechazo cuando el estado no resuelve, y sin esto tendria que
+            // adivinarlo con el indice -- que no coincide, porque esta lista ya viene filtrada
+            // de las que rechazo el back.
+            int numeroFila,
             CatDocumentoDto documento,
             boolean completo,
             String estado,

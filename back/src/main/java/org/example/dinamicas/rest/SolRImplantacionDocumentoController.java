@@ -28,7 +28,7 @@ import static org.example.general.ApplicationConfig.Endpoints.SOLICITUDES_DOCUME
  * LA IMPORTACION SON DOS LLAMADAS:
  *
  *   POST /previsualizar  -> sube el .docx, devuelve las filas leidas. NO GUARDA NADA.
- *   POST /confirmar      -> manda las filas ya verificadas por el usuario. Recien aca escribe.
+ * 📍 POST /confirmar      -> manda las filas ya verificadas por el usuario. Recien aca escribe.
  *
  * El .docx no se guarda en ningun momento: solo se le sacan los datos.
  */

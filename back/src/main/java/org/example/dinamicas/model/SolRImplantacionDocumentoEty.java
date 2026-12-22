@@ -70,7 +70,7 @@ public class SolRImplantacionDocumentoEty {
     private boolean completo;
 
     /**
-     * FK al catalogo de estados, que es lo que esta fila existe para guardar.
+     * 📍 FK al catalogo de estados, que es lo que esta fila existe para guardar.
      *
      * NULLABLE a proposito: `create-or-extend-tables` solo agrega columnas, y una NOT NULL
      * sobre una tabla que ya tiene filas las dejaria invalidas. Las filas importadas siempre

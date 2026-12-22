@@ -111,7 +111,7 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
             int numeroFila = i + 1;
             String textoDocumento = celda(fila, columnas.get(COL_DOCUMENTO));
             try {
-                candidatas.add(resolverFila(fila, columnas, textoDocumento));
+                candidatas.add(resolverFila(numeroFila, fila, columnas, textoDocumento));
             } catch (ReglaDeNegocioException | ReferenciaInvalidaException e) {
                 rechazadas.add(new PrevisualizacionImportacionDto.FilaRechazada(
                         numeroFila, textoDocumento, e.getMessage()));
@@ -134,7 +134,8 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
      *    que nadie los resuelve ni los guarda.
      */
     private PrevisualizacionImportacionDto.FilaLeida resolverFila(
-            List<String> fila, Map<String, Integer> columnas, String textoDocumento) {
+            int numeroFila, List<String> fila, Map<String, Integer> columnas,
+            String textoDocumento) {
 
         String textoId = celda(fila, columnas.get(COL_ID_DOCUMENTO));
         if (textoDocumento.isBlank() && textoId.isBlank()) {
@@ -147,6 +148,7 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
                 : porId(textoId, textoDocumento);
 
         return new PrevisualizacionImportacionDto.FilaLeida(
+                numeroFila,
                 catDocumentoMapper.toDto(documento),
                 leerCompleto(celda(fila, columnas.get(COL_COMPLETO))),
                 celda(fila, columnas.get(COL_ESTADO)),

@@ -50,7 +50,9 @@ export interface FilaEnRevision {
   idDocumento: number
   documento: string
   completo: boolean
-  idEstado: number | null
+  // 📍 Resuelto contra el catálogo. No es nullable: si el texto del Word no da, la fila no
+  // entra en esta lista, se va a `rechazadas`.
+  idEstado: number
   estado: string
   etapa: string
   solucionTi: string
@@ -100,8 +102,31 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
       })
     },
     onSuccess: (datos, archivo) => {
-      setFilas(datos.filas.map((f) => aFilaEnRevision(f, estadosCatalogo)))
-      setRechazadas(datos.rechazadas)
+      // 📍⭐ El rechazo por estado pasa ACÁ y no en el back, porque el estado lo resuelve el
+      //    front: el back devuelve el texto crudo del Word y nunca lo mira. ID_ESTADO es NOT
+      //    NULL, así que una fila cuyo texto no resuelva no puede viajar al confirmar -- con
+      //    @NotNull en el DTO, una sola de esas rechazaría el lote entero.
+      const aceptadas: FilaEnRevision[] = []
+      const sinEstado: FilaRechazadaImportacionDto[] = []
+
+      for (const d of datos.filas) {
+        const fila = aFilaEnRevision(d, estadosCatalogo)
+        if (fila === null) {
+          sinEstado.push({
+            numeroFila: d.numeroFila,
+            documento: d.documento.documento,
+            motivo:
+              d.estado.trim() === ''
+                ? 'La columna Estado está vacía'
+                : `El estado "${d.estado}" no está en el catálogo`,
+          })
+          continue
+        }
+        aceptadas.push(fila)
+      }
+
+      setFilas(aceptadas)
+      setRechazadas([...datos.rechazadas, ...sinEstado])
       setNombreArchivo(archivo.name)
       // Aunque no haya entrado ninguna fila válida se pasa a 'verificando': el usuario tiene
       // que poder leer por qué se rechazaron.
@@ -137,7 +162,7 @@ export function useImportacionDocumentos(idImplantacion: number | null) {
 
   function confirmar() {
     if (idImplantacion === null) return
-    // `idEstado` es lo que el back guarda. `completo` viaja igual porque el contrato lo
+    // 📍 `idEstado` es lo que el back guarda. `completo` viaja igual porque el contrato lo
     // declara y el front lo muestra, aunque del otro lado ya no se persista.
     confirmarMutation.mutate(
       filas.map((f) => ({
@@ -192,18 +217,20 @@ function normalizar(texto: string): string {
 function aFilaEnRevision(
   d: FilaLeidaImportacionDto,
   estados: CatEstadoDto[],
-): FilaEnRevision {
+): FilaEnRevision | null {
   const buscado = normalizar(d.estado)
   const encontrado =
     buscado === ''
       ? undefined
       : estados.find((e) => normalizar(e.estado) === buscado)
+  // 📍 ID_ESTADO es NOT NULL en la tabla: sin estado resoluble la fila no se acepta.
+  if (encontrado === undefined) return null
 
   return {
     idDocumento: d.documento.idDocumento,
     documento: d.documento.documento,
     completo: d.completo,
-    idEstado: encontrado?.idEstado ?? null,
+    idEstado: encontrado.idEstado,
     estado: d.estado,
     etapa: d.etapa,
     solucionTi: d.solucionTi,

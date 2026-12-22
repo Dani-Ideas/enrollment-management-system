@@ -662,7 +662,7 @@ export interface CorreoPruebaDto {
 // valores de `documento` que ya estén en el catálogo. No se dan de alta documentos nuevos
 // desde la importación.
 export interface CatDocumentoDto {
-  // ID_DOCUMENTO. No es `id` pelado: cada catalogo del contrato expone su PK con su propio
+  // 📍 ID_DOCUMENTO. No es `id` pelado: cada catalogo del contrato expone su PK con su propio
   // nombre, y CAT_DOCUMENTO tambien. Leerlo como `id` daba undefined -> null en el confirmar.
   idDocumento: number
   documento: string
@@ -702,7 +702,9 @@ export interface SolRImplantacionDocumentoRequestDto {
   idDocumento: number
   // Sigue viajando porque el front lo muestra, pero el back ya NO lo persiste.
   completo: boolean
-  idEstado: number | null
+  // 📍 NO es nullable: ID_ESTADO es NOT NULL en la tabla. Una fila sin estado resoluble se
+  // rechaza en la verificación y nunca llega hasta acá.
+  idEstado: number
 }
 
 // ⭐ Una fila TAL COMO SE LEYÓ DEL WORD, que no es lo mismo que una fila guardable.
@@ -713,6 +715,8 @@ export interface SolRImplantacionDocumentoRequestDto {
 //    más. Están acá, en un tipo aparte del request, justamente para que no se puedan mandar
 //    a guardar por accidente.
 export interface FilaLeidaImportacionDto {
+  // 📍 El número de fila del Word, para poder señalar cuál se rechazó.
+  numeroFila: number
   documento: CatDocumentoDto
   completo: boolean
   // Texto crudo del Word. Lo resuelve el front contra el catalogo cacheado, no el back.

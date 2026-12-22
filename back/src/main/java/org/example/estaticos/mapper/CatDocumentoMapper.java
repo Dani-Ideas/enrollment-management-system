@@ -19,7 +19,7 @@ import java.util.List;
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI)
 public interface CatDocumentoMapper {
 
-    // La entidad dice `id` y el contrato de produccion dice `idDocumento`. Cada catalogo
+    // 📍 La entidad dice `id` y el contrato de produccion dice `idDocumento`. Cada catalogo
     // expone su PK con su propio nombre; CAT_DOCUMENTO no es la excepcion que creiamos.
     @Mapping(target = "idDocumento", source = "id")
     CatDocumentoDto toDto(CatDocumentoEty documento);

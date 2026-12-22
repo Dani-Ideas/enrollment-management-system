@@ -17,6 +17,9 @@ public record SolRImplantacionDocumentoRequestDto(
         @NotNull Long idImplantacion,
         @NotNull Long idDocumento,
         boolean completo,
-        Long idEstado
+        // 📍 @NotNull porque ID_ESTADO es NOT NULL en la tabla: una fila sin estado no se acepta.
+        // El front no deja llegar ninguna -- rechaza en la verificacion la fila cuyo texto de
+        // Estado no resuelva contra el catalogo --, asi que esto es la red de abajo.
+        @NotNull Long idEstado
 ) implements Serializable {
 }
