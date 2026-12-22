@@ -580,6 +580,7 @@ export function useSolImplantacionForm({
   // --- 🚦 SOL_N_IMPLANTACION_RESULTADO: historial de cambios de estado ---
   //
   // El {id} del GET es el de la SOLICITUD y devuelve la lista entera, no una fila.
+  // 🪓 Slice de resultado: el historial y el alta de un cambio de estado.
   const resultadosQuery = useQuery({
     queryKey: ['resultados', solicitudIdActual],
     queryFn: () =>

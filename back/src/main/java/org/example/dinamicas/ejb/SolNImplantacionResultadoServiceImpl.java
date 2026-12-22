@@ -4,7 +4,6 @@ import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
 import org.example.comun.RecursoNoEncontradoException;
 import org.example.comun.ReferenciaInvalidaException;
-import org.example.comun.ReglaDeNegocioException;
 import org.example.dinamicas.dto.SolNImplantacionResultadoDto;
 import org.example.dinamicas.dto.SolNImplantacionResultadoRequestDto;
 import org.example.dinamicas.mapper.SolNImplantacionResultadoMapper;
@@ -19,6 +18,7 @@ import org.example.estaticos.repository.MiniFormEstRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** 🪓 Slice de resultado: las dos escrituras del cambio de estado. */
 @Stateless
 public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionResultadoService {
     /** SOL_N_IMPLANTACION_RESULTADO.ESTADO es VARCHAR(30); MINIFORMEST.ESTADO admite 100. */
@@ -73,8 +73,9 @@ public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionRes
     }
 
     /**
-     * Corrige el comentario de una fila ya registrada. Quien decide que se puede tocar es el
-     * mapper, que ignora estado y fechaRegistro; aca no se repite esa lista.
+     * Corrige el comentario de una fila ya registrada, y nada mas: la escritura va a mano,
+     * campo por campo, en vez de pasar por el mapper. `estado` y `fechaRegistro` no se tocan
+     * porque la fila es constancia de algo que ya paso.
      */
     @Override
     public SolNImplantacionResultadoDto actualizarImplResultadosPorId(
@@ -84,15 +85,10 @@ public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionRes
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe el resultado de implantacion " + id));
 
-        solNImplantacionResultadoMapper.actualizarDesde(original, dto);
+        original.setComentario(dto.comentario());
 
-        SolNImplantacionResultadoEty actualizada =
-                solNImplantacionResultadoRepository.update(original);
-        if (actualizada == null) {
-            throw new ReglaDeNegocioException(
-                    "Fallo al actualizar el resultado de implantacion " + id);
-        }
-        return solNImplantacionResultadoMapper.toDto(actualizada);
+        return solNImplantacionResultadoMapper.toDto(
+                solNImplantacionResultadoRepository.update(original));
     }
 
     private SolNImplantacionEty exigirSolicitud(Long solicitudId) {

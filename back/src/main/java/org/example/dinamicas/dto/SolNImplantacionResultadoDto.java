@@ -6,7 +6,7 @@ import org.example.comun.FormatosJson;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/** Una fila del historial. `estado` es el nombre congelado, no un id. */
+/** 🪓 Una fila del historial. `estado` es el nombre congelado, no un id. */
 public record SolNImplantacionResultadoDto(
         Long id,
         Long idImplantacion,

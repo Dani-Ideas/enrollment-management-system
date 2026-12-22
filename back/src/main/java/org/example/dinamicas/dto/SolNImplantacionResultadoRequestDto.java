@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 
 /**
- * Lo que manda el combo mas el cuadro de texto.
+ * 🪓 Lo que manda el combo mas el cuadro de texto.
  *
  * Viaja `idEstado` y no el nombre: con el id se actualiza SOL_N_IMPLANTACION.ID_ESTADO, que es
  * el estado vigente. El nombre que se guarda en el historial lo resuelve el service contra

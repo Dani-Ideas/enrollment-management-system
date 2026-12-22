@@ -7,21 +7,20 @@ import org.example.dinamicas.model.SolNImplantacionResultadoEty;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.mapstruct.ReportingPolicy;
 
 import java.util.List;
 
 /**
- * ❗ `nullValuePropertyMappingStrategy = IGNORE` es la correccion del bug de la actualizacion
- *    parcial: sin el, un campo nulo del request PISA el valor del original. Alla el update
- *    hace partialUpdate(original, toRequestDto(dto)), y como el request no trae ni estado ni
- *    fecha, los dos quedaban en nulo sobre una fila que ya estaba guardada.
+ * 🪓 Slice de resultado.
+ *
+ * ❗ SOLO EL CAMINO DE SALIDA Y EL ALTA. La actualizacion NO pasa por aca: el ServiceImpl
+ *    asigna el comentario a mano. Alla el update hace partialUpdate(original,
+ *    toRequestDto(dto)) y, como el request no trae ni estado ni fecha, las dos quedaban en
+ *    nulo sobre una fila ya guardada. Un setter no tiene como cometer ese error.
  */
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI,
-        unmappedTargetPolicy = ReportingPolicy.IGNORE,
-        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+        unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface SolNImplantacionResultadoMapper
         extends RequestResponseMapper<SolNImplantacionResultadoEty, SolNImplantacionResultadoRequestDto, SolNImplantacionResultadoDto> {
 
@@ -55,19 +54,6 @@ public interface SolNImplantacionResultadoMapper
         return dtos == null ? List.of() : dtos.stream().map(this::toRequestEntity).toList();
     }
 
-    /** Tambien de proyectoDebut, donde alimenta el partialUpdate. Ver actualizarDesde. */
+    /** Tambien de proyectoDebut, donde alimenta el partialUpdate. Aca no lo llama nadie. */
     SolNImplantacionResultadoDto toRequestDto(SolNImplantacionResultadoRequestDto dto);
-
-    /**
-     * Reemplaza al partialUpdate de alla y solo deja pasar el comentario. `estado` y
-     * `fechaRegistro` quedan ignorados a proposito: la fila es constancia de algo que ya
-     * paso, y reescribirla dejaria el historial mintiendo.
-     */
-    @Override
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "solicitud", ignore = true)
-    @Mapping(target = "estado", ignore = true)
-    @Mapping(target = "fechaRegistro", ignore = true)
-    void actualizarDesde(@MappingTarget SolNImplantacionResultadoEty entidad,
-                         SolNImplantacionResultadoRequestDto dto);
 }

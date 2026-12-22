@@ -469,7 +469,7 @@ export function guardarSolNImplantacionPruebas(solicitud: SolNImplantacionPrueba
 }
 
 /**
- * GET /api/v2/solicitudesImplResultado/{id}
+ * 🪓 GET /api/v2/solicitudesImplResultado/{id}
  *
  * El {id} es el de la SOLICITUD y devuelve el historial entero, no una fila.
  *

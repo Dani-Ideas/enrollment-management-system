@@ -18,7 +18,7 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 /**
- * Historial de cambios de estado de una implantacion (tabla SOL_N_IMPLANTACION_RESULTADO).
+ * 🪓 Historial de cambios de estado de una implantacion (tabla SOL_N_IMPLANTACION_RESULTADO).
  *
  * El estado VIGENTE no vive aca: vive en SOL_N_IMPLANTACION.ID_ESTADO, que es FK a MINIFORMEST.
  * Esta tabla es el registro de cada cambio, y guarda el estado como TEXTO, no como FK: es una

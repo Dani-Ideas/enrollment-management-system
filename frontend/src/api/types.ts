@@ -428,7 +428,7 @@ export interface SolNImplantacionVOBORequestDto {
 }
 
 // =============================================================================
-// ✅ SOL_N_IMPLANTACION_RESULTADO (/v2/solicitudesImplResultado)
+// ✅ 🪓 SOL_N_IMPLANTACION_RESULTADO (/v2/solicitudesImplResultado)
 // =============================================================================
 //
 // El historial de cambios de estado de la implantacion. Antes estos dos tipos eran un

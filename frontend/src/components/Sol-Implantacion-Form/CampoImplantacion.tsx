@@ -44,6 +44,7 @@ export function CampoImplantacion({
   onCambiarEstado: (valor: string) => void
   comentario: string
   onCambiarComentario: (valor: string) => void
+  // 🪓 El historial del slice de resultado.
   historial: SolNImplantacionResultadoDto[]
   cargandoHistorial: boolean
   onGuardar: () => void

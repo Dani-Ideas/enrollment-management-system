@@ -66,6 +66,7 @@ public class ApplicationConfig extends ResourceConfig {
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES, SolNImplantacionController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_CHECKLIST, ImplantacionChecklistController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_PRUEBAS, ImplantacionPruebaController.class);
+        // 🪓 Slice de resultado.
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_RESULTADO,
                 SolNImplantacionResultadoController.class);
         REGISTRO_ACTIVO.put(Endpoints.SOLICITUDES_DOCUMENTO, ImplantacionDocumentoController.class);
