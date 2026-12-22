@@ -10,7 +10,8 @@ import java.util.List;
 
 @Repository
 public interface SolNImplantacionResultadoRepository extends CrudRepository<SolNImplantacionResultadoEty, Long> {
-    // Ordenado por id ascendente: es una secuencia, asi que el orden del id ES el cronologico.
-    @Query("SELECT r FROM SolNImplantacionResultadoEty r WHERE r.solicitud.id = :solicitudId ORDER BY r.id ASC")
-    List<SolNImplantacionResultadoEty> findBySolicitudId(@Param("solicitudId") Long solicitudId);
+    // buscarPorImplantacion: el nombre de proyectoDebut. El ORDER BY es agregado: es una
+    // secuencia, asi que el orden del id ES el cronologico y el historial se lee en orden.
+    @Query("SELECT r FROM SolNImplantacionResultadoEty r WHERE r.solicitud.id = :id ORDER BY r.id ASC")
+    List<SolNImplantacionResultadoEty> buscarPorImplantacion(@Param("id") Long id);
 }

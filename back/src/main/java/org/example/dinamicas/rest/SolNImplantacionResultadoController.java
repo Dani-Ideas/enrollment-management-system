@@ -3,6 +3,7 @@ package org.example.dinamicas.rest;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -21,6 +22,11 @@ import org.example.general.RespuestasRest;
 
 import static org.example.general.ApplicationConfig.Endpoints.SOLICITUDES_RESULTADO;
 
+/**
+ * Metodos con los nombres de proyectoDebut. Lo unico que no se puede copiar es la inyeccion:
+ * alla es @EJB y aca tiene que ser @Inject, porque Jersey resuelve @EJB solo dentro de su
+ * propio modulo y estos EJB van en el jar `ejb`, no en el WAR -- quedarian en null.
+ */
 @RequestScoped
 @Path(SOLICITUDES_RESULTADO)
 @Produces(MediaType.APPLICATION_JSON)
@@ -29,26 +35,27 @@ public class SolNImplantacionResultadoController {
     @Inject
     private SolNImplantacionResultadoService solNImplantacionResultadoService;
 
-    /**
-     * El {id} es el de la SOLICITUD, no el de la fila, y devuelve la lista entera.
-     * Es lo que ya declaraba getImplResultados() en el client del front.
-     */
+    /** GET /api/v2/solicitudesImplResultado/{id} -- el {id} es el de la SOLICITUD. */
     @GET
     @Path("/{id}")
-    public Response listarPorSolicitud(@PathParam("id") Long id) {
-        return Response.ok(solNImplantacionResultadoService.listarPorSolicitud(id)).build();
+    public Response consultarImplantacionResultadoPorId(@PathParam("id") @NotNull Long id) {
+        return Response.ok(solNImplantacionResultadoService.consultaImplResultadosPorId(id)).build();
     }
 
+    /** POST /api/v2/solicitudesImplResultado */
     @POST
-    public Response registrar(@Valid SolNImplantacionResultadoRequestDto dto, @Context UriInfo uriInfo) {
-        SolNImplantacionResultadoDto creado = solNImplantacionResultadoService.registrar(dto);
+    public Response crearImplantacionResultado(@Valid SolNImplantacionResultadoRequestDto dto,
+                                              @Context UriInfo uriInfo) {
+        SolNImplantacionResultadoDto creado = solNImplantacionResultadoService.crearImplResultados(dto);
         return RespuestasRest.creado(uriInfo, creado.id(), creado);
     }
 
-    /** Aca el {id} SI es el de la fila del historial, y solo corrige el comentario. */
+    /** PUT /api/v2/solicitudesImplResultado/{id} -- aca el {id} SI es el de la fila. */
     @PUT
     @Path("/{id}")
-    public Response actualizar(@PathParam("id") Long id, @Valid SolNImplantacionResultadoRequestDto dto) {
-        return Response.ok(solNImplantacionResultadoService.actualizarComentario(id, dto)).build();
+    public Response actualizarImplantacionResultadoPorId(@PathParam("id") @NotNull Long id,
+                                                         @Valid SolNImplantacionResultadoRequestDto dto) {
+        return Response.ok(
+                solNImplantacionResultadoService.actualizarImplResultadosPorId(id, dto)).build();
     }
 }
