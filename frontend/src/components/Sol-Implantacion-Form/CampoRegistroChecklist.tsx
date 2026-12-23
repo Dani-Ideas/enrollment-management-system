@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ListPlusIcon, SaveIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, ListPlusIcon, SaveIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Spinner } from '@/components/ui/spinner'
 import {
   COLUMNAS,
+  estadoTerminalChecklist,
   filtrarEstadosChecklist,
   type ChecklistFilaEditable,
   type ConsultaEstados,
@@ -52,6 +53,11 @@ export function CampoRegistroChecklist({
   // lo que usan las vistas de solo lectura.
   plantillas?: PlantillasChecklistApi
 }) {
+  // ✅ El estado que el boton de cada fila escribe. Se resuelve UNA vez para todas las
+  // filas: es el mismo catalogo. null = el catalogo no trajo ningun terminal, y entonces el
+  // boton queda apagado en lugar de escribir un id inventado.
+  const terminal = estadoTerminalChecklist(estadosQuery.data)
+
   const [plantillaElegida, setPlantillaElegida] = useState('')
   const [nombreNuevo, setNombreNuevo] = useState('')
   const [arquitecturaNueva, setArquitecturaNueva] = useState('')
@@ -250,6 +256,27 @@ export function CampoRegistroChecklist({
                   </option>
                 ))}
               </NativeSelect>
+              {/* ✅ ATAJO DE LA FILA. Deja esta fila en el estado terminal, que es lo unico
+                  que el recalculador del Vo.Bo. cuenta como hecho. No guarda: el guardado
+                  sigue siendo el boton del paso, igual que cualquier otro cambio. */}
+              {!disabled && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-fit"
+                  onClick={() => onCambiar(indice, 'idEstado', terminal)}
+                  disabled={
+                    terminal === null ||
+                    item.idEstado?.idEstado === terminal.idEstado
+                  }
+                >
+                  <CheckIcon />
+                  {terminal !== null && item.idEstado?.idEstado === terminal.idEstado
+                    ? 'Completo'
+                    : 'Marcar completo'}
+                </Button>
+              )}
             </Field>
             <Field>
               <FieldLabel>Responsable</FieldLabel>

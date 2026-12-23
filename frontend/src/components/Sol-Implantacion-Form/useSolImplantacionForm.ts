@@ -51,6 +51,7 @@ import {
   verificacionACampos,
   vistaDesdeCampos,
   vistaDesdeDto,
+  voBoCompleto,
   type Accion,
   type AvisoVersionEditable,
   type CampoComponente,
@@ -511,6 +512,23 @@ export function useSolImplantacionForm({
   })
   const voBo: SolNImplantacionVOBODto | null = voBoQuery.data ?? null
 
+  // 🚦 LA PUERTA DEL VO.BO. Sin las tres banderas la cadena se corta en el paso 'vobo':
+  // Implantacion y Aviso de versiones quedan inalcanzables.
+  //
+  // Es un TOPE, no una validacion de boton, porque hay tres formas de llegar a un paso -- el
+  // stepper de arriba, el "Siguiente" del pie y arrastrar el carrusel -- y las tres pasan
+  // por maxStep. Tocar solo el boton dejaba las otras dos abiertas.
+  //
+  // ⚠️ El tope tambien CIERRA: maxStep se mueve en los dos sentidos (ver el efecto de mas
+  //    abajo). Sin eso, destildar "Documentacion completa" y guardar bajaba el Vo.Bo. a 2/3
+  //    pero Implantacion seguia abierta, porque desbloquearHasta solo sabe crecer.
+  //
+  // Cuando el ambiente no lleva paneles no hay paso 'vobo' (pasoDe devuelve -1) y entonces
+  // no hay nada que bloquear: el tope es el ultimo paso, como antes.
+  const voBoListo = voBoCompleto(voBo)
+  const indiceVoBo = pasoDe('vobo')
+  const topePaso = indiceVoBo === -1 || voBoListo ? ultimoPaso : indiceVoBo
+
   const voBoMutation = useMutation({
     mutationFn: ({
       id,
@@ -558,7 +576,7 @@ export function useSolImplantacionForm({
       // El boton "Continuar con el checklist" del paso de confirmacion sigue estando y
       // sigue sirviendo: ahora lleva al checklist en vez de desbloquearlo, que es lo que
       // hace tambien el stepper de arriba. Son dos caminos al mismo paso, no uno solo.
-      desbloquearHasta(ultimoPaso)
+      desbloquearHasta(topePaso)
     },
   })
 
@@ -767,7 +785,7 @@ export function useSolImplantacionForm({
     cargarSolicitud(dto)
     // Toda la cadena queda a la vista de una sola vez: la solicitud ya existe, no hay nada
     // que esperar para mirar sus paneles.
-    desbloquearHasta(ultimoPaso)
+    desbloquearHasta(topePaso)
     api?.scrollTo(pasoDe('registro'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -798,9 +816,23 @@ export function useSolImplantacionForm({
   useEffect(() => {
     if (accion !== 'actualizar' && accion !== 'consultar') return
     if (baselineIdRef.current === null) return
-    desbloquearHasta(ultimoPaso)
+    desbloquearHasta(topePaso)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accion, ultimoPaso, baseline])
+  }, [accion, topePaso, baseline])
+
+  // 🚦 LA PUERTA DEL VO.BO., el lado que cierra. desbloquearHasta() solo crece, asi que el
+  // recorte va aparte -- es el mismo recorte que el de ultimoPaso de mas arriba, pero
+  // disparado por el Vo.Bo. en vez de por el ambiente.
+  useEffect(() => {
+    if (maxStepRef.current <= topePaso) return
+    maxStepRef.current = topePaso
+    setMaxStep(topePaso)
+    if (currentRef.current > topePaso) {
+      currentRef.current = topePaso
+      setCurrent(topePaso)
+      api?.scrollTo(topePaso)
+    }
+  }, [topePaso, api])
 
   const huboCambios =
     baseline !== null && JSON.stringify(campos) !== JSON.stringify(baseline)
@@ -1084,9 +1116,13 @@ export function useSolImplantacionForm({
     (paso) => estadoDePaso(paso).pendiente,
   )
 
+  // 🚦 El "Siguiente" del pie tampoco salta la puerta del Vo.Bo.: el destino se recorta al
+  // tope. El boton del paso 'vobo' ademas se dibuja deshabilitado con el motivo a la vista
+  // (FormularioImplantaciones), asi que esto es el cinturon, no el unico freno.
   function continuarCadena(siguientePaso: number) {
-    desbloquearHasta(siguientePaso)
-    api?.scrollTo(siguientePaso)
+    const destino = Math.min(siguientePaso, topePaso)
+    desbloquearHasta(destino)
+    api?.scrollTo(destino)
   }
 
   // ¿Ya hay una solicitud cargada para mostrar sus pasos de verificacion?
@@ -1494,6 +1530,8 @@ export function useSolImplantacionForm({
     // Vo.Bo.
     voBo,
     voBoId,
+    // 🚦 ¿Estan las tres banderas? Es la puerta al paso de implantacion.
+    voBoListo,
     // 🚦 Paso de implantacion
     resultados,
     resultadosQuery,

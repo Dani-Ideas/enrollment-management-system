@@ -4,11 +4,14 @@ import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
 import org.example.comun.RecursoNoEncontradoException;
 import org.example.comun.ReferenciaInvalidaException;
+import org.example.comun.ReglaDeNegocioException;
 import org.example.dinamicas.dto.SolNImplantacionResultadoDto;
 import org.example.dinamicas.dto.SolNImplantacionResultadoRequestDto;
 import org.example.dinamicas.mapper.SolNImplantacionResultadoMapper;
+import org.example.dinamicas.model.ImplantacionVoBoEty;
 import org.example.dinamicas.model.SolNImplantacionEty;
 import org.example.dinamicas.model.SolNImplantacionResultadoEty;
+import org.example.dinamicas.repository.ImplantacionVoBoRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.repository.SolNImplantacionResultadoRepository;
 import org.example.dinamicas.service.SolNImplantacionResultadoService;
@@ -25,6 +28,8 @@ public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionRes
     private SolNImplantacionResultadoRepository solNImplantacionResultadoRepository;
     @Inject
     private SolNImplantacionRepository solNImplantacionRepository;
+    @Inject
+    private ImplantacionVoBoRepository implantacionVoBoRepository;
     @Inject
     private ReadOnlyCatalogService readOnlyCatalogService;
     @Inject
@@ -55,6 +60,7 @@ public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionRes
     @Override
     public SolNImplantacionResultadoDto crearImplResultados(SolNImplantacionResultadoRequestDto dto) {
         SolNImplantacionEty solicitud = exigirSolicitud(dto.idImplantacion());
+        exigirVoBoCompleto(dto.idImplantacion());
         MiniFormEstEty estado = readOnlyCatalogService.getEstadoEty(dto.idEstado().idEstado());
 
         solicitud.setEstado(estado);
@@ -86,6 +92,29 @@ public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionRes
 
         return solNImplantacionResultadoMapper.toDto(
                 solNImplantacionResultadoRepository.update(original));
+    }
+
+    /**
+     * 🚦 LA PUERTA DEL VO.BO.: no se registra un resultado hasta que checklist, pruebas y
+     * documentacion esten en true.
+     *
+     * El wizard ya corta el paso antes de llegar (el tope de maxStep en
+     * useSolImplantacionForm), asi que esto es para lo que no pasa por el wizard. 409 y no
+     * 422: no hay ninguna referencia invalida, lo que falta es que se cumpla la condicion.
+     *
+     * Sin fila de IMPL_VOBO tampoco se pasa. Una solicitud sin ningun panel guardado no
+     * tiene fila -- el recalculador la crea en el primer guardado --, y eso es exactamente
+     * "le faltan los tres".
+     */
+    private void exigirVoBoCompleto(Long solicitudId) {
+        ImplantacionVoBoEty voBo = implantacionVoBoRepository.findBySolicitudId(solicitudId)
+                .orElse(null);
+        if (voBo == null || !voBo.isChecklist() || !voBo.isPruebas() || !voBo.isDocumentacion()) {
+            throw new ReglaDeNegocioException(
+                    "El Vo.Bo. de la solicitud " + solicitudId + " no esta completo: "
+                            + "checklist, pruebas y documentacion tienen que estar los tres "
+                            + "antes de registrar un resultado de implantacion");
+        }
     }
 
     private SolNImplantacionEty exigirSolicitud(Long solicitudId) {

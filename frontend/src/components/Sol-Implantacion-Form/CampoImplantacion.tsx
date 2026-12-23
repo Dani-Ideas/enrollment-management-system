@@ -35,6 +35,7 @@ export function CampoImplantacion({
   listoParaGuardar,
   marcarFaltantes = false,
   disabled = false,
+  motivoBloqueo,
 }: {
   idPrefix: string
   estadoVigente: string | null
@@ -52,6 +53,9 @@ export function CampoImplantacion({
   listoParaGuardar: boolean
   marcarFaltantes?: boolean
   disabled?: boolean
+  // 🚦 Por que esta apagado el editor. Se dibuja arriba de todo, porque tres controles
+  // grises sin explicacion se leen como pantalla rota y no como regla del flujo.
+  motivoBloqueo?: string
 }) {
   const idEstado = `${idPrefix}-impl-estado`
   const idComentario = `${idPrefix}-impl-comentario`
@@ -62,6 +66,14 @@ export function CampoImplantacion({
         <dt className="text-muted-foreground">Estado actual de la solicitud</dt>
         <dd className="font-medium">{estadoVigente ?? 'sin definir'}</dd>
       </dl>
+
+      {/* Ambar y no rojo: al usuario no le fallo nada, le falta completar algo -- el mismo
+          criterio que el "Sin guardar" de BotonGuardarPaso y que claseFaltante(). */}
+      {disabled && motivoBloqueo !== undefined && (
+        <p className="rounded border border-alerta bg-alerta/10 px-3 py-2 text-xs text-alerta-texto">
+          {motivoBloqueo}
+        </p>
+      )}
 
       <Field>
         <FieldLabel htmlFor={idEstado}>Nuevo estado</FieldLabel>

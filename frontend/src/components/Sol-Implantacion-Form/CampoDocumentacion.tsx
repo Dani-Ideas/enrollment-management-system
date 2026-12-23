@@ -1,3 +1,5 @@
+import { CheckIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -35,6 +37,22 @@ export function CampoDocumentacion({
           />
           <FieldLabel htmlFor={idCompleto}>Documentación completa</FieldLabel>
         </Field>
+        {/* ✅ ATAJO, el mismo que el de las filas de checklist y pruebas. IMPL_DOCUMENTO es
+            1:1 con la solicitud, asi que aca hay una sola "fila" y un solo boton.
+            El Checkbox de arriba se queda: es la unica forma de DESmarcar. */}
+        {!disabled && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-fit"
+            onClick={() => onCambiar({ ...valor, completo: true })}
+            disabled={valor.completo}
+          >
+            <CheckIcon />
+            {valor.completo ? "Completo" : "Marcar completo"}
+          </Button>
+        )}
         <Field>
           {/* IMPL_DOCUMENTO.COMENTARIO es VARCHAR(100) NOT NULL: no alcanza con tildar
               "completa". */}

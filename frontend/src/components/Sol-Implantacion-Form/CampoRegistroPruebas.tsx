@@ -1,4 +1,4 @@
-import { ListPlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react'
+import { CheckIcon, ListPlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import {
   COLUMNAS,
+  estadoTerminalPruebas,
   filtrarEstadosGenerales,
   tiposPruebaRepetidos,
   type ConsultaEstados,
@@ -48,6 +49,10 @@ export function CampoRegistroPruebas({
   function aId(texto: string): number | null {
     return texto === '' ? null : Number(texto)
   }
+
+  // ✅ El estado terminal del tramo general, el que mira el recalculador del Vo.Bo.
+  // null = el catalogo no lo trajo; el boton queda apagado.
+  const terminal = estadoTerminalPruebas(estadosQuery.data)
 
   // 🔑 (ID_IMPLANTACION, ID_TIPO_PRUEBA) es la CLAVE PRIMARIA de IMPL_PRUEBAS.
   //
@@ -125,6 +130,27 @@ export function CampoRegistroPruebas({
                   </option>
                 ))}
               </NativeSelect>
+              {/* ✅ ATAJO DE LA FILA, el mismo que el del checklist: marca el terminal y
+                  nada mas. Aca el <select> guarda el ID pelado, no el objeto. */}
+              {!disabled && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-fit"
+                  onClick={() =>
+                    onCambiar(indice, 'idEstado', terminal?.idEstado ?? null)
+                  }
+                  disabled={
+                    terminal === null || item.idEstado === terminal.idEstado
+                  }
+                >
+                  <CheckIcon />
+                  {terminal !== null && item.idEstado === terminal.idEstado
+                    ? 'Completo'
+                    : 'Marcar completo'}
+                </Button>
+              )}
             </Field>
             <Field>
               <FieldLabel>Ruta</FieldLabel>

@@ -57,6 +57,11 @@ function PieNivel({
   onSiguiente,
   onSalir,
   children,
+  // 🚦 Un paso puede tener siguiente y aun asi no dejar pasar todavia (la puerta del
+  // Vo.Bo.). El motivo se dibuja al lado del boton: un boton apagado sin explicacion es
+  // lo que hacia parecer rota la pantalla.
+  siguienteDeshabilitado = false,
+  motivoSiguiente,
 }: {
   hayPasoSiguiente: boolean
   textoSinSiguiente?: string
@@ -64,6 +69,8 @@ function PieNivel({
   onSiguiente: () => void
   onSalir: () => void
   children?: ReactNode
+  siguienteDeshabilitado?: boolean
+  motivoSiguiente?: string
 }) {
   return (
     <>
@@ -73,9 +80,20 @@ function PieNivel({
       <div className="flex flex-wrap gap-2">
         {children}
         {hayPasoSiguiente ? (
-          <Button onClick={onSiguiente} className="w-fit">
-            Siguiente
-          </Button>
+          <>
+            <Button
+              onClick={onSiguiente}
+              disabled={siguienteDeshabilitado}
+              className="w-fit"
+            >
+              Siguiente
+            </Button>
+            {siguienteDeshabilitado && motivoSiguiente !== undefined && (
+              <span className="self-center rounded border border-alerta bg-alerta/10 px-2 py-0.5 text-xs text-alerta-texto">
+                {motivoSiguiente}
+              </span>
+            )}
+          </>
         ) : (
           <Button variant="outline" onClick={onSalir} className="w-fit">
             {etiquetaSalir}
@@ -177,6 +195,7 @@ export function FormularioImplantaciones({
     aviso,
     setAviso,
     voBo,
+    voBoListo,
     resultados,
     resultadosQuery,
     resultadoEstadoId,
@@ -251,6 +270,13 @@ export function FormularioImplantaciones({
     responsableDesarrollo: vistaCorreo.responsableDesarrollo,
     responsableImplantacion: vistaCorreo.responsableImplantacion,
   }
+
+  // 🚦 Cuantas de las tres banderas del Vo.Bo. estan: solo para el texto del aviso. La
+  // decision de dejar pasar es voBoListo, que sale del hook.
+  const voBoListos =
+    voBo === null
+      ? 0
+      : [voBo.checklist, voBo.pruebas, voBo.documentacion].filter(Boolean).length
 
   // 📧 CORREOS DE AVISO -- MAPEO 2, lo que cada paso tiene para contar. contextoDelPaso()
   // elige que mirar segun el paso; aca solo se junta TODO lo que podria necesitar. Los dos
@@ -833,11 +859,18 @@ export function FormularioImplantaciones({
             {/* ⚠️ Este paso NO tiene boton de guardar, y no es un olvido: el Vo.Bo. no se
                 manda, lo recalcula el backend en cada guardado de checklist, pruebas o
                 documentacion. Lo que se ve aca es el resultado, que se refresca solo. */}
+            {/* 🚦 LA PUERTA: a Implantacion se pasa SOLO con las tres banderas. El
+                freno de verdad es el tope de maxStep en el hook (vale tambien para el
+                stepper y para el arrastre del carrusel); esto es el aviso en pantalla. */}
             <PieNivel
               hayPasoSiguiente
               etiquetaSalir={etiquetaSalir}
               onSiguiente={() => continuarCadena(trasPaso('vobo'))}
               onSalir={salir}
+              siguienteDeshabilitado={!voBoListo}
+              motivoSiguiente={`Faltan ${String(
+                3 - voBoListos,
+              )} de 3: Implantación se abre con el Vo.Bo. completo`}
             />
           </div>
         )
@@ -867,6 +900,10 @@ export function FormularioImplantaciones({
               </div>
             </dl>
             <Separator />
+            {/* 🚦 LOS DOS MOTIVOS por los que este editor no escribe: que sea una
+                consulta, o que al Vo.Bo. le falte alguna de las tres banderas. Era el unico
+                panel al que no se le pasaba `disabled={soloLectura}`, asi que desde
+                "Consultar" se le podia cambiar el estado a una solicitud. */}
             <CampoImplantacion
               idPrefix="sol-impl"
               estadoVigente={
@@ -885,6 +922,14 @@ export function FormularioImplantaciones({
               onGuardar={registrarResultado}
               guardando={registrarResultadoMutation.isPending}
               listoParaGuardar={resultadoListoParaGuardar}
+              disabled={soloLectura || !voBoListo}
+              motivoBloqueo={
+                !voBoListo
+                  ? `El Vo.Bo. todavía no está completo (${String(
+                      voBoListos,
+                    )} de 3): el estado no se cambia hasta que checklist, pruebas y documentación estén los tres.`
+                  : 'Es una consulta: el estado de la solicitud no se cambia desde acá.'
+              }
             />
             <PieNivel
               hayPasoSiguiente

@@ -248,6 +248,51 @@ export function filtrarEstadosImplantacion(
   return propios.length === 0 ? lista : propios
 }
 
+// ✅ EL ESTADO QUE CUENTA COMO TERMINADO -- el mismo que mira
+// ImplantacionVoBoRecalculador.esTerminal() en el backend.
+//
+// Son dos ids porque hay dos tramos de catalogo en juego: el 3 del general ("Completada",
+// que usan las pruebas) y el 102 del tramo del checklist. El recalculador acepta los dos en
+// las dos listas, asi que esto no inventa nada: resuelve contra el catalogo cual de los dos
+// existe de verdad.
+//
+// ⚠️ En esta base MINIFORMEST no tiene ninguna fila >= 100, asi que el 102 no existe y el
+//    checklist termina marcando el 3, que el recalculador tambien da por terminal. Si algun
+//    dia se cargan los "---CHKL", el boton pasa a poner el 102 sin tocar nada mas.
+export const ID_ESTADO_COMPLETADA = 3
+export const ID_ESTADO_COMPLETADA_CHECKLIST = ID_ESTADO_CHECKLIST_DESDE + 2
+
+// Devuelve null cuando el catalogo todavia no llego o no trae ningun terminal: con null el
+// boton de la fila queda deshabilitado y nadie escribe un id inventado.
+export function estadoTerminalChecklist(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto | null {
+  const lista = filtrarEstadosChecklist(estados)
+  return (
+    lista.find((e) => e.idEstado === ID_ESTADO_COMPLETADA_CHECKLIST) ??
+    lista.find((e) => e.idEstado === ID_ESTADO_COMPLETADA) ??
+    null
+  )
+}
+
+export function estadoTerminalPruebas(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto | null {
+  return (
+    filtrarEstadosGenerales(estados).find(
+      (e) => e.idEstado === ID_ESTADO_COMPLETADA,
+    ) ?? null
+  )
+}
+
+// 🚦 LAS TRES BANDERAS DE IMPL_VOBO, juntas. Es la condicion para pasar al paso de
+// implantacion, asi que se escribe UNA vez aca: la usan el tope de useSolImplantacionForm
+// y el paso 'vobo' del pipeline de usePanelImplantacion, que antes la tenia copiada.
+// (El `listos de 3` del resumen NO es esto: es un conteo, no la condicion.)
+export function voBoCompleto(voBo: SolNImplantacionVOBODto | null): boolean {
+  return voBo !== null && voBo.checklist && voBo.pruebas && voBo.documentacion
+}
+
 // 🔢 VERSION: digitos y puntos.
 //
 // Antes esto era soloDigitos() -- `replace(/\D/g, '')` -- y comia el punto, asi que no se
