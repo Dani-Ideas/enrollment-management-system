@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+import org.example.estaticos.model.MiniFormEstEty;
 
 import java.time.LocalDateTime;
 
@@ -21,9 +22,9 @@ import java.time.LocalDateTime;
  * 🪓 Historial de cambios de estado de una implantacion (tabla SOL_N_IMPLANTACION_RESULTADO).
  *
  * El estado VIGENTE no vive aca: vive en SOL_N_IMPLANTACION.ID_ESTADO, que es FK a MINIFORMEST.
- * Esta tabla es el registro de cada cambio, y guarda el estado como TEXTO, no como FK: es una
- * foto del nombre al momento del cambio, asi el historial sigue leyendose igual aunque despues
- * se renombre o se borre la fila del catalogo.
+ * Esta tabla es el registro de cada cambio y apunta al catalogo por FK (ID_ESTADO). Antes
+ * guardaba el nombre en TEXTO para congelarlo; se cambio a FK para que el mapeo sea directo,
+ * a cambio de que renombrar una fila del catalogo reescriba el historial.
  */
 @Getter
 @Setter
@@ -41,10 +42,13 @@ public class SolNImplantacionResultadoEty {
     @JoinColumn(name = "ID_IMPLANTACION", nullable = false)
     private SolNImplantacionEty solicitud;
 
-    @NotNull
-    @Size(max = 30)
-    @Column(name = "ESTADO", nullable = false, length = 30)
-    private String estado;
+    /**
+     * FK al catalogo, no el nombre en texto. Nullable porque la columna se agrega sobre filas
+     * que ya existen y create-or-extend-tables no puede ponerla NOT NULL encima de ellas.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ID_ESTADO")
+    private MiniFormEstEty idEstado;
 
     @NotNull
     @Size(max = 100)

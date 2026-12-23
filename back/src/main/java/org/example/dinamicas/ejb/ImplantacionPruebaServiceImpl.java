@@ -13,8 +13,7 @@ import org.example.dinamicas.repository.ImplantacionPruebaRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.ImplantacionPruebaService;
 import org.example.estaticos.model.MiniFormEstEty;
-import org.example.estaticos.repository.CatTipoPruebaRepository;
-import org.example.estaticos.repository.MiniFormEstRepository;
+import org.example.estaticos.service.ReadOnlyCatalogService;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,9 +27,7 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
     @Inject
     private ImplantacionPruebaMapper implantacionPruebaMapper;
     @Inject
-    private CatTipoPruebaRepository catTipoPruebaRepository;
-    @Inject
-    private MiniFormEstRepository miniFormEstRepository;
+    private ReadOnlyCatalogService readOnlyCatalogService;
     @Inject
     private ImplantacionVoBoRecalculador voBoRecalculador;
 
@@ -64,9 +61,7 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
         ImplantacionPruebaEty nuevo = implantacionPruebaMapper.toEntity(dto);
         nuevo.setId(clave);
         nuevo.setSolicitud(solicitud);
-        nuevo.setTipoPrueba(catTipoPruebaRepository.findById(tipoPruebaId)
-                .orElseThrow(() -> new ReferenciaInvalidaException(
-                        "No existe el tipo de prueba " + tipoPruebaId)));
+        nuevo.setTipoPrueba(readOnlyCatalogService.getTipoPruebaEty(tipoPruebaId));
         nuevo.setEstado(estadoDe(dto));
         ImplantacionPruebaEty creado = implantacionPruebaRepository.insert(nuevo);
         voBoRecalculador.recalcular(solicitudId);
@@ -74,9 +69,7 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
     }
 
     private MiniFormEstEty estadoDe(ImplantacionPruebaRequestDto dto) {
-        Long estadoId = dto.idEstado();
-        return miniFormEstRepository.findById(estadoId)
-                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el estado " + estadoId));
+        return readOnlyCatalogService.getEstadoEty(dto.idEstado());
     }
 
     @Override

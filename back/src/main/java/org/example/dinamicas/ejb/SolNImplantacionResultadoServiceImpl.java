@@ -13,7 +13,7 @@ import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.repository.SolNImplantacionResultadoRepository;
 import org.example.dinamicas.service.SolNImplantacionResultadoService;
 import org.example.estaticos.model.MiniFormEstEty;
-import org.example.estaticos.repository.MiniFormEstRepository;
+import org.example.estaticos.service.ReadOnlyCatalogService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,15 +21,12 @@ import java.util.List;
 /** 🪓 Slice de resultado: las dos escrituras del cambio de estado. */
 @Stateless
 public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionResultadoService {
-    /** SOL_N_IMPLANTACION_RESULTADO.ESTADO es VARCHAR(30); MINIFORMEST.ESTADO admite 100. */
-    private static final int MAX_ESTADO = 30;
-
     @Inject
     private SolNImplantacionResultadoRepository solNImplantacionResultadoRepository;
     @Inject
     private SolNImplantacionRepository solNImplantacionRepository;
     @Inject
-    private MiniFormEstRepository miniFormEstRepository;
+    private ReadOnlyCatalogService readOnlyCatalogService;
     @Inject
     private SolNImplantacionResultadoMapper solNImplantacionResultadoMapper;
 
@@ -52,20 +49,20 @@ public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionRes
     /**
      * Las dos escrituras del paso: mover el estado vigente y dejar constancia del cambio.
      *
-     * El nombre que se congela en el historial sale de la fila de MINIFORMEST recien resuelta,
-     * no de lo que mande el cliente. Alla no se valida ninguna de las dos FK.
+     * El estado de la fila sale del catalogo recien resuelto, no de lo que mande el cliente.
+     * Alla no se valida ninguna de las dos FK.
      */
     @Override
     public SolNImplantacionResultadoDto crearImplResultados(SolNImplantacionResultadoRequestDto dto) {
         SolNImplantacionEty solicitud = exigirSolicitud(dto.idImplantacion());
-        MiniFormEstEty estado = exigirEstado(dto.idEstado());
+        MiniFormEstEty estado = readOnlyCatalogService.getEstadoEty(dto.idEstado().idEstado());
 
         solicitud.setEstado(estado);
         solNImplantacionRepository.update(solicitud);
 
         SolNImplantacionResultadoEty fila = solNImplantacionResultadoMapper.toRequestEntity(dto);
         fila.setSolicitud(solicitud);
-        fila.setEstado(recortarEstado(estado.getEstado()));
+        fila.setIdEstado(estado);
         fila.setFechaRegistro(LocalDateTime.now());
 
         return solNImplantacionResultadoMapper.toDto(
@@ -95,16 +92,5 @@ public class SolNImplantacionResultadoServiceImpl implements SolNImplantacionRes
         return solNImplantacionRepository.findById(solicitudId)
                 .orElseThrow(() -> new ReferenciaInvalidaException(
                         "No existe la solicitud " + solicitudId));
-    }
-
-    private MiniFormEstEty exigirEstado(Long idEstado) {
-        return miniFormEstRepository.findById(idEstado)
-                .orElseThrow(() -> new ReferenciaInvalidaException(
-                        "No existe el estado " + idEstado));
-    }
-
-    /** Un nombre de mas de 30 reventaria el insert. Los ocho de hoy entran de sobra. */
-    private String recortarEstado(String nombre) {
-        return nombre.length() <= MAX_ESTADO ? nombre : nombre.substring(0, MAX_ESTADO);
     }
 }

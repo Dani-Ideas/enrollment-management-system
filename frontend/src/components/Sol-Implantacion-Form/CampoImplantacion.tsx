@@ -131,7 +131,7 @@ export function CampoImplantacion({
                 className="rounded-md border px-3 py-2 text-sm"
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-medium">{fila.estado}</span>
+                  <span className="font-medium">{fila.idEstado?.estado ?? '—'}</span>
                   <span className="text-xs text-muted-foreground">
                     {fila.fechaRegistro}
                   </span>

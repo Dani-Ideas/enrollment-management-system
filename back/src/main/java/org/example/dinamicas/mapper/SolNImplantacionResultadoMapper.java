@@ -4,23 +4,24 @@ import org.example.comun.RequestResponseMapper;
 import org.example.dinamicas.dto.SolNImplantacionResultadoDto;
 import org.example.dinamicas.dto.SolNImplantacionResultadoRequestDto;
 import org.example.dinamicas.model.SolNImplantacionResultadoEty;
+import org.example.estaticos.mapper.MiniFormEstMapper;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
-import org.mapstruct.ReportingPolicy;
 
 import java.util.List;
 
 /**
- * 🪓 Slice de resultado.
+ * 🪓 Slice de resultado. Solo salida y alta: el update no pasa por aca, el ServiceImpl asigna
+ * el comentario a mano.
  *
- * ❗ SOLO EL CAMINO DE SALIDA Y EL ALTA. La actualizacion NO pasa por aca: el ServiceImpl
- *    asigna el comentario a mano. Alla el update hace partialUpdate(original,
- *    toRequestDto(dto)) y, como el request no trae ni estado ni fecha, las dos quedaban en
- *    nulo sobre una fila ya guardada. Un setter no tiene como cometer ese error.
+ * ❗ SIN unmappedTargetPolicy.IGNORE a proposito. Es lo que tapaba el bug de SolRImplantacion-
+ *    Documento: con IGNORE, un target que no empareja por nombre queda en null y el build no
+ *    dice nada. Aca cada campo sin fuente esta ignorado explicito y lo demas lo exige el
+ *    compilador.
  */
 @Mapper(componentModel = MappingConstants.ComponentModel.CDI,
-        unmappedTargetPolicy = ReportingPolicy.IGNORE)
+        uses = MiniFormEstMapper.class)
 public interface SolNImplantacionResultadoMapper
         extends RequestResponseMapper<SolNImplantacionResultadoEty, SolNImplantacionResultadoRequestDto, SolNImplantacionResultadoDto> {
 
@@ -29,20 +30,19 @@ public interface SolNImplantacionResultadoMapper
     SolNImplantacionResultadoDto toDto(SolNImplantacionResultadoEty entidad);
 
     /**
-     * El nombre de proyectoDebut. Solo pasa el comentario: la solicitud, el nombre del estado
-     * y la fecha los pone el ServiceImpl, los dos primeros desde el repositorio y el tercero
-     * desde el reloj.
+     * Solo pasa el comentario. El estado va ignorado porque el request trae el DTO y la
+     * entidad necesita la fila administrada, que el ServiceImpl saca del catalogo.
      */
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "solicitud", ignore = true)
-    @Mapping(target = "estado", ignore = true)
+    @Mapping(target = "idEstado", ignore = true)
     @Mapping(target = "fechaRegistro", ignore = true)
     SolNImplantacionResultadoEty toRequestEntity(SolNImplantacionResultadoRequestDto dto);
 
     /**
-     * Los dos los exige RequestResponseMapper y los dos delegan: si se dejan abstractos,
-     * MapStruct ve toEntity y toRequestEntity como dos candidatos para el mismo mapeo y falla
-     * con "Ambiguous mapping methods" al generar toEntityList.
+     * Los dos los exige RequestResponseMapper y delegan: abstractos, MapStruct ve toEntity y
+     * toRequestEntity como dos candidatos del mismo mapeo y falla con "Ambiguous mapping
+     * methods" al generar toEntityList.
      */
     @Override
     default SolNImplantacionResultadoEty toEntity(SolNImplantacionResultadoRequestDto dto) {
@@ -53,7 +53,4 @@ public interface SolNImplantacionResultadoMapper
     default List<SolNImplantacionResultadoEty> toEntityList(List<SolNImplantacionResultadoRequestDto> dtos) {
         return dtos == null ? List.of() : dtos.stream().map(this::toRequestEntity).toList();
     }
-
-    /** Tambien de proyectoDebut, donde alimenta el partialUpdate. Aca no lo llama nadie. */
-    SolNImplantacionResultadoDto toRequestDto(SolNImplantacionResultadoRequestDto dto);
 }

@@ -2,19 +2,20 @@ package org.example.dinamicas.dto;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.example.estaticos.dto.MiniFormEstDto;
 
 import java.io.Serializable;
 
 /**
  * 🪓 Lo que manda el combo mas el cuadro de texto.
  *
- * Viaja `idEstado` y no el nombre: con el id se actualiza SOL_N_IMPLANTACION.ID_ESTADO, que es
- * el estado vigente. El nombre que se guarda en el historial lo resuelve el service contra
- * MINIFORMEST, para que no dependa de lo que escriba el cliente.
+ * `idEstado` viaja como el objeto entero del catalogo, igual que en el checklist: el nombre
+ * dice `id` pero adentro va {idEstado, estado}. El service lee solo la PK y resuelve la fila
+ * real contra MINIFORMEST, asi que lo que el cliente mande en `estado` no se usa para nada.
  */
 public record SolNImplantacionResultadoRequestDto(
         @NotNull Long idImplantacion,
-        @NotNull Long idEstado,
+        @NotNull MiniFormEstDto idEstado,
         @NotNull @Size(max = 100) String comentario
 ) implements Serializable {
 }

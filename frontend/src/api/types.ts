@@ -435,23 +435,23 @@ export interface SolNImplantacionVOBORequestDto {
 // `resultado: string` inventado para que client.ts compilara; la tabla real tiene DOS
 // columnas, `estado` y `comentario`, y no tiene ninguna que se llame resultado.
 //
-// ❗ `estado` de la RESPUESTA es el NOMBRE como texto, no un id: la tabla lo guarda
-//    congelado (VARCHAR(30)) para que el historial se siga leyendo aunque el catalogo
-//    cambie. Por eso el REQUEST manda `idEstado` y la respuesta devuelve `estado`: no son
-//    el mismo campo con distinto nombre.
+// ❗ La RESPUESTA anida el catalogo bajo `idEstado`, igual que el resto del contrato; el
+//    REQUEST manda ese mismo nombre pero como numero pelado. Antes la respuesta devolvia
+//    `estado` en texto congelado: se cambio a FK, asi que renombrar el catalogo ahora
+//    tambien reescribe el historial.
 //
 // El estado VIGENTE no se lee de aca sino de SolNImplantacionDto.estado: esta lista es
 // solo el log que va debajo del combo.
 export interface SolNImplantacionResultadoDto {
   id: number
   idImplantacion: number
-  estado: string // ESTADO VARCHAR(30), el nombre congelado
+  idEstado: CatEstadoDto // FK a MINIFORMEST, anidada igual que en el resto del contrato
   comentario: string // COMENTARIO VARCHAR(100)
   fechaRegistro: string // dd/MM/yyyy HH:mm:ss
 }
 export interface SolNImplantacionResultadoRequestDto {
   idImplantacion: number
-  idEstado: number // con este se mueve SOL_N_IMPLANTACION.ID_ESTADO
+  idEstado: CatEstadoDto // el objeto entero, como en el checklist; el back lee solo la PK
   comentario: string
 }
 

@@ -628,9 +628,13 @@ export function useSolImplantacionForm({
 
   function registrarResultado() {
     if (!resultadoListoParaGuardar || solicitudIdActual === null) return
+    const estado = (catalogosQuery.data?.lstCatEstado ?? []).find(
+      (e) => String(e.idEstado) === resultadoEstadoId,
+    )
+    if (estado === undefined) return
     registrarResultadoMutation.mutate({
       idImplantacion: solicitudIdActual,
-      idEstado: Number(resultadoEstadoId),
+      idEstado: estado,
       comentario: resultadoComentario,
     })
   }
