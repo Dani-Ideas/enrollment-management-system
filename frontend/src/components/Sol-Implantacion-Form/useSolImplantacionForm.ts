@@ -49,6 +49,8 @@ import {
   pasosDe,
   PRUEBA_ITEM_VACIO,
   verificacionACampos,
+  cascadaHabilita,
+  firmasHasta,
   vistaDesdeCampos,
   vistaDesdeDto,
   voBoCompleto,
@@ -61,6 +63,7 @@ import {
   type ComponenteEditable,
   type DocumentoEditable,
   type EstadoGuardado,
+  type FirmaVoBo,
   type FilaResumen,
   type PasoCadena,
   type PasoGuardable,
@@ -529,6 +532,12 @@ export function useSolImplantacionForm({
   const indiceVoBo = pasoDe('vobo')
   const topePaso = indiceVoBo === -1 || voBoListo ? ultimoPaso : indiceVoBo
 
+  // 📧 Que fue lo ultimo que se hizo con el Vo.Bo., para decidir si el bloque de correo se
+  // dibuja y con que texto. null = en esta sesion todavia nadie firmo ni nego, asi que no
+  // hay nada que avisar -- distinto de "las tres en false", que es tambien el estado
+  // inicial de una solicitud que nadie toco.
+  const [ultimoVoBo, setUltimoVoBo] = useState<'dado' | 'negado' | null>(null)
+
   const voBoMutation = useMutation({
     mutationFn: ({
       id,
@@ -553,6 +562,63 @@ export function useSolImplantacionForm({
         documentacion: nuevo.documentacion,
       },
     })
+  }
+
+  // 🚦 DAR Y NEGAR EL VISTO BUENO. Las dos pasan por actualizarVoBo, que es el PUT que ya
+  // existia y que hasta ahora no llamaba nadie.
+  //
+  // Firmar manda la cadena ENTERA hasta esa posicion, no solo la bandera propia: el backend
+  // solo acepta prefijos, asi que un PUT con (f,t,f) se rechaza con 409. Como la cascada ya
+  // garantiza que las anteriores estan firmadas, mandar el prefijo completo no pisa nada.
+  function darVistoBueno(firma: FirmaVoBo) {
+    if (voBoId === null) return
+    setUltimoVoBo('dado')
+    actualizarVoBo({ id: voBoId, ...firmasHasta(firma) })
+  }
+
+  // ❗ Negar baja LAS TRES, en cualquiera de los tres paneles. No es un efecto especial que
+  //    yo agregue: documentacion se apoya en pruebas y pruebas en el checklist, asi que
+  //    bajar una del medio deja la cadena sin ningun prefijo valido arriba. El texto del
+  //    boton lo aclara, porque la sorpresa seria cara.
+  function negarVistoBueno() {
+    if (voBoId === null) return
+    setUltimoVoBo('negado')
+    actualizarVoBo({
+      id: voBoId,
+      checklist: false,
+      pruebas: false,
+      documentacion: false,
+    })
+  }
+
+  // ¿Se puede firmar este panel ahora mismo? Dos condiciones, y cada una con su motivo:
+  // que la cascada lo habilite, y que el panel no tenga nada escrito sin guardar -- firmar
+  // lo deja en solo lectura, asi que lo pendiente se perderia.
+  function estadoVistoBueno(firma: FirmaVoBo): {
+    firmado: boolean
+    habilitado: boolean
+    motivo?: string
+  } {
+    const firmado = voBo !== null && voBo[firma]
+    if (firmado) return { firmado: true, habilitado: true }
+
+    if (!cascadaHabilita(firma, voBo)) {
+      const previo = firma === 'pruebas' ? 'del checklist' : 'de las pruebas'
+      return {
+        firmado: false,
+        habilitado: false,
+        motivo: `Falta el visto bueno ${previo}: se firman en orden.`,
+      }
+    }
+    if (estadoDePaso(firma).pendiente) {
+      return {
+        firmado: false,
+        habilitado: false,
+        motivo:
+          'Hay cambios sin guardar en este panel. Guardalos antes de firmar: el visto bueno lo deja en sólo lectura.',
+      }
+    }
+    return { firmado: false, habilitado: true }
   }
 
   // --- Crear: POST de la solicitud + sus componentes ---
@@ -932,7 +998,8 @@ export function useSolImplantacionForm({
   //   documentacion    PUT /solicitudesNImplDocumento/{solicitud}      (upsert 1:1)
   //   aviso-versiones  PUT /solicitudesImplAvisoVersiones/{solicitud}  (upsert 1:1)
   //
-  // El Vo.Bo. NO se guarda desde aca: el backend lo recalcula en CADA uno de esos
+  // El Vo.Bo. NO se guarda desde aca: se firma aparte, panel por panel. Antes el backend lo
+  // recalculaba en CADA uno de esos
   // guardados, asi que al terminar se invalida su query y vuelve solo.
   //
   // ❗ LO QUE SE PIERDE frente al envio agregado, y conviene tenerlo presente: la
@@ -1073,12 +1140,12 @@ export function useSolImplantacionForm({
     onSuccess: ({ paso, huella }) => {
       setHuellaGuardada((previo) => ({ ...previo, [paso]: huella }))
       setUltimoGuardado({ paso, marca: Date.now() })
-      // El backend recalculo el Vo.Bo. en este mismo guardado: se lo vuelve a pedir en vez
-      // de adivinarlo. Antes llegaba dentro de la respuesta del envio agregado.
+      // Se lo vuelve a pedir en vez de adivinarlo. Guardar un panel ya NO mueve las
+      // banderas -- las mueve la firma --, pero la invalidacion se queda igual: es barata y
+      // cubre que otro haya firmado mientras este usuario editaba.
       //
-      // El aviso de versiones queda afuera a proposito: las tres banderas del Vo.Bo. son
-      // checklist, pruebas y documentacion, asi que IMPL_AVISO_VERSIONES no lo mueve -- y
-      // su service es justamente el unico de los cuatro que NO llama al recalculador.
+      // El aviso de versiones queda afuera a proposito: no es ninguno de los tres paneles
+      // que se firman.
       if (voBoId !== null && paso !== 'aviso-versiones') {
         void queryClient.invalidateQueries({ queryKey: ['vobo', voBoId] })
       }
@@ -1532,6 +1599,11 @@ export function useSolImplantacionForm({
     voBoId,
     // 🚦 ¿Estan las tres banderas? Es la puerta al paso de implantacion.
     voBoListo,
+    // 🚦 Las dos acciones del visto bueno y el estado de cada uno de los tres.
+    darVistoBueno,
+    negarVistoBueno,
+    estadoVistoBueno,
+    ultimoVoBo,
     // 🚦 Paso de implantacion
     resultados,
     resultadosQuery,

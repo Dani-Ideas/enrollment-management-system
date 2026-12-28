@@ -2,7 +2,7 @@ package org.example.dinamicas.dto;
 
 import java.io.Serializable;
 
-// El Vo.Bo. de una solicitud: SOLO lo que calcula ImplantacionVoBoRecalculador.
+// El Vo.Bo. de una solicitud: las tres firmas, en el orden en que se dan.
 //
 // ❗ "id" ES el id de la solicitud. La PK de IMPL_VOBO es tambien la FK, asi que no hay un
 //    id propio del Vo.Bo. ni un "solicitudId" aparte: son el mismo numero.

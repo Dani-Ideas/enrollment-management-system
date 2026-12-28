@@ -25,8 +25,6 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
     @Inject
     private ImplantacionChecklistMapper implantacionChecklistMapper;
     @Inject
-    private ImplantacionVoBoRecalculador voBoRecalculador;
-    @Inject
     private ReadOnlyCatalogService readOnlyCatalogService;
 
     @Override
@@ -43,7 +41,6 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
         nuevo.setSolicitud(solicitud);
         asignarCatalogos(nuevo, dto);
         ImplantacionChecklistEty creado = implantacionChecklistRepository.insert(nuevo);
-        voBoRecalculador.recalcular(solicitudId);
         return implantacionChecklistMapper.toDto(creado);
     }
 
@@ -53,7 +50,6 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
         implantacionChecklistMapper.actualizarDesde(existente, dto);
         asignarCatalogos(existente, dto);
         ImplantacionChecklistEty actualizado = implantacionChecklistRepository.update(existente);
-        voBoRecalculador.recalcular(existente.getSolicitud().getId());
         return implantacionChecklistMapper.toDto(actualizado);
     }
     @Override

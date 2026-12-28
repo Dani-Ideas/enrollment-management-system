@@ -248,42 +248,14 @@ export function filtrarEstadosImplantacion(
   return propios.length === 0 ? lista : propios
 }
 
-// ✅ EL ESTADO QUE CUENTA COMO TERMINADO -- el mismo que mira
-// ImplantacionVoBoRecalculador.esTerminal() en el backend.
+// ❗ ACA ESTABAN estadoTerminalChecklist/estadoTerminalPruebas y las constantes
+//    ID_ESTADO_COMPLETADA / ID_ESTADO_COMPLETADA_CHECKLIST, que resolvian "que estado cuenta
+//    como terminado" para los botones de "Marcar completo" de cada fila.
 //
-// Son dos ids porque hay dos tramos de catalogo en juego: el 3 del general ("Completada",
-// que usan las pruebas) y el 102 del tramo del checklist. El recalculador acepta los dos en
-// las dos listas, asi que esto no inventa nada: resuelve contra el catalogo cual de los dos
-// existe de verdad.
-//
-// ⚠️ En esta base MINIFORMEST no tiene ninguna fila >= 100, asi que el 102 no existe y el
-//    checklist termina marcando el 3, que el recalculador tambien da por terminal. Si algun
-//    dia se cargan los "---CHKL", el boton pasa a poner el 102 sin tocar nada mas.
-export const ID_ESTADO_COMPLETADA = 3
-export const ID_ESTADO_COMPLETADA_CHECKLIST = ID_ESTADO_CHECKLIST_DESDE + 2
-
-// Devuelve null cuando el catalogo todavia no llego o no trae ningun terminal: con null el
-// boton de la fila queda deshabilitado y nadie escribe un id inventado.
-export function estadoTerminalChecklist(
-  estados: CatEstadoDto[] | undefined,
-): CatEstadoDto | null {
-  const lista = filtrarEstadosChecklist(estados)
-  return (
-    lista.find((e) => e.idEstado === ID_ESTADO_COMPLETADA_CHECKLIST) ??
-    lista.find((e) => e.idEstado === ID_ESTADO_COMPLETADA) ??
-    null
-  )
-}
-
-export function estadoTerminalPruebas(
-  estados: CatEstadoDto[] | undefined,
-): CatEstadoDto | null {
-  return (
-    filtrarEstadosGenerales(estados).find(
-      (e) => e.idEstado === ID_ESTADO_COMPLETADA,
-    ) ?? null
-  )
-}
+//    Se fueron con el recalculador. Mientras el Vo.Bo. se derivaba de las filas, el estado
+//    de cada fila ERA el Vo.Bo.; ahora el Vo.Bo. es una firma y el estado de la fila es solo
+//    el estado de la fila, asi que nadie necesita saber cual de los dos ids es el terminal.
+//    Si vuelve a hacer falta, esta en el commit 88884e4b.
 
 // 🚦 LAS TRES BANDERAS DE IMPL_VOBO, juntas. Es la condicion para pasar al paso de
 // implantacion, asi que se escribe UNA vez aca: la usan el tope de useSolImplantacionForm
@@ -609,7 +581,7 @@ export function avisoValido(a: AvisoVersionEditable): boolean {
 //      ningún `if (ambiente === 4)` acá ni tiene que haberlo;
 //    - los pasos del wizard. No le importa en qué paso se apretó el botón ni cuántos pasos
 //      tenía el flujo. Recibe el estado y lo traduce;
-//    - el Vo.Bo. No es entrada. Lo calcula el backend y vuelve en la respuesta.
+//    - el Vo.Bo. No es entrada de ESTE armado: se firma aparte, con su propio PUT.
 //
 // El criterio de "diligenciado" es el MISMO que usa la pantalla para pintar los campos en
 // ámbar: checklistItemValido / pruebaItemValido / documentoValido / avisoValido. Si cambia
@@ -881,7 +853,8 @@ export type PasoCadena =
 
 // 📌 LOS PASOS QUE SE GUARDAN SOLOS. Cada uno tiene su endpoint y su boton de guardar.
 //
-// 'vobo' NO esta: lo calcula el backend en cada guardado de los otros, no se manda.
+// 'vobo' NO esta: no se guarda como paso. Las tres firmas se mandan una por una desde el
+// panel de cada una, con PUT /solicitudesImplVOBO/{id}.
 // 'implantacion' tampoco: son dos fechas de solo lectura.
 export type PasoGuardable = Extract<
   PasoCadena,
@@ -966,6 +939,35 @@ export function totalPasos(accion: Accion | null, conPaneles: boolean): number {
 
 // Los tres pasos que el VoBo mide, en el mismo orden que las columnas de IMPL_VOBO.
 export const PASOS_VOBO = ['checklist', 'pruebas', 'documentacion'] as const
+
+// 🚦 EL ORDEN DE LA CASCADA, que es el mismo de PASOS_VOBO y no es casualidad: el checklist
+// sale de los requerimientos, pruebas es el reporte de esas pruebas y documentacion son los
+// reportes formales, asi que cada firma se apoya en la anterior.
+//
+// El backend solo acepta los PREFIJOS de esta cadena (ImplantacionVoBoServiceImpl
+// .exigirCascada), asi que firmar la posicion `i` es mandar true hasta `i` y false despues.
+// Negar es mandar las tres en false.
+export type FirmaVoBo = (typeof PASOS_VOBO)[number]
+
+// El estado que hay que mandar para que quede firmado hasta `firma` inclusive.
+export function firmasHasta(firma: FirmaVoBo): Record<FirmaVoBo, boolean> {
+  const hasta = PASOS_VOBO.indexOf(firma)
+  return {
+    checklist: hasta >= 0,
+    pruebas: hasta >= 1,
+    documentacion: hasta >= 2,
+  }
+}
+
+// ¿Esta firmado lo que esta firma necesita de arriba? El checklist no necesita nada.
+export function cascadaHabilita(
+  firma: FirmaVoBo,
+  voBo: SolNImplantacionVOBODto | null,
+): boolean {
+  if (firma === 'checklist') return true
+  if (firma === 'pruebas') return voBo?.checklist === true
+  return voBo?.pruebas === true
+}
 
 // 📌 PASOS DINAMICOS: que ambiente lleva el cierre (documentacion, Vo.Bo., implantacion y
 // aviso de versiones).

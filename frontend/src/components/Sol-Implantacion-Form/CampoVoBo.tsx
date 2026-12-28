@@ -1,8 +1,12 @@
 import { CheckCircle2Icon, CircleIcon } from 'lucide-react'
 import type { SolNImplantacionVOBODto } from '@/api/types'
 
-// IMPL_VOBO: las tres banderas las calcula el backend al guardar un panel, acá SOLO se
-// leen. No hay nada que elegir a mano.
+// IMPL_VOBO: las tres banderas se FIRMAN, cada una en su panel, con el botón "Dar visto
+// bueno" (CampoVistoBueno). Acá SOLO se leen: este paso es el resumen de las tres, no un
+// cuarto lugar donde firmar.
+//
+// Antes las calculaba el backend desde las filas de cada panel; ese recalculador ya no
+// existe. Lo que no cambió es que acá no hay nada que elegir a mano.
 //
 // ❗ Hubo un <select> de "Estado del Vo.Bo." (la revisión humana, MINIFORMEST id >= 400) que
 //    era invención de la imitación: la tabla real es el id y estos tres booleanos, sin

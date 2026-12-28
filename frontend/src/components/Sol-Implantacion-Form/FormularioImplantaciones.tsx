@@ -19,6 +19,7 @@ import {
   PasosNavegacion,
   CampoRegistroPruebas,
   ResumenImplantacionCadena,
+  CampoVistoBueno,
   CampoVoBo,
   CampoCorreoAviso,
   contextoDelPaso,
@@ -196,6 +197,11 @@ export function FormularioImplantaciones({
     setAviso,
     voBo,
     voBoListo,
+    darVistoBueno,
+    negarVistoBueno,
+    estadoVistoBueno,
+    ultimoVoBo,
+    voBoMutation,
     resultados,
     resultadosQuery,
     resultadoEstadoId,
@@ -270,6 +276,12 @@ export function FormularioImplantaciones({
     responsableDesarrollo: vistaCorreo.responsableDesarrollo,
     responsableImplantacion: vistaCorreo.responsableImplantacion,
   }
+
+  // 🚦 El estado de cada una de las tres firmas. Se resuelve una vez por render y no
+  // dentro de cada case, porque el panel de documentacion necesita saber el de pruebas.
+  const vbChecklist = estadoVistoBueno('checklist')
+  const vbPruebas = estadoVistoBueno('pruebas')
+  const vbDocumentacion = estadoVistoBueno('documentacion')
 
   // 🚦 Cuantas de las tres banderas del Vo.Bo. estan: solo para el texto del aviso. La
   // decision de dejar pasar es voBoListo, que sale del hook.
@@ -369,6 +381,42 @@ export function FormularioImplantaciones({
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ultimoGuardado])
+
+  // 📧 EL CORREO DEL VISTO BUENO. Sale por el mismo camino que el resto de los avisos
+  // (CampoCorreoAviso -> POST /v2/correos/implantacion), asi que no hay un segundo
+  // mecanismo que mantener: si GlassFish no tiene recurso de correo, el endpoint responde
+  // 200 con `simulado` y el toast lo dice en vez de fingir que salio.
+  //
+  // Se dibuja despues de firmar o de negar, en el panel donde se hizo. En la negacion es
+  // "la opcion" que pediste; en la firma, ademas, el backend manda solo el aviso de Vo.Bo.
+  // completo cuando las tres quedan en true (ImplantacionVoBoServiceImpl).
+  function bloqueCorreoVistoBueno(): ReactNode {
+    if (ultimoVoBo === null) return null
+    const dado = ultimoVoBo === 'dado'
+    return (
+      <div className="space-y-3 border-t pt-3">
+        <CampoCorreoAviso
+          solicitud={contextoSolicitud}
+          contextoPaso={{
+            paso: 'vobo',
+            titulo: dado ? 'Visto bueno otorgado' : 'Visto bueno negado',
+            resumen: dado
+              ? 'Se dio el visto bueno de un panel de la verificación.'
+              : 'Se negó el visto bueno: los tres quedaron anulados y los paneles volvieron a quedar editables.',
+            detalles: [
+              `Checklist: ${voBo?.checklist === true ? 'con visto bueno' : 'pendiente'}`,
+              `Pruebas: ${voBo?.pruebas === true ? 'con visto bueno' : 'pendiente'}`,
+              `Documentación: ${voBo?.documentacion === true ? 'con visto bueno' : 'pendiente'}`,
+            ],
+            pendientes: dado
+              ? []
+              : ['Revisar lo observado y volver a pedir el visto bueno del checklist.'],
+          }}
+          idPrefix="correo-vobo"
+        />
+      </div>
+    )
+  }
 
   function bloqueCorreos(paso: PasoCadena): ReactNode {
     const correos = correosDelPaso(paso)
@@ -752,16 +800,31 @@ export function FormularioImplantaciones({
               etapasQuery={etapasQuery}
               estadosQuery={estadosQuery}
               responsablesQuery={responsablesQuery}
-              disabled={soloLectura}
-              plantillas={soloLectura ? undefined : plantillasChecklist}
+              disabled={soloLectura || vbChecklist.firmado}
+              plantillas={
+                soloLectura || vbChecklist.firmado ? undefined : plantillasChecklist
+              }
             />
-            {!soloLectura && (
+            {!soloLectura && !vbChecklist.firmado && (
               <BotonGuardarPaso
                 estado={estadoDePaso('checklist')}
                 onGuardar={() => guardarPaso('checklist')}
                 etiqueta="Guardar checklist"
               />
             )}
+            {/* 🚦 PRIMER ESLABON de la cascada: el checklist sale de los requerimientos, no
+                depende de nadie, asi que su visto bueno siempre esta habilitado. */}
+            {!soloLectura && (
+              <CampoVistoBueno
+                firmado={vbChecklist.firmado}
+                habilitado={vbChecklist.habilitado}
+                motivo={vbChecklist.motivo}
+                guardando={voBoMutation.isPending}
+                onDar={() => darVistoBueno('checklist')}
+                onNegar={negarVistoBueno}
+              />
+            )}
+            {bloqueCorreoVistoBueno()}
             {bloqueCorreos('checklist')}
             <PieNivel
               hayPasoSiguiente
@@ -784,9 +847,9 @@ export function FormularioImplantaciones({
               onQuitar={pruebasAcciones.quitar}
               estadosQuery={estadosQuery}
               tiposPruebaQuery={tiposPruebaQuery}
-              disabled={soloLectura}
+              disabled={soloLectura || vbPruebas.firmado}
             />
-            {!soloLectura && (
+            {!soloLectura && !vbPruebas.firmado && (
               <BotonGuardarPaso
                 estado={estadoDePaso('pruebas')}
                 onGuardar={() => guardarPaso('pruebas')}
@@ -794,6 +857,19 @@ export function FormularioImplantaciones({
                 deshabilitado={hayTiposRepetidos}
               />
             )}
+            {/* 🚦 SEGUNDO ESLABON: pruebas es el reporte de las pruebas del checklist, asi
+                que se firma recien con el checklist firmado. */}
+            {!soloLectura && (
+              <CampoVistoBueno
+                firmado={vbPruebas.firmado}
+                habilitado={vbPruebas.habilitado}
+                motivo={vbPruebas.motivo}
+                guardando={voBoMutation.isPending}
+                onDar={() => darVistoBueno('pruebas')}
+                onNegar={negarVistoBueno}
+              />
+            )}
+            {bloqueCorreoVistoBueno()}
             {bloqueCorreos('pruebas')}
             <PieNivel
               hayPasoSiguiente={llevaPaneles}
@@ -818,17 +894,30 @@ export function FormularioImplantaciones({
                  resuelto. Se reusa el de contextoSolicitud, que en "crear" espera a que el
                  alta vuelva del backend antes de tener número. */
               idImplantacion={contextoSolicitud.solicitudId}
-              disabled={soloLectura}
+              disabled={soloLectura || vbDocumentacion.firmado}
             />
             {/* El aviso de versiones ya NO se edita aca: tiene su propio paso al final
                 del cierre. Estaba embebido en este mientras no existia 'aviso-versiones'. */}
-            {!soloLectura && (
+            {!soloLectura && !vbDocumentacion.firmado && (
               <BotonGuardarPaso
                 estado={estadoDePaso('documentacion')}
                 onGuardar={() => guardarPaso('documentacion')}
                 etiqueta="Guardar documentación"
               />
             )}
+            {/* 🚦 TERCER Y ULTIMO ESLABON: los reportes formales de las pruebas. Con este
+                firmado el Vo.Bo. queda completo y se abre el paso de Implantacion. */}
+            {!soloLectura && (
+              <CampoVistoBueno
+                firmado={vbDocumentacion.firmado}
+                habilitado={vbDocumentacion.habilitado}
+                motivo={vbDocumentacion.motivo}
+                guardando={voBoMutation.isPending}
+                onDar={() => darVistoBueno('documentacion')}
+                onNegar={negarVistoBueno}
+              />
+            )}
+            {bloqueCorreoVistoBueno()}
             <PieNivel
               hayPasoSiguiente
               etiquetaSalir={etiquetaSalir}
@@ -844,8 +933,8 @@ export function FormularioImplantaciones({
           <div className="space-y-4">
             <h3 className="text-sm font-medium">Vo.Bo.</h3>
             <p className="text-xs text-muted-foreground">
-              Lo calcula el backend al guardar: checklist, pruebas y
-              documentación se marcan solas cuando están completas (IMPL_VOBO).
+              Las tres firmas de IMPL_VOBO, en el orden en que se dan. Cada una se
+              otorga en su propio panel; acá sólo se ven.
             </p>
             {voBo !== null ? (
               <CampoVoBo voBo={voBo} />
@@ -856,9 +945,10 @@ export function FormularioImplantaciones({
               </p>
             )}
             {bloqueCorreos('vobo')}
-            {/* ⚠️ Este paso NO tiene boton de guardar, y no es un olvido: el Vo.Bo. no se
-                manda, lo recalcula el backend en cada guardado de checklist, pruebas o
-                documentacion. Lo que se ve aca es el resultado, que se refresca solo. */}
+            {/* ⚠️ Este paso NO tiene boton de guardar ni de firmar, y no es un olvido:
+                cada visto bueno se da en SU panel, con el boton de ahi. Si se firmara
+                tambien aca habria dos lugares para lo mismo y uno de los dos iba a quedar
+                sin el solo-lectura del panel. Lo que se ve aca es el resumen. */}
             {/* 🚦 LA PUERTA: a Implantacion se pasa SOLO con las tres banderas. El
                 freno de verdad es el tope de maxStep en el hook (vale tambien para el
                 stepper y para el arrastre del carrusel); esto es el aviso en pantalla. */}

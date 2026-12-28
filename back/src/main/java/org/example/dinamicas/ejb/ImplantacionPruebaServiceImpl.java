@@ -28,8 +28,6 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
     private ImplantacionPruebaMapper implantacionPruebaMapper;
     @Inject
     private ReadOnlyCatalogService readOnlyCatalogService;
-    @Inject
-    private ImplantacionVoBoRecalculador voBoRecalculador;
 
     /**
      * Upsert por (idImplantacion, idTipoPrueba).
@@ -52,7 +50,6 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
             implantacionPruebaMapper.actualizarDesde(fila, dto);
             fila.setEstado(estadoDe(dto));
             ImplantacionPruebaEty actualizado = implantacionPruebaRepository.update(fila);
-            voBoRecalculador.recalcular(solicitudId);
             return implantacionPruebaMapper.toDto(actualizado);
         }
 
@@ -64,7 +61,6 @@ public class ImplantacionPruebaServiceImpl implements ImplantacionPruebaService 
         nuevo.setTipoPrueba(readOnlyCatalogService.getTipoPruebaEty(tipoPruebaId));
         nuevo.setEstado(estadoDe(dto));
         ImplantacionPruebaEty creado = implantacionPruebaRepository.insert(nuevo);
-        voBoRecalculador.recalcular(solicitudId);
         return implantacionPruebaMapper.toDto(creado);
     }
 

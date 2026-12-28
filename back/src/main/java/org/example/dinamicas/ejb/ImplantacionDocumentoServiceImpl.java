@@ -21,8 +21,6 @@ public class ImplantacionDocumentoServiceImpl implements ImplantacionDocumentoSe
     private SolNImplantacionRepository solNImplantacionRepository;
     @Inject
     private ImplantacionDocumentoMapper implantacionDocumentoMapper;
-    @Inject
-    private ImplantacionVoBoRecalculador voBoRecalculador;
 
     @Override
     public ImplantacionDocumentoDto buscarPorSolicitud(Long solicitudId) {
@@ -48,7 +46,6 @@ public class ImplantacionDocumentoServiceImpl implements ImplantacionDocumentoSe
             documento = implantacionDocumentoRepository.update(existente);
         }
 
-        voBoRecalculador.recalcular(solicitudId);
         return implantacionDocumentoMapper.toDto(documento);
     }
 }
