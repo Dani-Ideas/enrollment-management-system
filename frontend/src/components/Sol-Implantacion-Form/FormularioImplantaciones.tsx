@@ -382,14 +382,14 @@ export function FormularioImplantaciones({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ultimoGuardado])
 
-  // 📧 EL CORREO DEL VISTO BUENO. Sale por el mismo camino que el resto de los avisos
-  // (CampoCorreoAviso -> POST /v2/correos/implantacion), asi que no hay un segundo
-  // mecanismo que mantener: si GlassFish no tiene recurso de correo, el endpoint responde
-  // 200 con `simulado` y el toast lo dice en vez de fingir que salio.
+  // 📧 EL CORREO DEL VISTO BUENO ES UNA PANTOMIMA, y vive ENTERA aca: el mismo
+  // CampoCorreoAviso del resto de los avisos, con `pantomima`, que arma el borrador completo
+  // pero no llama al endpoint. El backend no manda nada en el visto bueno -- la llamada a
+  // NotificacionImplantacionService se saco de ImplantacionVoBoServiceImpl justamente porque
+  // terminaba en un Transport.send de verdad.
   //
   // Se dibuja despues de firmar o de negar, en el panel donde se hizo. En la negacion es
-  // "la opcion" que pediste; en la firma, ademas, el backend manda solo el aviso de Vo.Bo.
-  // completo cuando las tres quedan en true (ImplantacionVoBoServiceImpl).
+  // "la opcion" que pediste; en la firma, el aviso de que quedo el Vo.Bo. positivo.
   function bloqueCorreoVistoBueno(): ReactNode {
     if (ultimoVoBo === null) return null
     const dado = ultimoVoBo === 'dado'
@@ -413,6 +413,7 @@ export function FormularioImplantaciones({
               : ['Revisar lo observado y volver a pedir el visto bueno del checklist.'],
           }}
           idPrefix="correo-vobo"
+          pantomima
         />
       </div>
     )

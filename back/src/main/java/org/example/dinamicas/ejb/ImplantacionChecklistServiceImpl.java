@@ -28,12 +28,12 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
     private ReadOnlyCatalogService readOnlyCatalogService;
 
     @Override
-    public ImplantacionChecklistDto buscarPorId(Long id) {
+    public ImplantacionChecklistDto consultaImplChecklistPorId(Long id) {
         return implantacionChecklistMapper.toDto(obtener(id));
     }
 
     @Override
-    public ImplantacionChecklistDto crear(ImplantacionChecklistRequestDto dto) {
+    public ImplantacionChecklistDto crearImplChecklistPorId(ImplantacionChecklistRequestDto dto) {
         Long solicitudId = dto.idImplantacion();
         SolNImplantacionEty solicitud = solNImplantacionRepository.findById(solicitudId)
                 .orElseThrow(() -> new ReferenciaInvalidaException("No existe la solicitud " + solicitudId));
@@ -45,7 +45,7 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
     }
 
     @Override
-    public ImplantacionChecklistDto actualizar(Long id, ImplantacionChecklistRequestDto dto) {
+    public ImplantacionChecklistDto actualizarImplChecklistPorId(Long id, ImplantacionChecklistRequestDto dto) {
         ImplantacionChecklistEty existente = obtener(id);
         implantacionChecklistMapper.actualizarDesde(existente, dto);
         asignarCatalogos(existente, dto);
@@ -53,9 +53,9 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
         return implantacionChecklistMapper.toDto(actualizado);
     }
     @Override
-    public List<ImplantacionChecklistDto> listarPorSolicitud(Long solicitudId) {
+    public List<ImplantacionChecklistDto> listarPorSolicitud(Long idImplantacion) {
         return implantacionChecklistMapper.toDtoList(
-                implantacionChecklistRepository.findBySolicitudId(solicitudId));
+                implantacionChecklistRepository.findByImplatacionId(idImplantacion));
     }
     private void asignarCatalogos(ImplantacionChecklistEty entidad, ImplantacionChecklistRequestDto dto) {
         entidad.setEtapa(readOnlyCatalogService.getEtapaImplantacionEty(dto.idEtapaImplantacion().id()));

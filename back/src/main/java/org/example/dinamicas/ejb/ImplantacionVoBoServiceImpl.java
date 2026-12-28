@@ -13,7 +13,6 @@ import org.example.dinamicas.model.SolNImplantacionEty;
 import org.example.dinamicas.repository.ImplantacionVoBoRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.ImplantacionVoBoService;
-import org.example.dinamicas.service.NotificacionImplantacionService;
 
 @Stateless
 public class ImplantacionVoBoServiceImpl implements ImplantacionVoBoService {
@@ -23,11 +22,6 @@ public class ImplantacionVoBoServiceImpl implements ImplantacionVoBoService {
     private SolNImplantacionRepository solNImplantacionRepository;
     @Inject
     private ImplantacionVoBoMapper implantacionVoBoMapper;
-
-    // 📧 El aviso de "Vo.Bo. completo" salia de ImplantacionVoBoRecalculador, que ya no
-    // existe: ahora el unico punto que sabe cuando las tres banderas quedan en true es este.
-    @Inject
-    private NotificacionImplantacionService notificaciones;
 
     @Override
     public ImplantacionVoBoDto buscarPorSolicitud(Long solicitudId) {
@@ -55,21 +49,14 @@ public class ImplantacionVoBoServiceImpl implements ImplantacionVoBoService {
 
         ImplantacionVoBoEty existente =
                 implantacionVoBoRepository.findBySolicitudId(solicitudId).orElse(null);
-        boolean estabaCompleto = existente != null
-                && existente.isChecklist() && existente.isPruebas() && existente.isDocumentacion();
 
-        ImplantacionVoBoDto guardado = existente == null
+        // 📧 ACA NO SE MANDA NINGUN CORREO, a proposito. El aviso del visto bueno es una
+        // PANTOMIMA y vive entero en el front (CampoCorreoAviso con pantomima). Llamar aca a
+        // NotificacionImplantacionService terminaba en Transport.send, que es envio real en
+        // cuanto GlassFish tenga el recurso mail/proyectoDebut: no reponerlo.
+        return existente == null
                 ? insertar(solicitudId, dto)
                 : actualizar(existente, dto);
-
-        // Solo en el salto a completo, y una sola vez: sin el `!estabaCompleto` cada PUT
-        // repetido sobre un Vo.Bo. ya completo volveria a avisar.
-        if (dto.checklist() && dto.pruebas() && dto.documentacion() && !estabaCompleto) {
-            implantacionVoBoRepository.findBySolicitudId(solicitudId)
-                    .map(ImplantacionVoBoEty::getSolicitud)
-                    .ifPresent(notificaciones::avisarVoBoCompleto);
-        }
-        return guardado;
     }
 
     /**
