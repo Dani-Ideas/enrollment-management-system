@@ -38,7 +38,7 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
         SolNImplantacionEty solicitud = solNImplantacionRepository.findById(solicitudId)
                 .orElseThrow(() -> new ReferenciaInvalidaException("No existe la solicitud " + solicitudId));
         ImplantacionChecklistEty nuevo = implantacionChecklistMapper.toEntity(dto);
-        nuevo.setSolicitud(solicitud);
+        nuevo.setIdImplantacion(solicitud);
         asignarCatalogos(nuevo, dto);
         ImplantacionChecklistEty creado = implantacionChecklistRepository.insert(nuevo);
         return implantacionChecklistMapper.toDto(creado);
@@ -58,9 +58,9 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
                 implantacionChecklistRepository.findByImplatacionId(idImplantacion));
     }
     private void asignarCatalogos(ImplantacionChecklistEty entidad, ImplantacionChecklistRequestDto dto) {
-        entidad.setEtapa(readOnlyCatalogService.getEtapaImplantacionEty(dto.idEtapaImplantacion().id()));
-        entidad.setEstado(readOnlyCatalogService.getEstadoEty(dto.idEstado().idEstado()));
-        entidad.setResponsable(readOnlyCatalogService.getResponsableEty(dto.idResponsable().idResponsable()));
+        entidad.setIdEtapaImplantacion(readOnlyCatalogService.getEtapaImplantacionEty(dto.idEtapaImplantacion().id()));
+        entidad.setIdEstado(readOnlyCatalogService.getEstadoEty(dto.idEstado().idEstado()));
+        entidad.setIdResponsable(readOnlyCatalogService.getResponsableEty(dto.idResponsable().idResponsable()));
     }
 
     private ImplantacionChecklistEty obtener(Long id) {

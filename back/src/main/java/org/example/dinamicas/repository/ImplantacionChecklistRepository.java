@@ -10,6 +10,6 @@ import java.util.List;
 
 @Repository
 public interface ImplantacionChecklistRepository extends CrudRepository<ImplantacionChecklistEty, Long> {
-    @Query("SELECT c FROM ImplantacionChecklistEty c WHERE c.solicitud.id = :solicitudId")
+    @Query("SELECT c FROM ImplantacionChecklistEty c WHERE c.idImplantacion.id = :solicitudId")
     List<ImplantacionChecklistEty> findByImplatacionId(@Param("solicitudId") Long solicitudId);
 }
