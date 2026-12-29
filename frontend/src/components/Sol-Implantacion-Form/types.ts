@@ -432,9 +432,10 @@ export function filaChecklistADto(
     actividad: f.actividad,
     descripcion: f.descripcion,
     conexion: f.conexion,
-    // La unica columna nullable de IMPL_CHECKLIST. En blanco va null y no '': en Oracle son
-    // lo mismo, y mandar null es decir lo que se quiere decir.
-    comentario: f.comentario.trim() === '' ? null : f.comentario,
+    // ❗ VIAJA '' Y NO null, igual que proyectoDebut, donde el DTO lo tiene @NotNull.
+    //    Antes mandaba null por ser la unica columna nullable de IMPL_CHECKLIST -- en Oracle
+    //    '' y null son lo mismo igual --, pero contra el back de alla ese null era un 400.
+    comentario: f.comentario.trim(),
   }
 }
 

@@ -286,7 +286,8 @@ export interface SolNImplantacionChecklistRequestDto {
   actividad: string
   descripcion: string
   conexion: string
-  comentario: string | null // la unica que viaja en null
+  comentario: string
+  id?: number // para las actualizaciones
 }
 
 // =============================================================================
