@@ -71,6 +71,8 @@ export const COLUMNAS = {
   documento: { comentario: 100 },
   // IMPL_AVISO_VERSIONES.REPORTE NOT NULL
   aviso: { reporte: 100 },
+  // SOL_N_IMPLANTACION_RESULTADO.COMENTARIO VARCHAR(100) NOT NULL
+  resultado: { comentario: 100 },
 } as const
 
 // =============================================================================
@@ -177,14 +179,36 @@ export function filtrarJefes(
 // en el <select>, no para filtrar.
 export const ID_ESTADO_CHECKLIST_DESDE = 100
 
-// Sin cota superior: el checklist se queda con TODO el tramo de 100 para arriba.
+// 🚦 ESTADOS DEL PASO DE IMPLANTACION (MINIFORMEST, id 300-399).
 //
-// ❗ Hubo un tercer tramo (id >= 400) para un "estado del Vo.Bo." -- sin revisar / en
-//    revision / aprobado / desaprobado -- que servia de cota de arriba. Era invencion de la
-//    imitacion: IMPL_VOBO no tiene columna de estado (es el id y tres booleanos), asi que
-//    esas filas de catalogo no existen y el tramo tampoco. No reintroducirlo.
+// 300 Iniciada · 301 En proceso · 302 Implantada · 303 Fallida. Son el combo del paso
+// `implantacion`, el que mueve SOL_N_IMPLANTACION.ID_ESTADO y deja la fila en
+// SOL_N_IMPLANTACION_RESULTADO.
+export const ID_ESTADO_IMPLANTACION_DESDE = 300
+
+// El ancho de cada tramo: los ids se agrupan de centena en centena.
+const ANCHO_TRAMO = 100
+
+// ❗ ESTE CORTE AHORA TIENE COTA DE ARRIBA, y antes no.
+//
+//    Estaba escrito como `>= 100` a secas, con el razonamiento de que el checklist se queda
+//    con todo lo de 100 para arriba porque no hay ningun otro tramo. Al agregarse el de
+//    implantacion eso dejo de ser cierto: sin cota, esEstadoDeChecklist(300) daria true y el
+//    <select> del checklist listaria 8 opciones en vez de 4, mezclando "Iniciada" con los
+//    "---CHKL". El numero del tramo no cambia nada -- en 200 o en 500 pasaria igual --, lo
+//    que hacia falta era acotar.
 export function esEstadoDeChecklist(idEstado: number): boolean {
-  return idEstado >= ID_ESTADO_CHECKLIST_DESDE
+  return (
+    idEstado >= ID_ESTADO_CHECKLIST_DESDE &&
+    idEstado < ID_ESTADO_CHECKLIST_DESDE + ANCHO_TRAMO
+  )
+}
+
+export function esEstadoDeImplantacion(idEstado: number): boolean {
+  return (
+    idEstado >= ID_ESTADO_IMPLANTACION_DESDE &&
+    idEstado < ID_ESTADO_IMPLANTACION_DESDE + ANCHO_TRAMO
+  )
 }
 
 // Los del checklist. Si la base todavia no tiene ninguno, devuelve la lista entera: con el
@@ -203,10 +227,42 @@ export function filtrarEstadosChecklist(
 // hay salida de emergencia a proposito: si no quedara ninguno con id < 100 el catalogo
 // estaria vacio de verdad, y mostrar los del checklist en el estado de la solicitud seria
 // peor que mostrar nada.
+//
+// ❗ El corte es `< 100` y NO `!esEstadoDeChecklist`, que es como estaba. Con el tramo de
+//    implantacion existiendo, negar el del checklist dejaria entrar los 300 al <select> de
+//    la solicitud, que es el error espejo del que tenia el checklist.
 export function filtrarEstadosGenerales(
   estados: CatEstadoDto[] | undefined,
 ): CatEstadoDto[] {
-  return (estados ?? []).filter((e) => !esEstadoDeChecklist(e.idEstado))
+  return (estados ?? []).filter((e) => e.idEstado < ID_ESTADO_CHECKLIST_DESDE)
+}
+
+// Los del paso de implantacion. Falla abierto igual que filtrarEstadosChecklist: si la base
+// todavia no tiene las filas 300-303 devuelve la lista entera, porque un <select> vacio
+// dejaria el paso imposible de completar.
+export function filtrarEstadosImplantacion(
+  estados: CatEstadoDto[] | undefined,
+): CatEstadoDto[] {
+  const lista = estados ?? []
+  const propios = lista.filter((e) => esEstadoDeImplantacion(e.idEstado))
+  return propios.length === 0 ? lista : propios
+}
+
+// ❗ ACA ESTABAN estadoTerminalChecklist/estadoTerminalPruebas y las constantes
+//    ID_ESTADO_COMPLETADA / ID_ESTADO_COMPLETADA_CHECKLIST, que resolvian "que estado cuenta
+//    como terminado" para los botones de "Marcar completo" de cada fila.
+//
+//    Se fueron con el recalculador. Mientras el Vo.Bo. se derivaba de las filas, el estado
+//    de cada fila ERA el Vo.Bo.; ahora el Vo.Bo. es una firma y el estado de la fila es solo
+//    el estado de la fila, asi que nadie necesita saber cual de los dos ids es el terminal.
+//    Si vuelve a hacer falta, esta en el commit 88884e4b.
+
+// 🚦 LAS TRES BANDERAS DE IMPL_VOBO, juntas. Es la condicion para pasar al paso de
+// implantacion, asi que se escribe UNA vez aca: la usan el tope de useSolImplantacionForm
+// y el paso 'vobo' del pipeline de usePanelImplantacion, que antes la tenia copiada.
+// (El `listos de 3` del resumen NO es esto: es un conteo, no la condicion.)
+export function voBoCompleto(voBo: SolNImplantacionVOBODto | null): boolean {
+  return voBo !== null && voBo.checklist && voBo.pruebas && voBo.documentacion
 }
 
 // 🔢 VERSION: digitos y puntos.
@@ -376,9 +432,10 @@ export function filaChecklistADto(
     actividad: f.actividad,
     descripcion: f.descripcion,
     conexion: f.conexion,
-    // La unica columna nullable de IMPL_CHECKLIST. En blanco va null y no '': en Oracle son
-    // lo mismo, y mandar null es decir lo que se quiere decir.
-    comentario: f.comentario.trim() === '' ? null : f.comentario,
+    // ❗ VIAJA '' Y NO null, igual que proyectoDebut, donde el DTO lo tiene @NotNull.
+    //    Antes mandaba null por ser la unica columna nullable de IMPL_CHECKLIST -- en Oracle
+    //    '' y null son lo mismo igual --, pero contra el back de alla ese null era un 400.
+    comentario: f.comentario.trim(),
   }
 }
 
@@ -525,7 +582,7 @@ export function avisoValido(a: AvisoVersionEditable): boolean {
 //      ningún `if (ambiente === 4)` acá ni tiene que haberlo;
 //    - los pasos del wizard. No le importa en qué paso se apretó el botón ni cuántos pasos
 //      tenía el flujo. Recibe el estado y lo traduce;
-//    - el Vo.Bo. No es entrada. Lo calcula el backend y vuelve en la respuesta.
+//    - el Vo.Bo. No es entrada de ESTE armado: se firma aparte, con su propio PUT.
 //
 // El criterio de "diligenciado" es el MISMO que usa la pantalla para pintar los campos en
 // ámbar: checklistItemValido / pruebaItemValido / documentoValido / avisoValido. Si cambia
@@ -797,7 +854,8 @@ export type PasoCadena =
 
 // 📌 LOS PASOS QUE SE GUARDAN SOLOS. Cada uno tiene su endpoint y su boton de guardar.
 //
-// 'vobo' NO esta: lo calcula el backend en cada guardado de los otros, no se manda.
+// 'vobo' NO esta: no se guarda como paso. Las tres firmas se mandan una por una desde el
+// panel de cada una, con PUT /solicitudesImplVOBO/{id}.
 // 'implantacion' tampoco: son dos fechas de solo lectura.
 export type PasoGuardable = Extract<
   PasoCadena,
@@ -882,6 +940,35 @@ export function totalPasos(accion: Accion | null, conPaneles: boolean): number {
 
 // Los tres pasos que el VoBo mide, en el mismo orden que las columnas de IMPL_VOBO.
 export const PASOS_VOBO = ['checklist', 'pruebas', 'documentacion'] as const
+
+// 🚦 EL ORDEN DE LA CASCADA, que es el mismo de PASOS_VOBO y no es casualidad: el checklist
+// sale de los requerimientos, pruebas es el reporte de esas pruebas y documentacion son los
+// reportes formales, asi que cada firma se apoya en la anterior.
+//
+// El backend solo acepta los PREFIJOS de esta cadena (ImplantacionVoBoServiceImpl
+// .exigirCascada), asi que firmar la posicion `i` es mandar true hasta `i` y false despues.
+// Negar es mandar las tres en false.
+export type FirmaVoBo = (typeof PASOS_VOBO)[number]
+
+// El estado que hay que mandar para que quede firmado hasta `firma` inclusive.
+export function firmasHasta(firma: FirmaVoBo): Record<FirmaVoBo, boolean> {
+  const hasta = PASOS_VOBO.indexOf(firma)
+  return {
+    checklist: hasta >= 0,
+    pruebas: hasta >= 1,
+    documentacion: hasta >= 2,
+  }
+}
+
+// ¿Esta firmado lo que esta firma necesita de arriba? El checklist no necesita nada.
+export function cascadaHabilita(
+  firma: FirmaVoBo,
+  voBo: SolNImplantacionVOBODto | null,
+): boolean {
+  if (firma === 'checklist') return true
+  if (firma === 'pruebas') return voBo?.checklist === true
+  return voBo?.pruebas === true
+}
 
 // 📌 PASOS DINAMICOS: que ambiente lleva el cierre (documentacion, Vo.Bo., implantacion y
 // aviso de versiones).
@@ -980,10 +1067,20 @@ export interface FilaResumen {
   valor: string
 }
 
+// 🚦 El veredicto del Vo.Bo. de una seccion del resumen.
+//
+// 'anulado' NO sobrevive a un F5: IMPL_VOBO no tiene columna de estado -- son tres
+// booleanos y nada mas --, asi que "negado" y "todavia nadie lo miro" son la MISMA fila en
+// la base. Lo unico que los distingue es que el usuario acaba de apretar Negar en esta
+// sesion. Al recargar, un anulado se ve como pendiente.
+export type VeredictoVoBo = 'dado' | 'anulado' | 'pendiente'
+
 export interface SeccionResumen {
   titulo: string
   filas: FilaResumen[]
   pendiente: boolean
+  // Solo lo llevan las tres secciones que se firman: checklist, pruebas y documentacion.
+  voBo?: VeredictoVoBo
 }
 
 // =============================================================================

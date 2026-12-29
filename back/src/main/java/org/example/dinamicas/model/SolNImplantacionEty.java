@@ -85,7 +85,8 @@ public class SolNImplantacionEty {
     @OneToMany(mappedBy = "solicitud", fetch = FetchType.LAZY)
     private List<ImplComponenteEty> componentes = new ArrayList<>();
 
-    @OneToMany(mappedBy = "solicitud", fetch = FetchType.LAZY)
+    // mappedBy apunta al campo de la otra punta, que ahora se llama idImplantacion.
+    @OneToMany(mappedBy = "idImplantacion", fetch = FetchType.LAZY)
     private List<ImplantacionChecklistEty> checklist = new ArrayList<>();
 
     @OneToMany(mappedBy = "solicitud", fetch = FetchType.LAZY)

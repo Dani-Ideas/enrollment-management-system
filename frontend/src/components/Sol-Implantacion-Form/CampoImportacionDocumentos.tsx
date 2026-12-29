@@ -222,7 +222,7 @@ export function CampoImportacionDocumentos({
             </thead>
             <tbody>
               {imp.importadas.map((d) => (
-                <tr key={d.documento.id} className="border-b last:border-0">
+                <tr key={d.documento.idDocumento} className="border-b last:border-0">
                   <td className="p-2">{d.documento.documento}</td>
                   <td className="p-2">{d.completo ? 'Sí' : 'No'}</td>
                   <td className="p-2">{d.documento.proyectoTi ? 'Sí' : 'No'}</td>

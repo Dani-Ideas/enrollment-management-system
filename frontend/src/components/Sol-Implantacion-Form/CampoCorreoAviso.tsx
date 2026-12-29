@@ -28,6 +28,9 @@ import {
 // borrador editable.
 //
 // EL ENVIO ES REAL: POST /api/v2/correos/implantacion -> TransmisionServiceImpl -> SMTP.
+// La UNICA excepcion es la prop `pantomima`: con ella el correo se arma y se muestra igual
+// pero NO se llama al endpoint. Es para el aviso del visto bueno, que se pidio de adorno.
+// No es un modo de prueba: el toast dice que no se mando, porque creer que salio es peor.
 // Dos cosas que se ven en pantalla y conviene no "arreglar":
 //
 //   - "Para" NO es obligatorio. Vacio significa "a los tres responsables de la solicitud",
@@ -104,11 +107,13 @@ export function CampoCorreoAviso({
   contextoPaso,
   idPrefix,
   disabled = false,
+  pantomima = false,
 }: {
   solicitud: ContextoSolicitud
   contextoPaso: ContextoPaso
   idPrefix: string
   disabled?: boolean
+  pantomima?: boolean
 }) {
   const [abierto, setAbierto] = useState(false)
   const [plantilla, setPlantilla] = useState<PlantillaId>(PLANTILLA_POR_DEFECTO)
@@ -149,6 +154,21 @@ export function CampoCorreoAviso({
 
   async function enviar() {
     if (borrador === null) return
+
+    // 🎭 LA PANTOMIMA. Se corta ANTES de la red, no en el servidor: asi no depende de
+    // que GlassFish tenga o no configurado el correo.
+    if (pantomima) {
+      setEnviado(true)
+      setAbierto(false)
+      toast.add({
+        type: "warning",
+        title: "Simulado: no se envió ningún correo",
+        description:
+          `${contextoPaso.titulo}\nEnviado: no\nConfirmado: no\nEste aviso es de muestra: ` +
+          "el borrador se arma completo pero no sale de la pantalla.",
+      })
+      return
+    }
 
     setEnviando(true)
     try {
@@ -215,21 +235,23 @@ export function CampoCorreoAviso({
           {enviado ? "Volver a preparar el correo" : "Preparar un correo de aviso"}
         </Button>
         {/* ⭐ Visible tambien con el panel cerrado: es la herramienta que se usa JUSTO
-            cuando lo demas no anda. */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={probar}
-          disabled={probando}
-          className="w-fit"
-        >
-          <SparklesIcon />
-          {probando ? "Probando…" : "Probar envio"}
-        </Button>
+            cuando lo demas no anda. En la pantomima no va: prueba el camino real. */}
+        {!pantomima && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={probar}
+            disabled={probando}
+            className="w-fit"
+          >
+            <SparklesIcon />
+            {probando ? "Probando…" : "Probar envio"}
+          </Button>
+        )}
         {enviado && (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <CheckIcon className="size-3.5" />
-            Enviado
+            {pantomima ? "Simulado, no se envió" : "Enviado"}
           </span>
         )}
       </div>
@@ -240,6 +262,13 @@ export function CampoCorreoAviso({
 
   return (
     <div className="space-y-3 rounded-lg border border-dashed border-input p-3">
+      {pantomima && (
+        <p className="rounded border border-alerta bg-alerta/10 px-3 py-2 text-xs text-alerta-texto">
+          Este correo es de muestra: se arma completo y se puede editar, pero al enviarlo no
+          sale nada. Nadie lo va a recibir.
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-medium">Correo de {contextoPaso.titulo}</h4>
         <Button variant="outline" size="sm" onClick={() => setAbierto(false)} disabled={enviando}>
@@ -308,7 +337,7 @@ export function CampoCorreoAviso({
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void enviar()} disabled={enviando} className="w-fit">
           <SendIcon />
-          {enviando ? "Enviando…" : "Enviar"}
+          {enviando ? "Enviando…" : pantomima ? "Enviar (simulado)" : "Enviar"}
         </Button>
         <Button
           variant="outline"

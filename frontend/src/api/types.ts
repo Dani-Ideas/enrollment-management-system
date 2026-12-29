@@ -286,7 +286,8 @@ export interface SolNImplantacionChecklistRequestDto {
   actividad: string
   descripcion: string
   conexion: string
-  comentario: string | null // la unica que viaja en null
+  comentario: string
+  id?: number // para las actualizaciones
 }
 
 // =============================================================================
@@ -428,23 +429,31 @@ export interface SolNImplantacionVOBORequestDto {
 }
 
 // =============================================================================
-// ❓ IMPL_RESULTADO (/v2/solicitudesImplResultado)
+// ✅ 🪓 SOL_N_IMPLANTACION_RESULTADO (/v2/solicitudesImplResultado)
 // =============================================================================
 //
-// 👀 SIN VERIFICAR. En el DDL de referencia no hay ninguna tabla de resultados: los
-// resultados de prueba viven en IMPL_PRUEBAS.RESULTADO. Estos dos tipos quedan declarados
-// solo porque client.ts los importa; el wizard no los usa en ningun punto.
+// El historial de cambios de estado de la implantacion. Antes estos dos tipos eran un
+// `resultado: string` inventado para que client.ts compilara; la tabla real tiene DOS
+// columnas, `estado` y `comentario`, y no tiene ninguna que se llame resultado.
 //
-// Si el endpoint se va a usar, hay que sacar su forma del backend: lo de abajo es el
-// minimo para que client.ts compile, no un contrato.
+// ❗ La RESPUESTA anida el catalogo bajo `idEstado`, igual que el resto del contrato; el
+//    REQUEST manda ese mismo nombre pero como numero pelado. Antes la respuesta devolvia
+//    `estado` en texto congelado: se cambio a FK, asi que renombrar el catalogo ahora
+//    tambien reescribe el historial.
+//
+// El estado VIGENTE no se lee de aca sino de SolNImplantacionDto.estado: esta lista es
+// solo el log que va debajo del combo.
 export interface SolNImplantacionResultadoDto {
   id: number
   idImplantacion: number
-  resultado: string
+  idEstado: CatEstadoDto // FK a MINIFORMEST, anidada igual que en el resto del contrato
+  comentario: string // COMENTARIO VARCHAR(100)
+  fechaRegistro: string // dd/MM/yyyy HH:mm:ss
 }
 export interface SolNImplantacionResultadoRequestDto {
   idImplantacion: number
-  resultado: string
+  idEstado: CatEstadoDto // el objeto entero, como en el checklist; el back lee solo la PK
+  comentario: string
 }
 
 // =============================================================================
@@ -662,7 +671,9 @@ export interface CorreoPruebaDto {
 // valores de `documento` que ya estén en el catálogo. No se dan de alta documentos nuevos
 // desde la importación.
 export interface CatDocumentoDto {
-  id: number
+  // 📍 ID_DOCUMENTO. No es `id` pelado: cada catalogo del contrato expone su PK con su propio
+  // nombre, y CAT_DOCUMENTO tambien. Leerlo como `id` daba undefined -> null en el confirmar.
+  idDocumento: number
   documento: string
   proyectoTi: boolean
 }
@@ -688,6 +699,9 @@ export interface SolRImplantacionDocumentoDto {
   idImplantacion: SolNImplantacionDto
   documento: CatDocumentoDto
   completo: boolean
+  // ID_ESTADO: lo unico que esta fila guarda de verdad. Null en las filas viejas, que se
+  // insertaron antes de que la columna existiera.
+  estado: CatEstadoDto | null
 }
 
 // Una fila lista para guardar. Es el DTO que llega a la base: por eso no lleva estado ni
@@ -695,7 +709,11 @@ export interface SolRImplantacionDocumentoDto {
 export interface SolRImplantacionDocumentoRequestDto {
   idImplantacion: number
   idDocumento: number
+  // Sigue viajando porque el front lo muestra, pero el back ya NO lo persiste.
   completo: boolean
+  // 📍 NO es nullable: ID_ESTADO es NOT NULL en la tabla. Una fila sin estado resoluble se
+  // rechaza en la verificación y nunca llega hasta acá.
+  idEstado: number
 }
 
 // ⭐ Una fila TAL COMO SE LEYÓ DEL WORD, que no es lo mismo que una fila guardable.
@@ -706,9 +724,13 @@ export interface SolRImplantacionDocumentoRequestDto {
 //    más. Están acá, en un tipo aparte del request, justamente para que no se puedan mandar
 //    a guardar por accidente.
 export interface FilaLeidaImportacionDto {
+  // 📍 El número de fila del Word, para poder señalar cuál se rechazó.
+  numeroFila: number
   documento: CatDocumentoDto
   completo: boolean
+  // Texto crudo del Word. Lo resuelve el front contra el catalogo cacheado, no el back.
   estado: string
+  // Estos dos tambien son crudos, pero ademas no tienen columna: se descartan al confirmar.
   etapa: string
   solucionTi: string
 }
