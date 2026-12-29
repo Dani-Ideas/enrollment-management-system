@@ -29,8 +29,14 @@ public class ImplantacionDocumentoServiceImpl implements ImplantacionDocumentoSe
                 .orElse(null);
     }
 
+    // ⚠️ UPSERT, y DIVERGE de proyectoDebut a proposito. Alla este metodo hace orElseThrow
+    // porque la fila ya existe: se crea aparte, con la importacion del catalogo o a mano en la
+    // base. Aca no la crea NADIE MAS -- la importacion escribe SOL_R_IMPLANTACION_DOCUMENTO,
+    // que es otra tabla --, asi que con orElseThrow el primer guardado del paso se caeria
+    // siempre. Si algun dia se siembra IMPL_DOCUMENTO al alta de la solicitud, igualar.
     @Override
-    public ImplantacionDocumentoDto guardar(Long solicitudId, ImplantacionDocumentoRequestDto dto) {
+    public ImplantacionDocumentoDto actualizarSolNImplantacionDocumentoPorImplantacion(
+            Long solicitudId, ImplantacionDocumentoRequestDto dto) {
         ImplantacionDocumentoEty existente = implantacionDocumentoRepository.findBySolicitudId(solicitudId).orElse(null);
         boolean esNuevo = existente == null;
 

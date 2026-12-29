@@ -1066,10 +1066,20 @@ export interface FilaResumen {
   valor: string
 }
 
+// 🚦 El veredicto del Vo.Bo. de una seccion del resumen.
+//
+// 'anulado' NO sobrevive a un F5: IMPL_VOBO no tiene columna de estado -- son tres
+// booleanos y nada mas --, asi que "negado" y "todavia nadie lo miro" son la MISMA fila en
+// la base. Lo unico que los distingue es que el usuario acaba de apretar Negar en esta
+// sesion. Al recargar, un anulado se ve como pendiente.
+export type VeredictoVoBo = 'dado' | 'anulado' | 'pendiente'
+
 export interface SeccionResumen {
   titulo: string
   filas: FilaResumen[]
   pendiente: boolean
+  // Solo lo llevan las tres secciones que se firman: checklist, pruebas y documentacion.
+  voBo?: VeredictoVoBo
 }
 
 // =============================================================================

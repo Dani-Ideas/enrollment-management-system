@@ -45,6 +45,8 @@ public class ImplantacionDocumentoController {
     public Response guardar(@Valid ImplantacionDocumentoUpdateDto dto) {
         ImplantacionDocumentoRequestDto cuerpo =
                 new ImplantacionDocumentoRequestDto(dto.completo(), dto.comentario());
-        return Response.ok(implantacionDocumentoService.guardar(dto.id(), cuerpo)).build();
+        return Response.ok(implantacionDocumentoService
+                .actualizarSolNImplantacionDocumentoPorImplantacion(dto.id(), cuerpo))
+                .build();
     }
 }

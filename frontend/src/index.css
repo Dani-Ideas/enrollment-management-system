@@ -151,6 +151,14 @@
   --alerta: var(--paleta-1);
   --alerta-texto: var(--paleta-5);
 
+  /* 🚦 VO.BO.: el veredicto de un panel, en el resumen y en el stepper. Verde de marca
+     para el si, rojo para el anulado. NO se reusa --alerta: ese ya significa "falta
+     guardar", y las dos cosas conviven en la misma tarjeta del resumen -- un panel puede
+     estar firmado y tener ademas algo escrito sin guardar. En oscuro no hace falta
+     redefinirlos: --paleta-2 y --destructive ya cambian solos. */
+  --vobo-dado: var(--paleta-2);
+  --vobo-anulado: var(--destructive);
+
   /* 🏷️ BANNER -- la franja de marca de arriba de todo (RootLayout). Esta de pie hasta que
      exista frontend/src/assets/banner-proyecto-debut.png: el dia que la imagen entre, se cambia el
      div por un <img> y estas dos variables quedan como color de fondo mientras carga.
@@ -181,6 +189,8 @@
   --color-paleta-6: var(--paleta-6);
   --color-alerta: var(--alerta);
   --color-alerta-texto: var(--alerta-texto);
+  --color-vobo-dado: var(--vobo-dado);
+  --color-vobo-anulado: var(--vobo-anulado);
   --color-banner: var(--banner);
   --color-banner-texto: var(--banner-texto);
   --color-ciclo-aprobado: var(--ciclo-aprobado);

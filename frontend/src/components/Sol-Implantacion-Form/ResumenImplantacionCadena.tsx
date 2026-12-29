@@ -1,4 +1,6 @@
 import type { Ref } from "react"
+import { CheckCircle2Icon, XCircleIcon } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 // Los tipos del resumen viven en types.ts, con el resto de los tipos del wizard.
 import type { SeccionResumen } from "./types"
@@ -24,17 +26,24 @@ export function ResumenImplantacionCadena({
         {secciones.map((seccion) => (
           <div
             key={seccion.titulo}
-            className={
+            className={cn(
+              "animate-in fade-in slide-in-from-left-4 space-y-1.5 duration-300",
+              // 🚦 EL VEREDICTO DEL VO.BO.: verde de marca firmado, rojo anulado. Va
+              // PRIMERO para que el ambar de abajo le gane: un panel puede estar firmado y
+              // tener ademas algo escrito sin guardar, y lo urgente es lo segundo.
+              seccion.voBo === "dado" &&
+                "rounded-md border border-vobo-dado bg-vobo-dado/10 p-2",
+              seccion.voBo === "anulado" &&
+                "rounded-md border border-vobo-anulado bg-vobo-anulado/10 p-2",
               // ⭐ AMBAR = "hay algo escrito en este paso que todavia NO se guardo".
               //
               // Ambar y no rojo, por lo mismo que claseFaltante() en types.ts: al usuario no
               // le fallo nada, le falta apretar Guardar en ese paso. El color sale de
               // --alerta (index.css), el mismo de un campo obligatorio vacio, para que la
               // pantalla hable un solo idioma.
-              seccion.pendiente === true
-                ? "animate-in fade-in slide-in-from-left-4 space-y-1.5 rounded-md border border-alerta bg-alerta/5 p-2 duration-300"
-                : "animate-in fade-in slide-in-from-left-4 space-y-1.5 duration-300"
-            }
+              seccion.pendiente === true &&
+                "rounded-md border border-alerta bg-alerta/5 p-2",
+            )}
           >
             <p
               className={
@@ -44,6 +53,20 @@ export function ResumenImplantacionCadena({
               }
             >
               <span>{seccion.titulo}</span>
+              {/* La marca del veredicto. Convive con "sin guardar": son dos cosas
+                  distintas y las dos importan. */}
+              {seccion.voBo === "dado" && (
+                <span className="flex items-center gap-1 rounded border border-vobo-dado px-1.5 py-0.5 text-[10px] normal-case text-vobo-dado">
+                  <CheckCircle2Icon className="size-3" />
+                  Vo.Bo.
+                </span>
+              )}
+              {seccion.voBo === "anulado" && (
+                <span className="flex items-center gap-1 rounded border border-vobo-anulado px-1.5 py-0.5 text-[10px] normal-case text-vobo-anulado">
+                  <XCircleIcon className="size-3" />
+                  Vo.Bo. anulado
+                </span>
+              )}
               {seccion.pendiente === true && (
                 <span className="rounded border border-alerta px-1.5 py-0.5 text-[10px] normal-case text-alerta-texto">
                   sin guardar

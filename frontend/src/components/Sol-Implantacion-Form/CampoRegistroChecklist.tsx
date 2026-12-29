@@ -161,8 +161,13 @@ export function CampoRegistroChecklist({
       )}
 
       {items.map((item, indice) => (
-        <div key={indice} className="space-y-2 rounded-md border p-3">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div key={indice} className="@container space-y-2 rounded-md border p-3">
+          {/* 🖥️ ANCHO DE LA FILA, no de la ventana: @container mide ESTE recuadro, que es
+              lo que de verdad limita a los campos -- adentro hay un resumen al costado y un
+              carrusel, asi que la ventana miente. Son ocho campos: de a dos entraban en
+              cuatro renglones y el paso se volvia scroll puro en una pantalla de PC.
+              Mismo criterio que CampoRegistroSol, que es el que ya aprovechaba el espacio. */}
+          <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
             <Field>
               <FieldLabel>Sección</FieldLabel>
               <Input

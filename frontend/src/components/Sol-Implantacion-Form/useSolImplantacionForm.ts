@@ -70,6 +70,7 @@ import {
   type PlantillasChecklistApi,
   type PruebaItemEditable,
   type SeccionResumen,
+  type VeredictoVoBo,
   type ValorPrueba,
   type VistaImplantacion,
 } from './types'
@@ -1269,8 +1270,23 @@ export function useSolImplantacionForm({
     titulo: string,
     filas: FilaResumen[],
     pendiente = false,
+    voBo?: VeredictoVoBo,
   ) {
-    seccionesResumen.push({ titulo, filas, pendiente })
+    seccionesResumen.push({ titulo, filas, pendiente, voBo })
+  }
+
+  // 🚦 El veredicto que pinta la seccion. Firmada = dado. Sin firmar hay dos casos que
+  // la base NO distingue (ver VeredictoVoBo): si el usuario acaba de negar, es anulado;
+  // si no, nadie lo miro todavia.
+  function veredictoDe(firmada: boolean): VeredictoVoBo {
+    if (firmada) return 'dado'
+    return ultimoVoBo === 'negado' ? 'anulado' : 'pendiente'
+  }
+
+  const ETIQUETA_VEREDICTO: Record<VeredictoVoBo, string> = {
+    dado: 'Completo',
+    anulado: 'Anulado',
+    pendiente: 'Pendiente',
   }
 
   if (accion === 'crear' || accion === 'actualizar') {
@@ -1359,10 +1375,11 @@ export function useSolImplantacionForm({
           { etiqueta: 'Filas', valor: String(checklist.length) },
           {
             etiqueta: 'Vo.Bo.',
-            valor: voBo?.checklist === true ? 'Completo' : 'Pendiente',
+            valor: ETIQUETA_VEREDICTO[veredictoDe(voBo?.checklist === true)],
           },
         ],
         estChecklist.pendiente,
+        veredictoDe(voBo?.checklist === true),
       )
     }
     if (estPruebas.hayAlgo || estPruebas.guardado) {
@@ -1372,10 +1389,11 @@ export function useSolImplantacionForm({
           { etiqueta: 'Filas', valor: String(pruebas.length) },
           {
             etiqueta: 'Vo.Bo.',
-            valor: voBo?.pruebas === true ? 'Completo' : 'Pendiente',
+            valor: ETIQUETA_VEREDICTO[veredictoDe(voBo?.pruebas === true)],
           },
         ],
         estPruebas.pendiente,
+        veredictoDe(voBo?.pruebas === true),
       )
     }
     // Documentacion y aviso de versiones son DOS pasos distintos, con dos endpoints y dos
@@ -1394,10 +1412,11 @@ export function useSolImplantacionForm({
           },
           {
             etiqueta: 'Vo.Bo.',
-            valor: voBo?.documentacion === true ? 'Completo' : 'Pendiente',
+            valor: ETIQUETA_VEREDICTO[veredictoDe(voBo?.documentacion === true)],
           },
         ],
         estDocumento.pendiente,
+        veredictoDe(voBo?.documentacion === true),
       )
     }
     if (estAviso.hayAlgo || estAviso.guardado) {

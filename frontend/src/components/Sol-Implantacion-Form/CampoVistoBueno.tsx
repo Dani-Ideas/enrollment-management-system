@@ -8,9 +8,11 @@ import { Spinner } from '@/components/ui/spinner'
 // contra qué endpoint se firma. La cascada, el PUT y el orden viven en
 // useSolImplantacionForm; acá sólo se decide qué se ve.
 //
-// ❗ "Negar visto bueno" NO se deshabilita nunca mientras haya algo firmado: es el único
-//    camino de vuelta desde el solo lectura. Si se apagara junto con el resto del panel,
-//    una firma equivocada quedaría clavada para siempre.
+// ❗ "Negar visto bueno" NO se deshabilita NUNCA, ni firmado ni sin firmar. Firmado, es el
+//    único camino de vuelta desde el solo lectura: si se apagara junto con el resto del
+//    panel, una firma equivocada quedaría clavada para siempre. Sin firmar, porque un panel
+//    se puede rechazar de entrada -- negar no es "deshacer el sí", es el otro veredicto, y
+//    no pasa por la cascada.
 //
 // ❗ Negar no es "deshacer esta firma": el backend sólo acepta los prefijos de la cadena,
 //    así que negar en cualquiera de los tres baja las tres. El texto del botón lo dice,
@@ -20,6 +22,7 @@ export function CampoVistoBueno({
   firmado,
   habilitado,
   motivo,
+  anulaOtros = false,
   guardando = false,
   onDar,
   onNegar,
@@ -30,10 +33,17 @@ export function CampoVistoBueno({
   habilitado: boolean
   // Por qué no se puede firmar todavía. Sólo se dibuja si `habilitado` es false.
   motivo?: string
+  // ¿Hay alguna otra firma puesta que esta negación se va a llevar puesta? Decide el texto
+  // del botón: sin nada firmado, "anula los tres" no significa nada y asusta de gusto.
+  anulaOtros?: boolean
   guardando?: boolean
   onDar: () => void
   onNegar: () => void
 }) {
+  const textoNegar = anulaOtros
+    ? 'Negar visto bueno (anula los tres)'
+    : 'Negar visto bueno'
+
   if (firmado) {
     return (
       <div className="space-y-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2">
@@ -55,7 +65,7 @@ export function CampoVistoBueno({
           disabled={guardando}
         >
           {guardando ? <Spinner /> : <ThumbsDownIcon />}
-          Negar visto bueno (anula los tres)
+          {textoNegar}
         </Button>
       </div>
     )
@@ -63,15 +73,30 @@ export function CampoVistoBueno({
 
   return (
     <div className="space-y-2 border-t pt-3">
-      <Button
-        type="button"
-        className="w-fit"
-        onClick={onDar}
-        disabled={!habilitado || guardando}
-      >
-        {guardando ? <Spinner /> : <ThumbsUpIcon />}
-        Dar visto bueno
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          className="w-fit"
+          onClick={onDar}
+          disabled={!habilitado || guardando}
+        >
+          {guardando ? <Spinner /> : <ThumbsUpIcon />}
+          Dar visto bueno
+        </Button>
+        {/* ❗ NEGAR NO PIDE HABER APROBADO. Se puede rechazar un panel de entrada, sin
+            pasar por el si: negar es el unico veredicto que no depende de la cascada.
+            Por eso no mira `habilitado`. */}
+        <Button
+          type="button"
+          variant="outline"
+          className="w-fit"
+          onClick={onNegar}
+          disabled={guardando}
+        >
+          {guardando ? <Spinner /> : <ThumbsDownIcon />}
+          {textoNegar}
+        </Button>
+      </div>
       {/* Ámbar y no rojo: no falló nada, falta algo. Mismo criterio que claseFaltante(). */}
       {!habilitado && motivo !== undefined && (
         <p className="rounded border border-alerta bg-alerta/10 px-2 py-1 text-xs text-alerta-texto">

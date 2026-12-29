@@ -248,6 +248,10 @@ export function FormularioImplantaciones({
   }
 
   const soloLectura = accion === 'consultar'
+  // 🚦 ¿Hay alguna firma puesta? Negar las baja TODAS, asi que de esto depende si el
+  // boton avisa "(anula los tres)" o no.
+  const hayAlgunVoBo =
+    voBo !== null && (voBo.checklist || voBo.pruebas || voBo.documentacion)
   const salir = accion === 'consultar' ? consultarOtra : actualizarOtra
   const etiquetaSalir =
     accion === 'consultar'
@@ -820,6 +824,7 @@ export function FormularioImplantaciones({
                 firmado={vbChecklist.firmado}
                 habilitado={vbChecklist.habilitado}
                 motivo={vbChecklist.motivo}
+                anulaOtros={hayAlgunVoBo}
                 guardando={voBoMutation.isPending}
                 onDar={() => darVistoBueno('checklist')}
                 onNegar={negarVistoBueno}
@@ -865,6 +870,7 @@ export function FormularioImplantaciones({
                 firmado={vbPruebas.firmado}
                 habilitado={vbPruebas.habilitado}
                 motivo={vbPruebas.motivo}
+                anulaOtros={hayAlgunVoBo}
                 guardando={voBoMutation.isPending}
                 onDar={() => darVistoBueno('pruebas')}
                 onNegar={negarVistoBueno}
@@ -913,6 +919,7 @@ export function FormularioImplantaciones({
                 firmado={vbDocumentacion.firmado}
                 habilitado={vbDocumentacion.habilitado}
                 motivo={vbDocumentacion.motivo}
+                anulaOtros={hayAlgunVoBo}
                 guardando={voBoMutation.isPending}
                 onDar={() => darVistoBueno('documentacion')}
                 onNegar={negarVistoBueno}
