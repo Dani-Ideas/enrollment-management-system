@@ -12,9 +12,7 @@ import org.example.dinamicas.model.SolNImplantacionEty;
 import org.example.dinamicas.repository.ImplantacionChecklistRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
 import org.example.dinamicas.service.ImplantacionChecklistService;
-import org.example.estaticos.repository.CatEtapaImplantacionRepository;
-import org.example.estaticos.repository.MiniFormEstRepository;
-import org.example.estaticos.repository.MiniFormRespRepository;
+import org.example.estaticos.service.ReadOnlyCatalogService;
 
 import java.util.List;
 
@@ -27,58 +25,42 @@ public class ImplantacionChecklistServiceImpl implements ImplantacionChecklistSe
     @Inject
     private ImplantacionChecklistMapper implantacionChecklistMapper;
     @Inject
-    private ImplantacionVoBoRecalculador voBoRecalculador;
-    @Inject
-    private CatEtapaImplantacionRepository catEtapaImplantacionRepository;
-    @Inject
-    private MiniFormEstRepository miniFormEstRepository;
-    @Inject
-    private MiniFormRespRepository miniFormRespRepository;
+    private ReadOnlyCatalogService readOnlyCatalogService;
 
     @Override
-    public ImplantacionChecklistDto buscarPorId(Long id) {
+    public ImplantacionChecklistDto consultaImplChecklistPorId(Long id) {
         return implantacionChecklistMapper.toDto(obtener(id));
     }
 
     @Override
-    public ImplantacionChecklistDto crear(ImplantacionChecklistRequestDto dto) {
+    public ImplantacionChecklistDto crearImplChecklistPorId(ImplantacionChecklistRequestDto dto) {
         Long solicitudId = dto.idImplantacion();
         SolNImplantacionEty solicitud = solNImplantacionRepository.findById(solicitudId)
                 .orElseThrow(() -> new ReferenciaInvalidaException("No existe la solicitud " + solicitudId));
         ImplantacionChecklistEty nuevo = implantacionChecklistMapper.toEntity(dto);
-        nuevo.setSolicitud(solicitud);
+        nuevo.setIdImplantacion(solicitud);
         asignarCatalogos(nuevo, dto);
         ImplantacionChecklistEty creado = implantacionChecklistRepository.insert(nuevo);
-        voBoRecalculador.recalcular(solicitudId);
         return implantacionChecklistMapper.toDto(creado);
     }
 
     @Override
-    public ImplantacionChecklistDto actualizar(Long id, ImplantacionChecklistRequestDto dto) {
+    public ImplantacionChecklistDto actualizarImplChecklistPorId(Long id, ImplantacionChecklistRequestDto dto) {
         ImplantacionChecklistEty existente = obtener(id);
         implantacionChecklistMapper.actualizarDesde(existente, dto);
         asignarCatalogos(existente, dto);
         ImplantacionChecklistEty actualizado = implantacionChecklistRepository.update(existente);
-        voBoRecalculador.recalcular(existente.getSolicitud().getId());
         return implantacionChecklistMapper.toDto(actualizado);
     }
     @Override
-    public List<ImplantacionChecklistDto> listarPorSolicitud(Long solicitudId) {
+    public List<ImplantacionChecklistDto> listarPorSolicitud(Long idImplantacion) {
         return implantacionChecklistMapper.toDtoList(
-                implantacionChecklistRepository.findBySolicitudId(solicitudId));
+                implantacionChecklistRepository.findByImplatacionId(idImplantacion));
     }
     private void asignarCatalogos(ImplantacionChecklistEty entidad, ImplantacionChecklistRequestDto dto) {
-        Long etapaId = dto.idEtapaImplantacion().id();
-        entidad.setEtapa(catEtapaImplantacionRepository.findById(etapaId)
-                .orElseThrow(() -> new ReferenciaInvalidaException("No existe la etapa " + etapaId)));
-
-        Long estadoId = dto.idEstado().idEstado();
-        entidad.setEstado(miniFormEstRepository.findById(estadoId)
-                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el estado " + estadoId)));
-
-        Long responsableId = dto.idResponsable().idResponsable();
-        entidad.setResponsable(miniFormRespRepository.findById(responsableId)
-                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el responsable " + responsableId)));
+        entidad.setIdEtapaImplantacion(readOnlyCatalogService.getEtapaImplantacionEty(dto.idEtapaImplantacion().id()));
+        entidad.setIdEstado(readOnlyCatalogService.getEstadoEty(dto.idEstado().idEstado()));
+        entidad.setIdResponsable(readOnlyCatalogService.getResponsableEty(dto.idResponsable().idResponsable()));
     }
 
     private ImplantacionChecklistEty obtener(Long id) {

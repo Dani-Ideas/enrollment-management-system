@@ -12,8 +12,7 @@ import org.example.dinamicas.model.ImplantacionChecklistTemplateEty;
 import org.example.dinamicas.repository.ImplantacionChecklistTemplateRepository;
 import org.example.dinamicas.service.ImplantacionChecklistTemplateService;
 import org.example.estaticos.model.CatTipoArquitecturaEty;
-import org.example.estaticos.repository.CatTipoArquitecturaRepository;
-import org.example.comun.ReferenciaInvalidaException;
+import org.example.estaticos.service.ReadOnlyCatalogService;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -29,7 +28,7 @@ public class ImplantacionChecklistTemplateServiceImpl implements ImplantacionChe
     @Inject
     private ImplantacionChecklistTemplateMapper implantacionChecklistTemplateMapper;
     @Inject
-    private CatTipoArquitecturaRepository catTipoArquitecturaRepository;
+    private ReadOnlyCatalogService readOnlyCatalogService;
 
     @Override
     public List<ImplantacionChecklistTemplateDto> listar() {
@@ -55,10 +54,8 @@ public class ImplantacionChecklistTemplateServiceImpl implements ImplantacionChe
         if (nombre.isEmpty()) {
             throw new ReglaDeNegocioException("La plantilla necesita un nombre");
         }
-        // Por el repositorio y no por el mapper: el mapper transforma, el repositorio consulta.
-        CatTipoArquitecturaEty arquitectura = catTipoArquitecturaRepository.findById(dto.tipoArquitectura())
-                .orElseThrow(() -> new ReferenciaInvalidaException(
-                        "No existe el tipo de arquitectura " + dto.tipoArquitectura()));
+        CatTipoArquitecturaEty arquitectura =
+                readOnlyCatalogService.getTipoArquitecturaEty(dto.tipoArquitectura());
 
         if (!implantacionChecklistTemplateRepository.findByNombreYArquitectura(nombre, arquitectura.getId()).isEmpty()) {
             throw new ReglaDeNegocioException(

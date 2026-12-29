@@ -3,6 +3,7 @@ import { traza } from '@/lib/traza'
 import type { PanelImperativeHandle } from 'react-resizable-panels'
 import { useForm, useStore } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from '@/components/ui/toast'
 import {
   actualizarAvisoVersiones,
   actualizarDocumento,
@@ -15,12 +16,16 @@ import {
   fetchSolicitudesImplantacion,
   fetchSolicitudImplantacionConComponete,
   fetchSolNImplVOBOPorId,
+  consultarImplantacionResultadoPorId,
+  createImplResultados,
   updateSolicitudImplantacion,
   updateSolNImplVOBOPorId,
 } from '@/api/client'
 import type {
   SolNImplantacionConComponentesDto,
   SolNImplantacionDto,
+  SolNImplantacionResultadoDto,
+  SolNImplantacionResultadoRequestDto,
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
 } from '@/api/types'
@@ -44,8 +49,11 @@ import {
   pasosDe,
   PRUEBA_ITEM_VACIO,
   verificacionACampos,
+  cascadaHabilita,
+  firmasHasta,
   vistaDesdeCampos,
   vistaDesdeDto,
+  voBoCompleto,
   type Accion,
   type AvisoVersionEditable,
   type CampoComponente,
@@ -55,12 +63,14 @@ import {
   type ComponenteEditable,
   type DocumentoEditable,
   type EstadoGuardado,
+  type FirmaVoBo,
   type FilaResumen,
   type PasoCadena,
   type PasoGuardable,
   type PlantillasChecklistApi,
   type PruebaItemEditable,
   type SeccionResumen,
+  type VeredictoVoBo,
   type ValorPrueba,
   type VistaImplantacion,
 } from './types'
@@ -460,6 +470,12 @@ export function useSolImplantacionForm({
     ...AVISO_VERSION_VACIO,
   })
 
+  // 🚦 Paso de implantacion: el combo y el cuadro de texto. No son un "editable" como los
+  //    otros porque no se precargan ni se comparan contra un baseline: cada envio es un
+  //    cambio de estado nuevo que se apila en el historial, no una edicion de lo anterior.
+  const [resultadoEstadoId, setResultadoEstadoId] = useState('')
+  const [resultadoComentario, setResultadoComentario] = useState('')
+
   // Las acciones del checklist tienen la firma GENERICA que pide su editor: el valor de
   // cada campo depende del campo (los catalogos son objetos, el resto strings).
   const checklistAcciones = {
@@ -500,6 +516,29 @@ export function useSolImplantacionForm({
   })
   const voBo: SolNImplantacionVOBODto | null = voBoQuery.data ?? null
 
+  // 🚦 LA PUERTA DEL VO.BO. Sin las tres banderas la cadena se corta en el paso 'vobo':
+  // Implantacion y Aviso de versiones quedan inalcanzables.
+  //
+  // Es un TOPE, no una validacion de boton, porque hay tres formas de llegar a un paso -- el
+  // stepper de arriba, el "Siguiente" del pie y arrastrar el carrusel -- y las tres pasan
+  // por maxStep. Tocar solo el boton dejaba las otras dos abiertas.
+  //
+  // ⚠️ El tope tambien CIERRA: maxStep se mueve en los dos sentidos (ver el efecto de mas
+  //    abajo). Sin eso, destildar "Documentacion completa" y guardar bajaba el Vo.Bo. a 2/3
+  //    pero Implantacion seguia abierta, porque desbloquearHasta solo sabe crecer.
+  //
+  // Cuando el ambiente no lleva paneles no hay paso 'vobo' (pasoDe devuelve -1) y entonces
+  // no hay nada que bloquear: el tope es el ultimo paso, como antes.
+  const voBoListo = voBoCompleto(voBo)
+  const indiceVoBo = pasoDe('vobo')
+  const topePaso = indiceVoBo === -1 || voBoListo ? ultimoPaso : indiceVoBo
+
+  // 📧 Que fue lo ultimo que se hizo con el Vo.Bo., para decidir si el bloque de correo se
+  // dibuja y con que texto. null = en esta sesion todavia nadie firmo ni nego, asi que no
+  // hay nada que avisar -- distinto de "las tres en false", que es tambien el estado
+  // inicial de una solicitud que nadie toco.
+  const [ultimoVoBo, setUltimoVoBo] = useState<'dado' | 'negado' | null>(null)
+
   const voBoMutation = useMutation({
     mutationFn: ({
       id,
@@ -526,6 +565,63 @@ export function useSolImplantacionForm({
     })
   }
 
+  // 🚦 DAR Y NEGAR EL VISTO BUENO. Las dos pasan por actualizarVoBo, que es el PUT que ya
+  // existia y que hasta ahora no llamaba nadie.
+  //
+  // Firmar manda la cadena ENTERA hasta esa posicion, no solo la bandera propia: el backend
+  // solo acepta prefijos, asi que un PUT con (f,t,f) se rechaza con 409. Como la cascada ya
+  // garantiza que las anteriores estan firmadas, mandar el prefijo completo no pisa nada.
+  function darVistoBueno(firma: FirmaVoBo) {
+    if (voBoId === null) return
+    setUltimoVoBo('dado')
+    actualizarVoBo({ id: voBoId, ...firmasHasta(firma) })
+  }
+
+  // ❗ Negar baja LAS TRES, en cualquiera de los tres paneles. No es un efecto especial que
+  //    yo agregue: documentacion se apoya en pruebas y pruebas en el checklist, asi que
+  //    bajar una del medio deja la cadena sin ningun prefijo valido arriba. El texto del
+  //    boton lo aclara, porque la sorpresa seria cara.
+  function negarVistoBueno() {
+    if (voBoId === null) return
+    setUltimoVoBo('negado')
+    actualizarVoBo({
+      id: voBoId,
+      checklist: false,
+      pruebas: false,
+      documentacion: false,
+    })
+  }
+
+  // ¿Se puede firmar este panel ahora mismo? Dos condiciones, y cada una con su motivo:
+  // que la cascada lo habilite, y que el panel no tenga nada escrito sin guardar -- firmar
+  // lo deja en solo lectura, asi que lo pendiente se perderia.
+  function estadoVistoBueno(firma: FirmaVoBo): {
+    firmado: boolean
+    habilitado: boolean
+    motivo?: string
+  } {
+    const firmado = voBo !== null && voBo[firma]
+    if (firmado) return { firmado: true, habilitado: true }
+
+    if (!cascadaHabilita(firma, voBo)) {
+      const previo = firma === 'pruebas' ? 'del checklist' : 'de las pruebas'
+      return {
+        firmado: false,
+        habilitado: false,
+        motivo: `Falta el visto bueno ${previo}: se firman en orden.`,
+      }
+    }
+    if (estadoDePaso(firma).pendiente) {
+      return {
+        firmado: false,
+        habilitado: false,
+        motivo:
+          'Hay cambios sin guardar en este panel. Guardalos antes de firmar: el visto bueno lo deja en sólo lectura.',
+      }
+    }
+    return { firmado: false, habilitado: true }
+  }
+
   // --- Crear: POST de la solicitud + sus componentes ---
   //
   // El DTO se arma ADENTRO del mutationFn, no antes: asi cualquier throw de armado queda
@@ -547,7 +643,7 @@ export function useSolImplantacionForm({
       // El boton "Continuar con el checklist" del paso de confirmacion sigue estando y
       // sigue sirviendo: ahora lleva al checklist en vez de desbloquearlo, que es lo que
       // hace tambien el stepper de arriba. Son dos caminos al mismo paso, no uno solo.
-      desbloquearHasta(ultimoPaso)
+      desbloquearHasta(topePaso)
     },
   })
 
@@ -565,6 +661,68 @@ export function useSolImplantacionForm({
   const buscarSolicitudMutation = useMutation({
     mutationFn: (id: number) => fetchSolicitudImplantacionConComponete(id),
   })
+
+  // --- 🚦 SOL_N_IMPLANTACION_RESULTADO: historial de cambios de estado ---
+  //
+  // El {id} del GET es el de la SOLICITUD y devuelve la lista entera, no una fila.
+  // 🪓 Slice de resultado: el historial y el alta de un cambio de estado.
+  const resultadosQuery = useQuery({
+    queryKey: ['resultados', solicitudIdActual],
+    queryFn: () =>
+      solicitudIdActual === null
+        ? []
+        : consultarImplantacionResultadoPorId(solicitudIdActual),
+    enabled: solicitudIdActual !== null,
+    staleTime: 5 * 1000,
+  })
+  const resultados: SolNImplantacionResultadoDto[] = resultadosQuery.data ?? []
+
+  const registrarResultadoMutation = useMutation({
+    mutationFn: (dto: SolNImplantacionResultadoRequestDto) =>
+      createImplResultados(dto),
+    onSuccess: () => {
+      // El comentario se limpia pero el combo NO: deja a la vista el estado que quedo
+      // vigente, que es justo lo que el paso tiene que mostrar al volver a entrar.
+      setResultadoComentario('')
+      void queryClient.invalidateQueries({
+        queryKey: ['resultados', solicitudIdActual],
+      })
+      // El backend tambien movio SOL_N_IMPLANTACION.ID_ESTADO. Se refleja en el formulario
+      // para que el "estado actual" de arriba no quede mostrando el anterior: al recargar
+      // sale de la solicitud igual, pero sin esto habria que recargar para verlo.
+      form.setFieldValue('estadoId', resultadoEstadoId)
+      toast.add({
+        type: 'success',
+        title: 'Estado actualizado',
+        description: 'El cambio quedo registrado en el historial.',
+      })
+    },
+    onError: (error) => {
+      toast.add({
+        type: 'error',
+        title: 'No se pudo actualizar el estado',
+        description: error instanceof Error ? error.message : String(error),
+      })
+    },
+  })
+
+  const resultadoListoParaGuardar =
+    solicitudIdActual !== null &&
+    resultadoEstadoId !== '' &&
+    resultadoComentario.trim() !== ''
+
+  function registrarResultado() {
+    if (!resultadoListoParaGuardar || solicitudIdActual === null) return
+    const estado = (catalogosQuery.data?.lstCatEstado ?? []).find(
+      (e) => String(e.idEstado) === resultadoEstadoId,
+    )
+    if (estado === undefined) return
+    registrarResultadoMutation.mutate({
+      idImplantacion: solicitudIdActual,
+      idEstado: estado,
+      comentario: resultadoComentario,
+    })
+  }
 
   // ⭐ ACTUALIZAR: traer los paneles que la solicitud YA tiene guardados.
   //
@@ -694,7 +852,7 @@ export function useSolImplantacionForm({
     cargarSolicitud(dto)
     // Toda la cadena queda a la vista de una sola vez: la solicitud ya existe, no hay nada
     // que esperar para mirar sus paneles.
-    desbloquearHasta(ultimoPaso)
+    desbloquearHasta(topePaso)
     api?.scrollTo(pasoDe('registro'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -725,9 +883,23 @@ export function useSolImplantacionForm({
   useEffect(() => {
     if (accion !== 'actualizar' && accion !== 'consultar') return
     if (baselineIdRef.current === null) return
-    desbloquearHasta(ultimoPaso)
+    desbloquearHasta(topePaso)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accion, ultimoPaso, baseline])
+  }, [accion, topePaso, baseline])
+
+  // 🚦 LA PUERTA DEL VO.BO., el lado que cierra. desbloquearHasta() solo crece, asi que el
+  // recorte va aparte -- es el mismo recorte que el de ultimoPaso de mas arriba, pero
+  // disparado por el Vo.Bo. en vez de por el ambiente.
+  useEffect(() => {
+    if (maxStepRef.current <= topePaso) return
+    maxStepRef.current = topePaso
+    setMaxStep(topePaso)
+    if (currentRef.current > topePaso) {
+      currentRef.current = topePaso
+      setCurrent(topePaso)
+      api?.scrollTo(topePaso)
+    }
+  }, [topePaso, api])
 
   const huboCambios =
     baseline !== null && JSON.stringify(campos) !== JSON.stringify(baseline)
@@ -827,7 +999,8 @@ export function useSolImplantacionForm({
   //   documentacion    PUT /solicitudesNImplDocumento/{solicitud}      (upsert 1:1)
   //   aviso-versiones  PUT /solicitudesImplAvisoVersiones/{solicitud}  (upsert 1:1)
   //
-  // El Vo.Bo. NO se guarda desde aca: el backend lo recalcula en CADA uno de esos
+  // El Vo.Bo. NO se guarda desde aca: se firma aparte, panel por panel. Antes el backend lo
+  // recalculaba en CADA uno de esos
   // guardados, asi que al terminar se invalida su query y vuelve solo.
   //
   // ❗ LO QUE SE PIERDE frente al envio agregado, y conviene tenerlo presente: la
@@ -968,12 +1141,12 @@ export function useSolImplantacionForm({
     onSuccess: ({ paso, huella }) => {
       setHuellaGuardada((previo) => ({ ...previo, [paso]: huella }))
       setUltimoGuardado({ paso, marca: Date.now() })
-      // El backend recalculo el Vo.Bo. en este mismo guardado: se lo vuelve a pedir en vez
-      // de adivinarlo. Antes llegaba dentro de la respuesta del envio agregado.
+      // Se lo vuelve a pedir en vez de adivinarlo. Guardar un panel ya NO mueve las
+      // banderas -- las mueve la firma --, pero la invalidacion se queda igual: es barata y
+      // cubre que otro haya firmado mientras este usuario editaba.
       //
-      // El aviso de versiones queda afuera a proposito: las tres banderas del Vo.Bo. son
-      // checklist, pruebas y documentacion, asi que IMPL_AVISO_VERSIONES no lo mueve -- y
-      // su service es justamente el unico de los cuatro que NO llama al recalculador.
+      // El aviso de versiones queda afuera a proposito: no es ninguno de los tres paneles
+      // que se firman.
       if (voBoId !== null && paso !== 'aviso-versiones') {
         void queryClient.invalidateQueries({ queryKey: ['vobo', voBoId] })
       }
@@ -1011,9 +1184,13 @@ export function useSolImplantacionForm({
     (paso) => estadoDePaso(paso).pendiente,
   )
 
+  // 🚦 El "Siguiente" del pie tampoco salta la puerta del Vo.Bo.: el destino se recorta al
+  // tope. El boton del paso 'vobo' ademas se dibuja deshabilitado con el motivo a la vista
+  // (FormularioImplantaciones), asi que esto es el cinturon, no el unico freno.
   function continuarCadena(siguientePaso: number) {
-    desbloquearHasta(siguientePaso)
-    api?.scrollTo(siguientePaso)
+    const destino = Math.min(siguientePaso, topePaso)
+    desbloquearHasta(destino)
+    api?.scrollTo(destino)
   }
 
   // ¿Ya hay una solicitud cargada para mostrar sus pasos de verificacion?
@@ -1093,8 +1270,23 @@ export function useSolImplantacionForm({
     titulo: string,
     filas: FilaResumen[],
     pendiente = false,
+    voBo?: VeredictoVoBo,
   ) {
-    seccionesResumen.push({ titulo, filas, pendiente })
+    seccionesResumen.push({ titulo, filas, pendiente, voBo })
+  }
+
+  // 🚦 El veredicto que pinta la seccion. Firmada = dado. Sin firmar hay dos casos que
+  // la base NO distingue (ver VeredictoVoBo): si el usuario acaba de negar, es anulado;
+  // si no, nadie lo miro todavia.
+  function veredictoDe(firmada: boolean): VeredictoVoBo {
+    if (firmada) return 'dado'
+    return ultimoVoBo === 'negado' ? 'anulado' : 'pendiente'
+  }
+
+  const ETIQUETA_VEREDICTO: Record<VeredictoVoBo, string> = {
+    dado: 'Completo',
+    anulado: 'Anulado',
+    pendiente: 'Pendiente',
   }
 
   if (accion === 'crear' || accion === 'actualizar') {
@@ -1183,10 +1375,11 @@ export function useSolImplantacionForm({
           { etiqueta: 'Filas', valor: String(checklist.length) },
           {
             etiqueta: 'Vo.Bo.',
-            valor: voBo?.checklist === true ? 'Completo' : 'Pendiente',
+            valor: ETIQUETA_VEREDICTO[veredictoDe(voBo?.checklist === true)],
           },
         ],
         estChecklist.pendiente,
+        veredictoDe(voBo?.checklist === true),
       )
     }
     if (estPruebas.hayAlgo || estPruebas.guardado) {
@@ -1196,10 +1389,11 @@ export function useSolImplantacionForm({
           { etiqueta: 'Filas', valor: String(pruebas.length) },
           {
             etiqueta: 'Vo.Bo.',
-            valor: voBo?.pruebas === true ? 'Completo' : 'Pendiente',
+            valor: ETIQUETA_VEREDICTO[veredictoDe(voBo?.pruebas === true)],
           },
         ],
         estPruebas.pendiente,
+        veredictoDe(voBo?.pruebas === true),
       )
     }
     // Documentacion y aviso de versiones son DOS pasos distintos, con dos endpoints y dos
@@ -1218,10 +1412,11 @@ export function useSolImplantacionForm({
           },
           {
             etiqueta: 'Vo.Bo.',
-            valor: voBo?.documentacion === true ? 'Completo' : 'Pendiente',
+            valor: ETIQUETA_VEREDICTO[veredictoDe(voBo?.documentacion === true)],
           },
         ],
         estDocumento.pendiente,
+        veredictoDe(voBo?.documentacion === true),
       )
     }
     if (estAviso.hayAlgo || estAviso.guardado) {
@@ -1421,6 +1616,23 @@ export function useSolImplantacionForm({
     // Vo.Bo.
     voBo,
     voBoId,
+    // 🚦 ¿Estan las tres banderas? Es la puerta al paso de implantacion.
+    voBoListo,
+    // 🚦 Las dos acciones del visto bueno y el estado de cada uno de los tres.
+    darVistoBueno,
+    negarVistoBueno,
+    estadoVistoBueno,
+    ultimoVoBo,
+    // 🚦 Paso de implantacion
+    resultados,
+    resultadosQuery,
+    resultadoEstadoId,
+    setResultadoEstadoId,
+    resultadoComentario,
+    setResultadoComentario,
+    resultadoListoParaGuardar,
+    registrarResultado,
+    registrarResultadoMutation,
     setVoBoId,
     actualizarVoBo,
     voBoMutation,

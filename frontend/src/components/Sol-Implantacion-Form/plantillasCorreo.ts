@@ -128,6 +128,12 @@ function plural(n: number, singular: string, plural_: string): string {
 // UN case por paso: TODOS los de PasoCadena. Agregar un paso al flujo y olvidarse de este
 // switch es un error de compilacion, no un correo vacio en produccion -- que es justo lo
 // que pasaba con "implantacion" y "aviso-versiones", declarados en el tipo y sin case.
+// 🚦 Como se nombra una firma del Vo.Bo. dentro de un correo. Lo comparten el paso de
+// checklist, el de pruebas y el del propio Vo.Bo., para que los tres digan lo mismo.
+function marcaVoBo(firmado: boolean): string {
+  return firmado ? "dado" : "pendiente"
+}
+
 export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
   switch (paso) {
     case "elegir-solicitud":
@@ -187,23 +193,49 @@ export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
       }
 
     case "checklist": {
-      const detalles = d.checklist.map((i) => {
+      // ⭐ AGRUPADO POR ETAPA. Una fila de checklist pertenece a UNA sola etapa, nunca a
+      // dos a la vez, asi que la etapa es lo que de verdad ordena este correo. Sin ella el
+      // aviso del checklist y el del Vo.Bo. decian casi lo mismo con otro titulo.
+      const porEtapa = new Map<string, string[]>()
+      for (const i of d.checklist) {
+        const etapa = oSinDato(i.idEtapaImplantacion?.nombre ?? "", "sin etapa")
         const estado = oSinDato(i.idEstado?.estado ?? "", "sin estado")
         const responsable = oSinDato(
           i.idResponsable?.nombreLargo ?? "",
           "sin responsable",
         )
         const seccion = oSinDato(i.seccion, "sin sección")
-        return `  - [${estado}] ${seccion} · ${oSinDato(i.actividad, "sin actividad")} (${responsable})`
-      })
+        const linea = `  - [${estado}] ${seccion} · ${oSinDato(i.actividad, "sin actividad")} (${responsable})`
+        const previas = porEtapa.get(etapa)
+        if (previas === undefined) {
+          porEtapa.set(etapa, [linea])
+        } else {
+          previas.push(linea)
+        }
+      }
+      const detalles: string[] = []
+      for (const [etapa, lineas] of porEtapa) {
+        detalles.push(`Etapa ${etapa}:`, ...lineas)
+      }
       const pendientes = d.checklist
-        .filter((i) => i.idEstado === null || i.idResponsable === null)
-        .map((i) => `  - ${oSinDato(i.actividad, "actividad sin nombre")}: falta estado o responsable.`)
+        .filter(
+          (i) =>
+            i.idEstado === null ||
+            i.idResponsable === null ||
+            i.idEtapaImplantacion === null,
+        )
+        .map((i) => `  - ${oSinDato(i.actividad, "actividad sin nombre")}: falta etapa, estado o responsable.`)
       return {
         paso,
         titulo: "Checklist de actividades",
-        resumen: `Se registraron ${plural(d.checklist.length, "actividad", "actividades")} en el checklist.`,
-        detalles: detalles.length === 0 ? [] : ["Actividades:", ...detalles],
+        // 🚦 El correo dice en que estado esta el panel del que sale: sin esto, el aviso
+        // se mandaba igual con el Vo.Bo. dado que sin darlo, y el que lo recibia no tenia
+        // forma de saber cual de las dos cosas estaba leyendo.
+        resumen:
+          `Se registraron ${plural(d.checklist.length, "actividad", "actividades")} en el checklist, ` +
+          `repartidas en ${plural(porEtapa.size, "etapa", "etapas")}. ` +
+          `Vo.Bo. del checklist: ${marcaVoBo(d.voBo?.checklist === true)}.`,
+        detalles,
         pendientes,
       }
     }
@@ -221,7 +253,9 @@ export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
       return {
         paso,
         titulo: "Pruebas",
-        resumen: `Se registraron ${plural(d.pruebas.length, "prueba", "pruebas")}.`,
+        resumen:
+          `Se registraron ${plural(d.pruebas.length, "prueba", "pruebas")}. ` +
+          `Vo.Bo. de pruebas: ${marcaVoBo(d.voBo?.pruebas === true)}.`,
         detalles: detalles.length === 0 ? [] : ["Pruebas:", ...detalles],
         pendientes,
       }
@@ -248,7 +282,6 @@ export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
 
     case "vobo": {
       const v = d.voBo
-      const marca = (listo: boolean): string => (listo ? "completo" : "pendiente")
       const completo = v !== null && v.checklist && v.pruebas && v.documentacion
       const pendientes: string[] = []
       if (v?.checklist !== true) pendientes.push("  - Checklist.")
@@ -262,9 +295,9 @@ export function contextoDelPaso(paso: PasoCadena, d: DatosPasos): ContextoPaso {
           : "El Vo.Bo. todavía tiene puntos pendientes.",
         detalles: [
           "Estado del Vo.Bo.:",
-          `  - Checklist: ${marca(v?.checklist === true)}`,
-          `  - Pruebas: ${marca(v?.pruebas === true)}`,
-          `  - Documentación: ${marca(v?.documentacion === true)}`,
+          `  - Checklist: ${marcaVoBo(v?.checklist === true)}`,
+          `  - Pruebas: ${marcaVoBo(v?.pruebas === true)}`,
+          `  - Documentación: ${marcaVoBo(v?.documentacion === true)}`,
         ],
         pendientes,
       }

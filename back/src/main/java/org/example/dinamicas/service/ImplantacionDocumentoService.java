@@ -6,5 +6,8 @@ import org.example.dinamicas.dto.ImplantacionDocumentoRequestDto;
 public interface ImplantacionDocumentoService {
     ImplantacionDocumentoDto buscarPorSolicitud(Long solicitudId);
 
-    ImplantacionDocumentoDto guardar(Long solicitudId, ImplantacionDocumentoRequestDto dto);
+    // ⭐ El nombre y la firma son los de proyectoDebut. El id es el de la SOLICITUD:
+    // IMPL_DOCUMENTO comparte su PK con SOL_N_IMPLANTACION, asi que son el mismo numero.
+    ImplantacionDocumentoDto actualizarSolNImplantacionDocumentoPorImplantacion(
+            Long solicitudId, ImplantacionDocumentoRequestDto dto);
 }

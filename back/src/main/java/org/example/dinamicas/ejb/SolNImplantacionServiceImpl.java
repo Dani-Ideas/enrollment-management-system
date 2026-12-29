@@ -12,11 +12,7 @@ import org.example.dinamicas.model.ImplComponenteEty;
 import org.example.dinamicas.model.SolNImplantacionEty;
 import org.example.dinamicas.repository.ComponenteRepository;
 import org.example.dinamicas.repository.SolNImplantacionRepository;
-import org.example.estaticos.model.MiniFormRespEty;
-import org.example.estaticos.repository.MiniFormAmbRepository;
-import org.example.estaticos.repository.MiniFormEstRepository;
-import org.example.estaticos.repository.MiniFormRespRepository;
-import org.example.estaticos.repository.MiniFormSisRepository;
+import org.example.estaticos.service.ReadOnlyCatalogService;
 
 import java.util.List;
 import java.util.Objects;
@@ -36,13 +32,7 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
     private ComponenteMapper componenteMapper;
 
     @Inject
-    private MiniFormEstRepository miniFormEstRepository;
-    @Inject
-    private MiniFormSisRepository miniFormSisRepository;
-    @Inject
-    private MiniFormRespRepository miniFormRespRepository;
-    @Inject
-    private MiniFormAmbRepository miniFormAmbRepository;
+    private ReadOnlyCatalogService readOnlyCatalogService;
 
     @Inject
     private NotificacionImplantacionService notificaciones;
@@ -194,20 +184,12 @@ public class SolNImplantacionServiceImpl extends CrudServiceBase<SolNImplantacio
     }
 
     private void asignarCatalogos(SolNImplantacionEty entidad, SolNImplantacionRequestDto dto) {
-        entidad.setEstado(miniFormEstRepository.findById(dto.idEstado())
-                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el estado " + dto.idEstado())));
-        entidad.setSistema(miniFormSisRepository.findById(dto.idSistema())
-                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el sistema " + dto.idSistema())));
-        entidad.setResponsableProyecto(responsable(dto.idResponsableProyecto()));
-        entidad.setResponsableDesarrollo(responsable(dto.idResponsableDesarrollo()));
-        entidad.setResponsableImplantacion(responsable(dto.idResponsableImplantacion()));
-        entidad.setAmbiente(miniFormAmbRepository.findById(dto.idAmbiente())
-                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el ambiente " + dto.idAmbiente())));
-    }
-
-    private MiniFormRespEty responsable(Long id) {
-        return miniFormRespRepository.findById(id)
-                .orElseThrow(() -> new ReferenciaInvalidaException("No existe el responsable " + id));
+        entidad.setEstado(readOnlyCatalogService.getEstadoEty(dto.idEstado()));
+        entidad.setSistema(readOnlyCatalogService.getSistemaEty(dto.idSistema()));
+        entidad.setResponsableProyecto(readOnlyCatalogService.getResponsableEty(dto.idResponsableProyecto()));
+        entidad.setResponsableDesarrollo(readOnlyCatalogService.getResponsableEty(dto.idResponsableDesarrollo()));
+        entidad.setResponsableImplantacion(readOnlyCatalogService.getResponsableEty(dto.idResponsableImplantacion()));
+        entidad.setAmbiente(readOnlyCatalogService.getAmbienteEty(dto.idAmbiente()));
     }
 
     @Override

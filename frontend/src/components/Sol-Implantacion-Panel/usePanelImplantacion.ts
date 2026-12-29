@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { CATALOGOS_GENERALES_QUERY, fetchImplantacion, fetchImplantaciones } from "@/api/client"
 import type { ImplantacionCompletaDTO, SolNImplantacionDto } from "@/api/types"
-import { esAmbienteProduccion, pasosDe, type PasoCadena } from "@/components/Sol-Implantacion-Form/types"
+import { esAmbienteProduccion, pasosDe, voBoCompleto, type PasoCadena } from "@/components/Sol-Implantacion-Form/types"
 
 // 📊 PANEL/TABLERO -- ARCHIVO COMPLETO: los datos del panel de UNA solicitud.
 //
@@ -91,7 +91,7 @@ export function usePanelImplantacion(solicitudId: number) {
       case "documentacion":
         return voBo?.documentacion === true
       case "vobo":
-        return voBo !== null && voBo.checklist && voBo.pruebas && voBo.documentacion
+        return voBoCompleto(voBo)
       default:
         return false
     }

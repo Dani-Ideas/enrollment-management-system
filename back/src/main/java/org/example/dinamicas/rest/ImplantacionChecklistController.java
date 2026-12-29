@@ -32,19 +32,19 @@ public class ImplantacionChecklistController {
     @GET
     @Path("/{id}")
     public Response buscar(@PathParam("id") Long id) {
-        return Response.ok(implantacionChecklistService.buscarPorId(id)).build();
+        return Response.ok(implantacionChecklistService.consultaImplChecklistPorId(id)).build();
     }
 
     @POST
     public Response crear(@Valid ImplantacionChecklistRequestDto dto, @Context UriInfo uriInfo) {
-        ImplantacionChecklistDto creado = implantacionChecklistService.crear(dto);
+        ImplantacionChecklistDto creado = implantacionChecklistService.crearImplChecklistPorId(dto);
         return RespuestasRest.creado(uriInfo, creado.id(), creado);
     }
 
     @PUT
     @Path("/{id}")
     public Response actualizar(@PathParam("id") Long id, @Valid ImplantacionChecklistRequestDto dto) {
-        return Response.ok(implantacionChecklistService.actualizar(id, dto)).build();
+        return Response.ok(implantacionChecklistService.actualizarImplChecklistPorId(id, dto)).build();
     }
 
     // ❗ ACA ESTABA @DELETE @Path("/{id}"). Se fue con el resto de los DELETE del proyecto.

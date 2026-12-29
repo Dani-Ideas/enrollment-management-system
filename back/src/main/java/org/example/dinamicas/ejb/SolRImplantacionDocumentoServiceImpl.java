@@ -21,7 +21,7 @@ import org.example.estaticos.mapper.CatDocumentoMapper;
 import org.example.estaticos.model.CatDocumentoEty;
 import org.example.estaticos.model.MiniFormEstEty;
 import org.example.estaticos.repository.CatDocumentoRepository;
-import org.example.estaticos.repository.MiniFormEstRepository;
+import org.example.estaticos.service.ReadOnlyCatalogService;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -60,7 +60,7 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
     private CatDocumentoMapper catDocumentoMapper;
 
     @Inject
-    private MiniFormEstRepository miniFormEstRepository;
+    private ReadOnlyCatalogService readOnlyCatalogService;
 
 
     @Override
@@ -190,9 +190,7 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
     private SolRImplantacionDocumentoEty upsertDesde(
             SolNImplantacionEty solicitud, SolRImplantacionDocumentoRequestDto dto) {
 
-        CatDocumentoEty documento = catDocumentoRepository.findById(dto.idDocumento())
-                .orElseThrow(() -> new ReferenciaInvalidaException(
-                        "No existe el documento de catálogo " + dto.idDocumento()));
+        CatDocumentoEty documento = readOnlyCatalogService.getDocumentoEty(dto.idDocumento());
 
         SolRImplantacionDocumentoIdEty clave =
                 new SolRImplantacionDocumentoIdEty(solicitud.getId(), documento.getId());
@@ -203,10 +201,16 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
         //    persiste: queda con el default de la fila. Lo que esta fila guarda es el estado.
         MiniFormEstEty estado = estadoDesdeId(dto.idEstado());
 
+        // ❗ El setEstado DESPUES de guardar no es redundante: update() y insert() hacen merge
+        //    y persist, que devuelven OTRA instancia gestionada, y en esa el @ManyToOne LAZY
+        //    vuelve a ser un proxy sin inicializar. Sin esto la respuesta salia con estado
+        //    nulo aunque la columna quedara bien escrita.
         if (existente.isPresent()) {
             SolRImplantacionDocumentoEty fila = existente.get();
             fila.setEstado(estado);
-            return solRImplantacionDocumentoRepository.update(fila);
+            SolRImplantacionDocumentoEty guardada = solRImplantacionDocumentoRepository.update(fila);
+            guardada.setEstado(estado);
+            return guardada;
         }
 
         SolRImplantacionDocumentoEty nueva = new SolRImplantacionDocumentoEty();
@@ -214,7 +218,9 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
         nueva.setSolicitud(solicitud);
         nueva.setDocumento(documento);
         nueva.setEstado(estado);
-        return solRImplantacionDocumentoRepository.insert(nueva);
+        SolRImplantacionDocumentoEty insertada = solRImplantacionDocumentoRepository.insert(nueva);
+        insertada.setEstado(estado);
+        return insertada;
     }
 
     // =========================================================================
@@ -274,12 +280,7 @@ public class SolRImplantacionDocumentoServiceImpl implements SolRImplantacionDoc
 
     /** El id que vuelve del front al confirmar. Nulo es valido: la columna es nullable. */
     private MiniFormEstEty estadoDesdeId(Long idEstado) {
-        if (idEstado == null) {
-            return null;
-        }
-        return miniFormEstRepository.findById(idEstado)
-                .orElseThrow(() -> new ReferenciaInvalidaException(
-                        "No existe el estado " + idEstado));
+        return idEstado == null ? null : readOnlyCatalogService.getEstadoEty(idEstado);
     }
 
     private CatDocumentoEty porNombre(String textoDocumento) {

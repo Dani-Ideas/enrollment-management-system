@@ -286,7 +286,8 @@ export interface SolNImplantacionChecklistRequestDto {
   actividad: string
   descripcion: string
   conexion: string
-  comentario: string | null // la unica que viaja en null
+  comentario: string
+  id?: number // para las actualizaciones
 }
 
 // =============================================================================
@@ -428,23 +429,31 @@ export interface SolNImplantacionVOBORequestDto {
 }
 
 // =============================================================================
-// ❓ IMPL_RESULTADO (/v2/solicitudesImplResultado)
+// ✅ 🪓 SOL_N_IMPLANTACION_RESULTADO (/v2/solicitudesImplResultado)
 // =============================================================================
 //
-// 👀 SIN VERIFICAR. En el DDL de referencia no hay ninguna tabla de resultados: los
-// resultados de prueba viven en IMPL_PRUEBAS.RESULTADO. Estos dos tipos quedan declarados
-// solo porque client.ts los importa; el wizard no los usa en ningun punto.
+// El historial de cambios de estado de la implantacion. Antes estos dos tipos eran un
+// `resultado: string` inventado para que client.ts compilara; la tabla real tiene DOS
+// columnas, `estado` y `comentario`, y no tiene ninguna que se llame resultado.
 //
-// Si el endpoint se va a usar, hay que sacar su forma del backend: lo de abajo es el
-// minimo para que client.ts compile, no un contrato.
+// ❗ La RESPUESTA anida el catalogo bajo `idEstado`, igual que el resto del contrato; el
+//    REQUEST manda ese mismo nombre pero como numero pelado. Antes la respuesta devolvia
+//    `estado` en texto congelado: se cambio a FK, asi que renombrar el catalogo ahora
+//    tambien reescribe el historial.
+//
+// El estado VIGENTE no se lee de aca sino de SolNImplantacionDto.estado: esta lista es
+// solo el log que va debajo del combo.
 export interface SolNImplantacionResultadoDto {
   id: number
   idImplantacion: number
-  resultado: string
+  idEstado: CatEstadoDto // FK a MINIFORMEST, anidada igual que en el resto del contrato
+  comentario: string // COMENTARIO VARCHAR(100)
+  fechaRegistro: string // dd/MM/yyyy HH:mm:ss
 }
 export interface SolNImplantacionResultadoRequestDto {
   idImplantacion: number
-  resultado: string
+  idEstado: CatEstadoDto // el objeto entero, como en el checklist; el back lee solo la PK
+  comentario: string
 }
 
 // =============================================================================
