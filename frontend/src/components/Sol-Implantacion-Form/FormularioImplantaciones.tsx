@@ -586,11 +586,16 @@ export function FormularioImplantaciones({
                 sistemasQuery={sistemasQuery}
                 responsablesQuery={responsablesQuery}
                 ambientesQuery={ambientesQuery}
-                /* 🔒 En el alta estos dos no se eligen aca: el estado nace en
-                   ID_ESTADO_INICIAL y el ambiente lo fijo la hoja del menu. Se ven en
-                   gris, como en "consultar". */
-                estadoSoloLectura
-                ambienteSoloLectura
+                /* 🙈 En el alta estos dos NO SE DIBUJAN: el estado nace en
+                   ID_ESTADO_INICIAL y el ambiente lo fijo la hoja del menu, asi que no hay
+                   nada que elegir aca. El usuario igual ve cuales son y con que valor
+                   quedaron, en el resumen lateral y en la confirmacion de creacion
+                   (DetalleImplantacion), que es donde ya se mostraban.
+
+                   Si alguno llega VACIO si se dibuja, para que haya con que completarlo:
+                   catalogoCompleto exige los tres y el wizard no avanzaria. */
+                estadoOculto
+                ambienteOculto
                 componentes={componentesNuevos}
                 onAgregarComponente={agregarComponenteNuevo}
                 onCambiarComponente={cambiarComponenteNuevo}
@@ -711,7 +716,13 @@ export function FormularioImplantaciones({
           return (
             <div className="space-y-4">
               <h3 className="text-sm font-medium">Revisá antes de finalizar</h3>
-              <DetalleImplantacion implantacion={camposAVistaPrevia(campos)} />
+              {/* 🧩 Los componentes van ACA y no en el resumen lateral: esta es la
+                  pantalla donde se revisa todo antes del unico POST, y hasta ahora era lo
+                  unico que se creaba sin que el usuario lo viera confirmado. */}
+              <DetalleImplantacion
+                implantacion={camposAVistaPrevia(campos)}
+                componentes={componentesNuevos}
+              />
               {/* ⭐ Unico disparador del HTTP 1 (crear). */}
               <Button
                 onClick={crearSolicitudConComponentes}

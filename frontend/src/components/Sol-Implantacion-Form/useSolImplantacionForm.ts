@@ -17,11 +17,14 @@ import {
   fetchSolicitudImplantacionConComponete,
   fetchSolNImplVOBOPorId,
   consultarImplantacionResultadoPorId,
+  crearPlantillaChecklist,
+  PLANTILLAS_CHECKLIST_QUERY,
   createImplResultados,
   updateSolicitudImplantacion,
   updateSolNImplVOBOPorId,
 } from '@/api/client'
 import type {
+  ImplantacionChecklistTemplateRequestDto,
   SolNImplantacionConComponentesDto,
   SolNImplantacionDto,
   SolNImplantacionResultadoDto,
@@ -973,20 +976,103 @@ export function useSolImplantacionForm({
   // `noDisponible` lleno: el editor dibuja el bloque, lo muestra apagado con el motivo, y
   // el dia que existan los endpoints se cambia SOLO este objeto.
   const [errorPlantilla, setErrorPlantilla] = useState<string | null>(null)
+  // 📋 PLANTILLAS DE CHECKLIST -- ya conectadas. El stub que vivia aca decia "todavia no
+  // hay endpoint": si los habia, y la tabla se rehizo para que coincidan
+  // (IMPL_CHECKLIST_TEMPLATE pasó a agruparse por ETAPA, como en proyectoDebut).
+  const [plantillaGuardada, setPlantillaGuardada] = useState<string | null>(null)
+  const plantillasQuery = useQuery(PLANTILLAS_CHECKLIST_QUERY)
+  const etapasCatalogo = catalogosQuery.data?.lstCatEtapaImplantacion ?? []
+
+  const crearPlantillaMutation = useMutation({
+    mutationFn: (dto: ImplantacionChecklistTemplateRequestDto) =>
+      crearPlantillaChecklist(dto),
+    onSuccess: (data) => {
+      setErrorPlantilla(null)
+      setPlantillaGuardada(data.etapaImplantacion)
+      queryClient.invalidateQueries({
+        queryKey: PLANTILLAS_CHECKLIST_QUERY.queryKey,
+      })
+    },
+    onError: (error: Error) => {
+      setPlantillaGuardada(null)
+      setErrorPlantilla(error.message)
+    },
+  })
+
+  // ⭐ APLICAR AGREGA, no reemplaza: las filas de la plantilla se suman a las que ya estan
+  // cargadas. Pisarlas tiraria trabajo sin aviso, y el boton dice "Agregar filas".
+  //
+  // La ETAPA viene puesta de fabrica -- la plantilla ES de una etapa --, asi que el usuario
+  // se ahorra elegirla fila por fila. Es la mitad del "comprar los tornillos hechos".
+  function aplicarPlantillaChecklist(idEtapaImplantacion: number) {
+    const plantilla = plantillasQuery.data?.find(
+      (p) => p.idEtapaImplantacion === idEtapaImplantacion,
+    )
+    if (plantilla === undefined) {
+      setErrorPlantilla('Esa plantilla ya no está en el catálogo.')
+      return
+    }
+    const etapa = etapasCatalogo.find((e) => e.id === idEtapaImplantacion) ?? null
+    setErrorPlantilla(null)
+    setPlantillaGuardada(null)
+    setChecklist((previas) => [
+      ...previas,
+      ...plantilla.filas.map((fila) => ({
+        ...CHECKLIST_VACIO,
+        idEtapaImplantacion: etapa,
+        seccion: fila.seccion,
+        actividad: fila.actividad,
+        descripcion: fila.descripcion,
+        conexion: fila.conexion,
+        comentario: fila.comentario ?? '',
+      })),
+    ])
+  }
+
+  function guardarPlantillaChecklist(
+    idEtapaImplantacion: string,
+    filas: ChecklistFilaEditable[],
+  ) {
+    const idEtapa = Number(idEtapaImplantacion)
+    if (!Number.isInteger(idEtapa) || idEtapa <= 0) {
+      setErrorPlantilla('Elegí la etapa a la que va la plantilla.')
+      return
+    }
+    // Solo los cinco campos de texto: el estado y el responsable son de CADA solicitud, no
+    // de la plantilla, y la etapa viaja en el padre.
+    crearPlantillaMutation.mutate({
+      idEtapaImplantacion: idEtapa,
+      filas: filas.map((fila) => ({
+        seccion: fila.seccion,
+        actividad: fila.actividad,
+        descripcion: fila.descripcion,
+        conexion: fila.conexion,
+        comentario: fila.comentario.trim() === '' ? null : fila.comentario,
+      })),
+    })
+  }
+
   const plantillasChecklist: PlantillasChecklistApi = {
-    query: { data: [], isLoading: false },
-    arquitecturas: (catalogosQuery.data?.lstCatTipoArquitectura ?? []).map(
-      (a) => ({ id: a.id, nombre: a.nombre }),
-    ),
-    aplicar: () =>
-      setErrorPlantilla('Todavía no hay endpoint para leer plantillas.'),
-    guardar: () =>
-      setErrorPlantilla('Todavía no hay endpoint para guardar plantillas.'),
-    trabajando: false,
+    query: {
+      data: plantillasQuery.data?.map((p) => ({
+        idEtapaImplantacion: p.idEtapaImplantacion,
+        etapaImplantacion: p.etapaImplantacion,
+        cantidadFilas: p.filas.length,
+      })),
+      isLoading: plantillasQuery.isLoading,
+    },
+    etapas: etapasCatalogo.map((e) => ({ id: e.id, nombre: e.nombre })),
+    aplicar: aplicarPlantillaChecklist,
+    guardar: guardarPlantillaChecklist,
+    trabajando: crearPlantillaMutation.isPending,
     error: errorPlantilla,
-    guardada: null,
+    guardada: plantillaGuardada,
+    // 👀 Se apaga sola si la tabla esta vacia: la pantalla no puede ofrecer plantillas que
+    // no existen, y el motivo le dice al usuario que hay que cargarlas, no que falle algo.
     noDisponible:
-      'Las plantillas de checklist todavía no tienen endpoints: falta el listado y el guardado.',
+      !plantillasQuery.isLoading && (plantillasQuery.data?.length ?? 0) === 0
+        ? 'Todavía no hay plantillas de checklist cargadas. Se pueden crear guardando unas filas como plantilla, o sembrando IMPL_CHECKLIST_TEMPLATE.'
+        : null,
   }
 
   // --- ⭐ EL "HTTP 2": UN GUARDADO POR PASO ---

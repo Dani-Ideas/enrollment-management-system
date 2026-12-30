@@ -280,9 +280,30 @@ export function voBoCompleto(voBo: SolNImplantacionVOBODto | null): boolean {
 // teclado fisico deja escribir comas, signos y letras igual. La restriccion de verdad va en
 // el onChange, que es lo unico que ve TODAS las formas de escribir (tipeo, pegado, arrastre
 // de texto, autocompletado).
+// 🔢 FORMA x.y.z -- TRES grupos como maximo. Antes esto solo filtraba los caracteres, asi
+// que "1.2.2.1.1.1.1" pasaba entero: numeros y puntos son, pero no es una version.
+//
+// Se limpia en este orden y cada paso tiene su razon:
+//   1. fuera todo lo que no sea digito o punto (pegar una URL deja solo sus numeros);
+//   2. ".." -> "." -- tipear dos puntos seguidos no crea un grupo vacio;
+//   3. un punto al principio se cae -- ".1" no es una version;
+//   4. del cuarto grupo en adelante se descarta.
+//
+// Los estados INTERMEDIOS siguen siendo validos ("1", "1.", "1.2"): esto corre en cada
+// tecla, asi que exigir la forma completa haria imposible escribirla.
 export function soloVersion(valor: string): string {
-  return valor.replace(/[^0-9.]/g, '')
+  const limpio = valor
+    .replace(/[^0-9.]/g, '')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^\./, '')
+  const grupos = limpio.split('.')
+  return grupos.length <= GRUPOS_VERSION
+    ? limpio
+    : grupos.slice(0, GRUPOS_VERSION).join('.')
 }
+
+// x.y.z: mayor, menor y parche.
+const GRUPOS_VERSION = 3
 
 // El null se descarta ANTES de comparar: en JS `null <= 1` es true (null se convierte en
 // 0), asi que sin esta guarda una fila sin rol pasaria por jefe en una lista donde las
@@ -681,22 +702,22 @@ export const VOBO_VACIO: SolNImplantacionVOBODto = {
 // hook devuelve este contrato con `noDisponible` lleno: la UI se dibuja, el select y los
 // botones salen apagados con el motivo a la vista, y el dia que existan los endpoints se
 // cambia SOLO el hook -- ni este tipo ni el componente.
+// 📋 Una plantilla en el selector. La identidad es la ETAPA: la tabla no tiene id de
+// plantilla ni nombre (ver IMPL_CHECKLIST_TEMPLATE en api/types.ts).
 export interface PlantillaChecklistResumen {
-  id: number
-  nombre: string
-  idTipoArquitectura: number
+  idEtapaImplantacion: number
+  etapaImplantacion: string
   cantidadFilas: number
 }
 
 export interface PlantillasChecklistApi {
   query: { data: PlantillaChecklistResumen[] | undefined; isLoading: boolean }
-  // Las plantillas se agrupan por tipo de arquitectura, asi que guardar una exige elegir
-  // cual: es parte de su identidad, no un dato suelto.
-  arquitecturas: { id: number; nombre: string }[]
-  aplicar: (idPlantilla: number) => void
+  // Las ETAPAS, para elegir a cuál se guardan unas filas nuevas. Antes acá iban las
+  // arquitecturas, que es por lo que agrupaba la tabla vieja.
+  etapas: { id: number; nombre: string }[]
+  aplicar: (idEtapaImplantacion: number) => void
   guardar: (
-    nombre: string,
-    idTipoArquitectura: string,
+    idEtapaImplantacion: string,
     filas: ChecklistFilaEditable[],
   ) => void
   trabajando: boolean

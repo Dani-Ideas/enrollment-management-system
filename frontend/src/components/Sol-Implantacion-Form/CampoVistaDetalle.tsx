@@ -21,6 +21,14 @@ type Props =
       onSeleccionar: (id: number) => void
     }
 
+// "Sistema · Ambiente", saltando el que todavia no se pudo resolver a texto. Los dos salen
+// de VistaImplantacion, que ya los traia: aca solo se pintan.
+function textoSistemaAmbiente(implantacion: VistaImplantacion): string {
+  return [implantacion.sistema, implantacion.ambiente]
+    .filter((texto) => texto.trim() !== '')
+    .join(' · ')
+}
+
 export function CampoVistaDetalle(props: Props) {
   const { implantaciones, cargando = false } = props
 
@@ -40,11 +48,20 @@ export function CampoVistaDetalle(props: Props) {
               onClick={() => props.onSeleccionar(implantacion.id)}
               className="flex w-full items-center justify-between rounded-lg border border-input p-3 text-left text-sm hover:border-primary/40 hover:bg-primary/5"
             >
-              <span>
-                #{implantacion.id} · {implantacion.proyecto} (
-                {implantacion.version})
+              {/* El proyecto solo no alcanza para elegir: el mismo proyecto puede tener
+                  una solicitud por sistema y por ambiente, y hasta aca se llegaba sin
+                  forma de distinguirlas. Van en un segundo renglon para no empujar el
+                  estado fuera de la fila en pantallas angostas. */}
+              <span className="min-w-0">
+                <span className="block truncate">
+                  #{implantacion.id} · {implantacion.proyecto} (
+                  {implantacion.version})
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {textoSistemaAmbiente(implantacion)}
+                </span>
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="shrink-0 text-xs text-muted-foreground">
                 {implantacion.estado}
               </span>
             </button>
@@ -57,9 +74,14 @@ export function CampoVistaDetalle(props: Props) {
                 className="rounded-lg border border-input p-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium">
-                    #{implantacion.id} · {implantacion.proyecto} (
-                    {implantacion.version}) · {implantacion.estado}
+                  <p className="min-w-0 text-sm font-medium">
+                    <span className="block truncate">
+                      #{implantacion.id} · {implantacion.proyecto} (
+                      {implantacion.version}) · {implantacion.estado}
+                    </span>
+                    <span className="block truncate text-xs font-normal text-muted-foreground">
+                      {textoSistemaAmbiente(implantacion)}
+                    </span>
                   </p>
                   <Button
                     type="button"

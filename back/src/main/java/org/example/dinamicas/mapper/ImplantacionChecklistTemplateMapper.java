@@ -16,11 +16,14 @@ public interface ImplantacionChecklistTemplateMapper extends RequestResponseMapp
         ImplantacionChecklistTemplateFilaRequestDto,
         ImplantacionChecklistTemplateFilaDto> {
     @Override
+    @Mapping(target = "idEtapaImplantacion", source = "etapaImplantacion.id")
     ImplantacionChecklistTemplateFilaDto toDto(ImplantacionChecklistTemplateEty entidad);
 
+    // El id, el orden y la etapa NO vienen de la fila del request: los pone el service
+    // (el id lo genera la secuencia, el orden es la posicion y la etapa viaja en el padre).
     @Override
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "orden", ignore = true)
-    @Mapping(target = "nombre", ignore = true)
-    @Mapping(target = "tipoArquitectura", ignore = true)
+    @Mapping(target = "etapaImplantacion", ignore = true)
     ImplantacionChecklistTemplateEty toEntity(ImplantacionChecklistTemplateFilaRequestDto dto);
 }

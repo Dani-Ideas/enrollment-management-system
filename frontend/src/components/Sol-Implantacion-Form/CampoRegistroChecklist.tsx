@@ -53,11 +53,11 @@ export function CampoRegistroChecklist({
   plantillas?: PlantillasChecklistApi
 }) {
   const [plantillaElegida, setPlantillaElegida] = useState('')
-  const [nombreNuevo, setNombreNuevo] = useState('')
-  const [arquitecturaNueva, setArquitecturaNueva] = useState('')
+  const [etapaNueva, setEtapaNueva] = useState('')
 
   const ofrecePlantillas = !disabled && plantillas !== undefined
-  // 👀 Mientras no haya endpoints, el bloque se dibuja apagado con el motivo a la vista.
+  // 👀 Si no hay NINGUNA plantilla cargada, el selector se dibuja apagado con el motivo a
+  // la vista. Guardar sigue habilitado: es justamente como se carga la primera.
   const apagado = plantillas?.noDisponible ?? null
 
   return (
@@ -77,9 +77,14 @@ export function CampoRegistroChecklist({
                   <option value="">
                     {plantillas.query.isLoading ? 'Cargando…' : 'Seleccioná…'}
                   </option>
+                  {/* Una plantilla por ETAPA: la tabla no tiene nombre ni id propio de
+                      plantilla, su identidad es la etapa. */}
                   {plantillas.query.data?.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre} ({p.cantidadFilas})
+                    <option
+                      key={p.idEtapaImplantacion}
+                      value={p.idEtapaImplantacion}
+                    >
+                      {p.etapaImplantacion} ({p.cantidadFilas})
                     </option>
                   ))}
                 </NativeSelect>
@@ -103,23 +108,18 @@ export function CampoRegistroChecklist({
             <Field>
               <FieldLabel>Guardar estas filas como plantilla</FieldLabel>
               <div className="flex gap-2">
-                <Input
-                  value={nombreNuevo}
-                  onChange={(e) => setNombreNuevo(e.target.value)}
-                  placeholder="Nombre de la plantilla"
-                  className="min-w-0 flex-1"
-                  disabled={apagado !== null}
-                />
+                {/* Ya no se pide NOMBRE: la plantilla es la etapa. Guardar sobre una etapa
+                    que ya tiene filas las AGREGA al final, no las reemplaza. */}
                 <NativeSelect
-                  value={arquitecturaNueva}
-                  onChange={(e) => setArquitecturaNueva(e.target.value)}
+                  value={etapaNueva}
+                  onChange={(e) => setEtapaNueva(e.target.value)}
                   className="min-w-0 flex-1"
-                  disabled={apagado !== null}
+                  disabled={plantillas.trabajando}
                 >
-                  <option value="">Arquitectura…</option>
-                  {plantillas.arquitecturas.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.nombre}
+                  <option value="">Etapa…</option>
+                  {plantillas.etapas.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.nombre}
                     </option>
                   ))}
                 </NativeSelect>
@@ -127,13 +127,9 @@ export function CampoRegistroChecklist({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    plantillas.guardar(nombreNuevo, arquitecturaNueva, items)
-                  }
+                  onClick={() => plantillas.guardar(etapaNueva, items)}
                   disabled={
-                    apagado !== null ||
-                    nombreNuevo.trim() === '' ||
-                    arquitecturaNueva === '' ||
+                    etapaNueva === '' ||
                     items.length === 0 ||
                     plantillas.trabajando
                   }

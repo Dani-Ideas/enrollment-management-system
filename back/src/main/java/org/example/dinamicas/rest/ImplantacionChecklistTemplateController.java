@@ -17,7 +17,12 @@ import org.example.dinamicas.service.ImplantacionChecklistTemplateService;
 
 import static org.example.general.ApplicationConfig.Endpoints.PLANTILLAS_CHECKLIST;
 
-// 📋 PLANTILLAS DE CHECKLIST -- /plantillas-checklist, identificado por {arquitectura}/{nombre}.
+// 📋 PLANTILLAS DE CHECKLIST -- /solicitudesImplChecklistTemplates.
+//
+// ⭐ GET /{id} devuelve UNA FILA, que es lo que hace el endpoint real
+//    (fetchSolNImplChecklistTemplPorId en el client de proyectoDebut).
+//    /etapa/{id} es el agregado que la pantalla necesita para ofrecer la plantilla entera;
+//    no existe alla. No chocan: "etapa" no parsea como Long, y ademas tiene dos segmentos.
 
 @RequestScoped
 @Path(PLANTILLAS_CHECKLIST)
@@ -33,10 +38,15 @@ public class ImplantacionChecklistTemplateController {
     }
 
     @GET
-    @Path("/{tipoArquitecturaId}/{nombre}")
-    public Response buscar(@PathParam("tipoArquitecturaId") Long tipoArquitecturaId,
-                           @PathParam("nombre") String nombre) {
-        return Response.ok(implantacionChecklistTemplateService.buscar(tipoArquitecturaId, nombre)).build();
+    @Path("/{id}")
+    public Response buscar(@PathParam("id") Long id) {
+        return Response.ok(implantacionChecklistTemplateService.buscar(id)).build();
+    }
+
+    @GET
+    @Path("/etapa/{idEtapaImplantacion}")
+    public Response buscarPorEtapa(@PathParam("idEtapaImplantacion") Long idEtapaImplantacion) {
+        return Response.ok(implantacionChecklistTemplateService.buscarPorEtapa(idEtapaImplantacion)).build();
     }
 
     @POST
@@ -47,10 +57,9 @@ public class ImplantacionChecklistTemplateController {
     }
 
     @DELETE
-    @Path("/{tipoArquitecturaId}/{nombre}")
-    public Response eliminar(@PathParam("tipoArquitecturaId") Long tipoArquitecturaId,
-                             @PathParam("nombre") String nombre) {
-        implantacionChecklistTemplateService.eliminar(tipoArquitecturaId, nombre);
+    @Path("/{id}")
+    public Response eliminar(@PathParam("id") Long id) {
+        implantacionChecklistTemplateService.eliminar(id);
         return Response.noContent().build();
     }
 }

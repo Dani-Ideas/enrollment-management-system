@@ -62,7 +62,7 @@ export function CampoDatosProyecto({
                 onBlur={field.handleBlur}
                 className={claseFaltante(field.state.value.trim() === "", marcarFaltantes)}
                 disabled={disabled}
-                placeholder={mostrarEjemplos ? "Ej. 100" : undefined}
+                placeholder={mostrarEjemplos ? "Ej. 1.0.0" : undefined}
                 maxLength={COLUMNAS.solicitud.version}
                 required
               />
@@ -112,7 +112,11 @@ export function CampoDatosProyecto({
                 onBlur={field.handleBlur}
                 className={claseFaltante(field.state.value.trim() === "", marcarFaltantes)}
                 disabled={disabled}
-                placeholder={mostrarEjemplos ? "Ej. Qué cambia, para quién y por qué" : undefined}
+                placeholder={
+                  mostrarEjemplos
+                    ? "Ej. Qué se implanta, qué componentes se tocan y qué impacto tiene en el servicio"
+                    : undefined
+                }
                 required
               />
             )}

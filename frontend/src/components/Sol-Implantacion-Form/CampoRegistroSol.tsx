@@ -90,6 +90,8 @@ export function CampoRegistroSol({
   mostrarEjemplos = true,
   estadoSoloLectura = false,
   ambienteSoloLectura = false,
+  estadoOculto = false,
+  ambienteOculto = false,
   componentes,
   onAgregarComponente,
   onCambiarComponente,
@@ -113,6 +115,9 @@ export function CampoRegistroSol({
   // 🔒 Pasan tal cual a CampoCatalogo: este componente no decide nada, solo los lleva.
   estadoSoloLectura?: boolean
   ambienteSoloLectura?: boolean
+  // 🙈 Idem: ocultan el campo entero en vez de dejarlo en gris. Los usa el alta.
+  estadoOculto?: boolean
+  ambienteOculto?: boolean
   componentes: ComponenteEditable[]
   onAgregarComponente: () => void
   onCambiarComponente: (
@@ -254,6 +259,8 @@ export function CampoRegistroSol({
                 mostrarPlaceholder={mostrarPlaceholder}
                 estadoSoloLectura={estadoSoloLectura}
                 ambienteSoloLectura={ambienteSoloLectura}
+                estadoOculto={estadoOculto}
+                ambienteOculto={ambienteOculto}
                 marcarFaltantes={intento}
               />
             </FieldSet>

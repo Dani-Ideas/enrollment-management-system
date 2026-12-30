@@ -3,16 +3,16 @@ package org.example.dinamicas.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 
 import java.io.Serializable;
 import java.util.List;
 
-// 📋 PLANTILLAS DE CHECKLIST -- Alta de plantilla.
+// 📋 PLANTILLAS DE CHECKLIST -- Alta de filas de plantilla para UNA etapa.
+//
+// Ya no lleva `nombre` ni `tipoArquitectura`: la plantilla es la etapa.
 
 public record ImplantacionChecklistTemplateRequestDto(
-        @NotNull @Size(max = 100) String nombre,
-        @NotNull Long tipoArquitectura,
+        @NotNull Long idEtapaImplantacion,
         @NotEmpty @Valid List<ImplantacionChecklistTemplateFilaRequestDto> filas
 ) implements Serializable {
 }

@@ -461,38 +461,66 @@ export interface SolNImplantacionResultadoRequestDto {
 // =============================================================================
 //
 // IMPL_CHECKLIST_TEMPLATE
-//   PRIMARY KEY (ORDEN, NOMBRE, ID_TIPO_ARQUITECTURA)     <- COMPUESTA, sin id autogenerado
+//   ID_IMPLANTACION_CHECKLIST_TEMPLATE  PK
 //   ORDEN                 INTEGER       NOT NULL
-//   NOMBRE                VARCHAR(100)  NOT NULL
-//   ID_TIPO_ARQUITECTURA  FK -> CAT_TIPO_ARQUITECTURA  NOT NULL
+//   ID_ETAPA_IMPLANTACION FK -> CAT_ETAPA_IMPLANTACION  NOT NULL
 //   SECCION               VARCHAR(100)  NOT NULL
 //   ACTIVIDAD             VARCHAR(100)  NOT NULL
 //   DESCRIPCION           VARCHAR(100)  NOT NULL
 //   CONEXION              VARCHAR(100)  NOT NULL
 //   COMENTARIO            VARCHAR(100)  NULL
 //
-// ⚠️ Una PLANTILLA no es una fila: es el CONJUNTO de filas que comparten NOMBRE +
-// ID_TIPO_ARQUITECTURA, ordenadas por ORDEN. La tabla no tiene id propio.
+// ⚠️ ESTA TABLA SE REHIZO para igualar a proyectoDebut. Antes era PK compuesta
+//    (ORDEN, NOMBRE, ID_TIPO_ARQUITECTURA) y agrupaba por tipo de arquitectura; la forma
+//    real agrupa por ETAPA, tiene id propio y NO tiene NOMBRE.
 //
-// Por eso `fetchSolNImplChecklistTemplPorId(id)` no puede recibir "el id de la plantilla":
-// no existe tal cosa. Lo mas probable es que reciba ID_TIPO_ARQUITECTURA y devuelva todas
-// las filas de esa arquitectura (que el front tendria que agrupar por NOMBRE). Esto hay que
-// confirmarlo antes de prender las plantillas en la pantalla.
-export interface SolRImplantacionChecklistTemplateFilaDto {
-  orden: number // ORDEN       -- parte de la PK
-  nombre: string // NOMBRE      -- parte de la PK
-  idTipoArquitectura: number // ID_TIPO_ARQUITECTURA -- parte de la PK
+// Una PLANTILLA sigue sin ser una fila: es el CONJUNTO de filas de una misma etapa,
+// ordenadas por ORDEN. Lo que cambia es que ahora cada fila sí tiene id, y por eso
+// `fetchSolNImplChecklistTemplPorId(id)` devuelve UNA fila -- es el id de la fila, no el de
+// la plantilla, que no existe.
+
+// ⭐ La forma EXACTA de proyectoDebut.
+export interface SolRImplantacionChecklistTemplateDto {
+  // ids
+  id: number // ID_IMPLANTACION_CHECKLIST_TEMPLATE
+  orden: number // ORDEN
+
+  // fk
+  idEtapaImplantacion: number // ID_ETAPA_IMPLANTACION
+
   seccion: string // SECCION     VARCHAR(100) NOT NULL
   actividad: string // ACTIVIDAD   VARCHAR(100) NOT NULL
   descripcion: string // DESCRIPCION VARCHAR(100) NOT NULL
   conexion: string // CONEXION    VARCHAR(100) NOT NULL
-  comentario: string | null // COMENTARIO  VARCHAR(100) NULL
+  comentario: string // COMENTARIO  VARCHAR(100) NULL
 }
 
-// Lo que devuelve el endpoint: las filas sueltas. El agrupado por (nombre, arquitectura) lo
-// hace quien las consume.
-export type SolRImplantacionChecklistTemplateDto =
-  SolRImplantacionChecklistTemplateFilaDto[]
+// Mismo tipo con el nombre que ya usaba este repo, para no tocar lo que lo importa.
+export type SolRImplantacionChecklistTemplateFilaDto =
+  SolRImplantacionChecklistTemplateDto
+
+// 📋 El AGREGADO. No existe en proyectoDebut: lo agrega el listado de este backend para que
+// la pantalla pueda ofrecer "la plantilla de la etapa X" sin traer todo y reagrupar.
+export interface ImplantacionChecklistTemplateAgrupadaDto {
+  idEtapaImplantacion: number
+  etapaImplantacion: string
+  filas: SolRImplantacionChecklistTemplateDto[]
+}
+
+// El alta: la etapa y las filas. El `orden` y el `id` los pone el backend, así que la fila
+// del request no los lleva.
+export interface ImplantacionChecklistTemplateFilaRequestDto {
+  seccion: string
+  actividad: string
+  descripcion: string
+  conexion: string
+  comentario: string | null
+}
+
+export interface ImplantacionChecklistTemplateRequestDto {
+  idEtapaImplantacion: number
+  filas: ImplantacionChecklistTemplateFilaRequestDto[]
+}
 
 // =============================================================================
 // 🧾 LECTURA DE LA VERIFICACION -- GET /api/v2/solicitudesImplVerificacion/{id}

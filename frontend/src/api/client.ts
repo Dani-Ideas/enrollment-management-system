@@ -34,6 +34,8 @@ import type {
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
   SolRImplantacionChecklistTemplateDto,
+  ImplantacionChecklistTemplateAgrupadaDto,
+  ImplantacionChecklistTemplateRequestDto,
   CorreoPruebaDto,
   CorreoPruebaRequestDto,
   NotificacionImplantacionDto,
@@ -567,9 +569,47 @@ export function enviarCorreoDePrueba(
 }
 
 // GET /api/v2/solicitudesImplChecklistTemplates/{id}
+//
+// ⭐ El id es el de UNA FILA de plantilla, no el de la plantilla: la tabla no tiene id de
+//    plantilla. Es la firma de proyectoDebut y por eso no se toca.
 export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImplantacionChecklistTemplateDto> {
   return axiosClient.get<SolRImplantacionChecklistTemplateDto>(`${V2}${RUTAS.solicitudesImplChecklistTemplates}/${id}`,)
     .then((res) => res.data)
+}
+
+// 📋 PLANTILLAS DE CHECKLIST -- las tres de abajo NO están en el client de proyectoDebut,
+// que sólo trae el GET por id de arriba. Son de este backend, que agrupa por etapa para que
+// la pantalla pueda ofrecer la plantilla entera.
+
+export const PLANTILLAS_CHECKLIST_QUERY = {
+  queryKey: ["plantillas-checklist"] as const,
+  queryFn: fetchPlantillasChecklist,
+} as const;
+
+// GET /api/v2/solicitudesImplChecklistTemplates
+export function fetchPlantillasChecklist(): Promise<ImplantacionChecklistTemplateAgrupadaDto[]> {
+  return request<ImplantacionChecklistTemplateAgrupadaDto[]>(
+    `${V2}${RUTAS.solicitudesImplChecklistTemplates}`,
+  );
+}
+
+// GET /api/v2/solicitudesImplChecklistTemplates/etapa/{idEtapaImplantacion}
+export function fetchPlantillaChecklistPorEtapa(
+  idEtapaImplantacion: number,
+): Promise<ImplantacionChecklistTemplateAgrupadaDto> {
+  return request<ImplantacionChecklistTemplateAgrupadaDto>(
+    `${V2}${RUTAS.solicitudesImplChecklistTemplates}/etapa/${idEtapaImplantacion}`,
+  );
+}
+
+// POST /api/v2/solicitudesImplChecklistTemplates
+export function crearPlantillaChecklist(
+  dto: ImplantacionChecklistTemplateRequestDto,
+): Promise<ImplantacionChecklistTemplateAgrupadaDto> {
+  return request<ImplantacionChecklistTemplateAgrupadaDto>(
+    `${V2}${RUTAS.solicitudesImplChecklistTemplates}`,
+    { method: "POST", data: dto },
+  );
 }
 
 //  Falta este endpoint

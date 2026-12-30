@@ -22,6 +22,8 @@ export function CampoCatalogo({
   disabled = false,
   estadoSoloLectura = false,
   ambienteSoloLectura = false,
+  estadoOculto = false,
+  ambienteOculto = false,
   marcarFaltantes = false,
 }: {
   form: FormImplantacion
@@ -37,6 +39,16 @@ export function CampoCatalogo({
   // en esta pantalla. `disabled` sigue siendo el candado de los TRES juntos.
   estadoSoloLectura?: boolean
   ambienteSoloLectura?: boolean
+  // 🙈 OCULTO POR CAMPO: igual que soloLectura pero sin dibujar NADA -- ni el select ni su
+  // etiqueta. Es lo que usa el alta: un campo en gris que no se puede tocar es ruido, y el
+  // valor igual se le muestra al usuario en el resumen lateral y en la confirmacion
+  // (DetalleImplantacion), que son los dos lugares donde sigue enterandose de que esos
+  // campos existen y con que valor nacio la solicitud.
+  //
+  // El valor NO se pierde al ocultarlo: vive en el form (form.setFieldValue desde los
+  // efectos de useSolImplantacionForm), no en el <select>.
+  estadoOculto?: boolean
+  ambienteOculto?: boolean
   // 🎨 PALETA: prende el ambar de --alerta en los campos que siguen vacios.
   marcarFaltantes?: boolean
 }) {
@@ -47,43 +59,55 @@ export function CampoCatalogo({
   function bloqueado(soloLectura: boolean, valor: string): boolean {
     return disabled || (soloLectura && valor !== '')
   }
+  // ❗ MISMO CRITERIO QUE bloqueado(), y por la misma razon: se oculta solo si YA tiene
+  //    valor. Ocultarlo vacio es peor que bloquearlo vacio -- catalogoCompleto exige los
+  //    tres, asi que el wizard no dejaria avanzar por un campo que el usuario ni siquiera
+  //    ve. Vacio se dibuja, para que haya con que completarlo.
+  function escondido(ocultar: boolean, valor: string): boolean {
+    return ocultar && valor !== ''
+  }
   // @container: las columnas dependen del ancho de ESTE bloque, no de la ventana --
   // estos campos se usan dentro de paneles y celdas de anchos muy distintos.
   return (
     <div className="@container">
       <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-3">
-        <Field>
-          <FieldLabel htmlFor={`${idPrefix}-estado`}>Estado</FieldLabel>
-          <form.Field name="estadoId">
-            {(field) => (
-              <NativeSelect
-                id={`${idPrefix}-estado`}
-                value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
-                onBlur={field.handleBlur}
-                className={claseFaltante(
-                  field.state.value === '',
-                  marcarFaltantes,
-                )}
-                disabled={bloqueado(estadoSoloLectura, field.state.value)}
-              >
-                {mostrarPlaceholder && (
-                  <option value="">
-                    {estadosQuery.isLoading
-                      ? 'Cargando…'
-                      : 'Seleccioná un estado…'}
-                  </option>
-                )}
-                {/* Los "---CHKL" (id >= 100) son exclusivos del checklist y aca no van. */}
-                {filtrarEstadosGenerales(estadosQuery.data).map((e) => (
-                  <option key={e.idEstado} value={e.idEstado}>
-                    {e.estado}
-                  </option>
-                ))}
-              </NativeSelect>
-            )}
-          </form.Field>
-        </Field>
+        {/* El <Field> va ADENTRO del form.Field, no afuera: para ocultar la etiqueta junto
+            con el select hay que conocer el valor, y el valor solo existe aca adentro.
+            form.Field no dibuja DOM propio, asi que la grilla no cambia. */}
+        <form.Field name="estadoId">
+          {(field) =>
+            escondido(estadoOculto, field.state.value) ? null : (
+              <Field>
+                <FieldLabel htmlFor={`${idPrefix}-estado`}>Estado</FieldLabel>
+                <NativeSelect
+                  id={`${idPrefix}-estado`}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  className={claseFaltante(
+                    field.state.value === '',
+                    marcarFaltantes,
+                  )}
+                  disabled={bloqueado(estadoSoloLectura, field.state.value)}
+                >
+                  {mostrarPlaceholder && (
+                    <option value="">
+                      {estadosQuery.isLoading
+                        ? 'Cargando…'
+                        : 'Seleccioná un estado…'}
+                    </option>
+                  )}
+                  {/* Los "---CHKL" (id >= 100) son exclusivos del checklist y aca no van. */}
+                  {filtrarEstadosGenerales(estadosQuery.data).map((e) => (
+                    <option key={e.idEstado} value={e.idEstado}>
+                      {e.estado}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+            )
+          }
+        </form.Field>
         <Field>
           <FieldLabel htmlFor={`${idPrefix}-sistema`}>Sistema</FieldLabel>
           <form.Field name="sistemaId">
@@ -115,37 +139,39 @@ export function CampoCatalogo({
             )}
           </form.Field>
         </Field>
-        <Field>
-          <FieldLabel htmlFor={`${idPrefix}-ambiente`}>Ambiente</FieldLabel>
-          <form.Field name="ambienteId">
-            {(field) => (
-              <NativeSelect
-                id={`${idPrefix}-ambiente`}
-                value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
-                onBlur={field.handleBlur}
-                className={claseFaltante(
-                  field.state.value === '',
-                  marcarFaltantes,
-                )}
-                disabled={bloqueado(ambienteSoloLectura, field.state.value)}
-              >
-                {mostrarPlaceholder && (
-                  <option value="">
-                    {ambientesQuery.isLoading
-                      ? 'Cargando…'
-                      : 'Seleccioná un ambiente…'}
-                  </option>
-                )}
-                {ambientesQuery.data?.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nombre}
-                  </option>
-                ))}
-              </NativeSelect>
-            )}
-          </form.Field>
-        </Field>
+        <form.Field name="ambienteId">
+          {(field) =>
+            escondido(ambienteOculto, field.state.value) ? null : (
+              <Field>
+                <FieldLabel htmlFor={`${idPrefix}-ambiente`}>Ambiente</FieldLabel>
+                <NativeSelect
+                  id={`${idPrefix}-ambiente`}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  className={claseFaltante(
+                    field.state.value === '',
+                    marcarFaltantes,
+                  )}
+                  disabled={bloqueado(ambienteSoloLectura, field.state.value)}
+                >
+                  {mostrarPlaceholder && (
+                    <option value="">
+                      {ambientesQuery.isLoading
+                        ? 'Cargando…'
+                        : 'Seleccioná un ambiente…'}
+                    </option>
+                  )}
+                  {ambientesQuery.data?.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nombre}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+            )
+          }
+        </form.Field>
       </div>
     </div>
   )
