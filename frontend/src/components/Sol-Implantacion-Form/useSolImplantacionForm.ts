@@ -24,7 +24,7 @@ import {
   updateSolNImplVOBOPorId,
 } from '@/api/client'
 import type {
-  ImplantacionChecklistTemplateRequestDto,
+  SolRImplantacionChecklistTemplateRequestDto,
   SolNImplantacionConComponentesDto,
   SolNImplantacionDto,
   SolNImplantacionResultadoDto,
@@ -984,7 +984,7 @@ export function useSolImplantacionForm({
   const etapasCatalogo = catalogosQuery.data?.lstCatEtapaImplantacion ?? []
 
   const crearPlantillaMutation = useMutation({
-    mutationFn: (dto: ImplantacionChecklistTemplateRequestDto) =>
+    mutationFn: (dto: SolRImplantacionChecklistTemplateRequestDto) =>
       crearPlantillaChecklist(dto),
     onSuccess: (data) => {
       setErrorPlantilla(null)
@@ -1047,7 +1047,7 @@ export function useSolImplantacionForm({
         actividad: fila.actividad,
         descripcion: fila.descripcion,
         conexion: fila.conexion,
-        comentario: fila.comentario.trim() === '' ? null : fila.comentario,
+        comentario: fila.comentario.trim(),
       })),
     })
   }

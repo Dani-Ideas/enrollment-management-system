@@ -11,9 +11,9 @@ import java.util.List;
 //
 // Ya no lleva `nombre`: la plantilla se identifica por su etapa.
 
-public record ImplantacionChecklistTemplateDto(
+public record SolRImplantacionChecklistTemplateAgrupadaDto(
         Long idEtapaImplantacion,
         String etapaImplantacion,
-        List<ImplantacionChecklistTemplateFilaDto> filas
+        List<SolRImplantacionChecklistTemplateDto> filas
 ) implements Serializable {
 }

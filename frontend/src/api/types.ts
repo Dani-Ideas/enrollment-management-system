@@ -457,22 +457,25 @@ export interface SolNImplantacionResultadoRequestDto {
 }
 
 // =============================================================================
-// 📋 IMPL_CHECKLIST_TEMPLATE
+// 📋 SOL_R_IMPLANTACION_CHECKLIST_TEMPLATE
 // =============================================================================
 //
-// IMPL_CHECKLIST_TEMPLATE
-//   ID_IMPLANTACION_CHECKLIST_TEMPLATE  PK
-//   ORDEN                 INTEGER       NOT NULL
+// SOL_R_IMPLANTACION_CHECKLIST_TEMPLATE
+//   ID_CHECKLIST_TEMPLANTE  PK (con ORDEN)   <- el typo es de alla
+//   ORDEN                 INTEGER       NOT NULL, PK
 //   ID_ETAPA_IMPLANTACION FK -> CAT_ETAPA_IMPLANTACION  NOT NULL
 //   SECCION               VARCHAR(100)  NOT NULL
 //   ACTIVIDAD             VARCHAR(100)  NOT NULL
 //   DESCRIPCION           VARCHAR(100)  NOT NULL
 //   CONEXION              VARCHAR(100)  NOT NULL
-//   COMENTARIO            VARCHAR(100)  NULL
+//   COMENTARIO            VARCHAR(100)  NOT NULL   <- sin validacion, pero NOT NULL
 //
-// ⚠️ ESTA TABLA SE REHIZO para igualar a proyectoDebut. Antes era PK compuesta
-//    (ORDEN, NOMBRE, ID_TIPO_ARQUITECTURA) y agrupaba por tipo de arquitectura; la forma
-//    real agrupa por ETAPA, tiene id propio y NO tiene NOMBRE.
+// ⭐ ES EL DDL REAL. Esta tabla tuvo dos formas inventadas antes: PK compuesta
+//    (ORDEN, NOMBRE, ID_TIPO_ARQUITECTURA), y despues un id propio simple con el nombre
+//    IMPL_CHECKLIST_TEMPLATE. Ninguna existia.
+//
+// ❗ COMENTARIO es NOT NULL alla: mandar null revienta contra la base en vez de dar 400.
+//    El back lo normaliza a "" al guardar.
 //
 // Una PLANTILLA sigue sin ser una fila: es el CONJUNTO de filas de una misma etapa,
 // ordenadas por ORDEN. Lo que cambia es que ahora cada fila sí tiene id, y por eso
@@ -482,7 +485,7 @@ export interface SolNImplantacionResultadoRequestDto {
 // ⭐ La forma EXACTA de proyectoDebut.
 export interface SolRImplantacionChecklistTemplateDto {
   // ids
-  id: number // ID_IMPLANTACION_CHECKLIST_TEMPLATE
+  id: number // ID_CHECKLIST_TEMPLANTE
   orden: number // ORDEN
 
   // fk
@@ -501,7 +504,7 @@ export type SolRImplantacionChecklistTemplateFilaDto =
 
 // 📋 El AGREGADO. No existe en proyectoDebut: lo agrega el listado de este backend para que
 // la pantalla pueda ofrecer "la plantilla de la etapa X" sin traer todo y reagrupar.
-export interface ImplantacionChecklistTemplateAgrupadaDto {
+export interface SolRImplantacionChecklistTemplateAgrupadaDto {
   idEtapaImplantacion: number
   etapaImplantacion: string
   filas: SolRImplantacionChecklistTemplateDto[]
@@ -509,17 +512,18 @@ export interface ImplantacionChecklistTemplateAgrupadaDto {
 
 // El alta: la etapa y las filas. El `orden` y el `id` los pone el backend, así que la fila
 // del request no los lleva.
-export interface ImplantacionChecklistTemplateFilaRequestDto {
+export interface SolRImplantacionChecklistTemplateFilaRequestDto {
   seccion: string
   actividad: string
   descripcion: string
   conexion: string
-  comentario: string | null
+  // Cadena vacia, nunca null: COMENTARIO es NOT NULL en la tabla real.
+  comentario: string
 }
 
-export interface ImplantacionChecklistTemplateRequestDto {
+export interface SolRImplantacionChecklistTemplateRequestDto {
   idEtapaImplantacion: number
-  filas: ImplantacionChecklistTemplateFilaRequestDto[]
+  filas: SolRImplantacionChecklistTemplateFilaRequestDto[]
 }
 
 // =============================================================================

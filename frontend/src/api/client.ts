@@ -34,8 +34,8 @@ import type {
   SolNImplantacionVOBODto,
   SolNImplantacionVOBORequestDto,
   SolRImplantacionChecklistTemplateDto,
-  ImplantacionChecklistTemplateAgrupadaDto,
-  ImplantacionChecklistTemplateRequestDto,
+  SolRImplantacionChecklistTemplateAgrupadaDto,
+  SolRImplantacionChecklistTemplateRequestDto,
   CorreoPruebaDto,
   CorreoPruebaRequestDto,
   NotificacionImplantacionDto,
@@ -587,8 +587,8 @@ export const PLANTILLAS_CHECKLIST_QUERY = {
 } as const;
 
 // GET /api/v2/solicitudesImplChecklistTemplates
-export function fetchPlantillasChecklist(): Promise<ImplantacionChecklistTemplateAgrupadaDto[]> {
-  return request<ImplantacionChecklistTemplateAgrupadaDto[]>(
+export function fetchPlantillasChecklist(): Promise<SolRImplantacionChecklistTemplateAgrupadaDto[]> {
+  return request<SolRImplantacionChecklistTemplateAgrupadaDto[]>(
     `${V2}${RUTAS.solicitudesImplChecklistTemplates}`,
   );
 }
@@ -596,17 +596,17 @@ export function fetchPlantillasChecklist(): Promise<ImplantacionChecklistTemplat
 // GET /api/v2/solicitudesImplChecklistTemplates/etapa/{idEtapaImplantacion}
 export function fetchPlantillaChecklistPorEtapa(
   idEtapaImplantacion: number,
-): Promise<ImplantacionChecklistTemplateAgrupadaDto> {
-  return request<ImplantacionChecklistTemplateAgrupadaDto>(
+): Promise<SolRImplantacionChecklistTemplateAgrupadaDto> {
+  return request<SolRImplantacionChecklistTemplateAgrupadaDto>(
     `${V2}${RUTAS.solicitudesImplChecklistTemplates}/etapa/${idEtapaImplantacion}`,
   );
 }
 
 // POST /api/v2/solicitudesImplChecklistTemplates
 export function crearPlantillaChecklist(
-  dto: ImplantacionChecklistTemplateRequestDto,
-): Promise<ImplantacionChecklistTemplateAgrupadaDto> {
-  return request<ImplantacionChecklistTemplateAgrupadaDto>(
+  dto: SolRImplantacionChecklistTemplateRequestDto,
+): Promise<SolRImplantacionChecklistTemplateAgrupadaDto> {
+  return request<SolRImplantacionChecklistTemplateAgrupadaDto>(
     `${V2}${RUTAS.solicitudesImplChecklistTemplates}`,
     { method: "POST", data: dto },
   );

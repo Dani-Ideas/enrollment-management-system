@@ -7,7 +7,7 @@ import java.io.Serializable;
 
 // 📋 PLANTILLAS DE CHECKLIST -- Una fila en el alta.
 
-public record ImplantacionChecklistTemplateFilaRequestDto(
+public record SolRImplantacionChecklistTemplateFilaRequestDto(
         @NotNull @Size(max = 100) String seccion,
         @NotNull @Size(max = 100) String actividad,
         @NotNull @Size(max = 100) String descripcion,

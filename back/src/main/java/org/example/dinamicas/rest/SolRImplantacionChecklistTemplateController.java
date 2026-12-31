@@ -12,8 +12,8 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.example.dinamicas.dto.ImplantacionChecklistTemplateRequestDto;
-import org.example.dinamicas.service.ImplantacionChecklistTemplateService;
+import org.example.dinamicas.dto.SolRImplantacionChecklistTemplateRequestDto;
+import org.example.dinamicas.service.SolRImplantacionChecklistTemplateService;
 
 import static org.example.general.ApplicationConfig.Endpoints.PLANTILLAS_CHECKLIST;
 
@@ -28,38 +28,38 @@ import static org.example.general.ApplicationConfig.Endpoints.PLANTILLAS_CHECKLI
 @Path(PLANTILLAS_CHECKLIST)
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
-public class ImplantacionChecklistTemplateController {
+public class SolRImplantacionChecklistTemplateController {
     @Inject
-    private ImplantacionChecklistTemplateService implantacionChecklistTemplateService;
+    private SolRImplantacionChecklistTemplateService solRImplantacionChecklistTemplateService;
 
     @GET
     public Response listar() {
-        return Response.ok(implantacionChecklistTemplateService.listar()).build();
+        return Response.ok(solRImplantacionChecklistTemplateService.listar()).build();
     }
 
     @GET
     @Path("/{id}")
-    public Response buscar(@PathParam("id") Long id) {
-        return Response.ok(implantacionChecklistTemplateService.buscar(id)).build();
+    public Response buscar(@PathParam("id") Integer id) {
+        return Response.ok(solRImplantacionChecklistTemplateService.buscar(id)).build();
     }
 
     @GET
     @Path("/etapa/{idEtapaImplantacion}")
     public Response buscarPorEtapa(@PathParam("idEtapaImplantacion") Long idEtapaImplantacion) {
-        return Response.ok(implantacionChecklistTemplateService.buscarPorEtapa(idEtapaImplantacion)).build();
+        return Response.ok(solRImplantacionChecklistTemplateService.buscarPorEtapa(idEtapaImplantacion)).build();
     }
 
     @POST
-    public Response crear(@Valid ImplantacionChecklistTemplateRequestDto dto) {
+    public Response crear(@Valid SolRImplantacionChecklistTemplateRequestDto dto) {
         return Response.status(Response.Status.CREATED)
-                .entity(implantacionChecklistTemplateService.crear(dto))
+                .entity(solRImplantacionChecklistTemplateService.crear(dto))
                 .build();
     }
 
     @DELETE
     @Path("/{id}")
-    public Response eliminar(@PathParam("id") Long id) {
-        implantacionChecklistTemplateService.eliminar(id);
+    public Response eliminar(@PathParam("id") Integer id) {
+        solRImplantacionChecklistTemplateService.eliminar(id);
         return Response.noContent().build();
     }
 }

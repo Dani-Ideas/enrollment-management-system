@@ -11,8 +11,8 @@ import java.util.List;
 //
 // Ya no lleva `nombre` ni `tipoArquitectura`: la plantilla es la etapa.
 
-public record ImplantacionChecklistTemplateRequestDto(
+public record SolRImplantacionChecklistTemplateRequestDto(
         @NotNull Long idEtapaImplantacion,
-        @NotEmpty @Valid List<ImplantacionChecklistTemplateFilaRequestDto> filas
+        @NotEmpty @Valid List<SolRImplantacionChecklistTemplateFilaRequestDto> filas
 ) implements Serializable {
 }
