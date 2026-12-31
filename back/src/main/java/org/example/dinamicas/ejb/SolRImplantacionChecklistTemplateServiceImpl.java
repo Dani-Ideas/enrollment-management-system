@@ -32,7 +32,7 @@ public class SolRImplantacionChecklistTemplateServiceImpl implements SolRImplant
     private ReadOnlyCatalogService readOnlyCatalogService;
 
     @Override
-    public List<SolRImplantacionChecklistTemplateAgrupadaDto> listar() {
+    public List<SolRImplantacionChecklistTemplateAgrupadaDto> listarTodos() {
         Map<Long, List<SolRImplantacionChecklistTemplateEty>> porEtapa = new LinkedHashMap<>();
         for (SolRImplantacionChecklistTemplateEty fila : solRImplantacionChecklistTemplateRepository.listarOrdenado()) {
             porEtapa.computeIfAbsent(fila.getIdEtapaImplantacion().getId(), e -> new ArrayList<>()).add(fila);
@@ -43,12 +43,23 @@ public class SolRImplantacionChecklistTemplateServiceImpl implements SolRImplant
         return plantillas;
     }
 
+    // 🔑 La PK entera: con @EmbeddedId, findById() recibe UN objeto y no hace falta consulta
+    // propia. Es la firma del servicio real.
     @Override
-    public SolRImplantacionChecklistTemplateDto buscar(Integer id) {
-        return solRImplantacionChecklistTemplateRepository.findByIdChecklistTemplate(id)
+    public SolRImplantacionChecklistTemplateDto obtenerPorId(Integer id, Integer orden) {
+        return solRImplantacionChecklistTemplateRepository
+                .findById(new SolRImplantacionChecklistTemplateIdEty(id, orden))
                 .map(solRImplantacionChecklistTemplateMapper::toDto)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "No existe la fila de plantilla " + id));
+                        "No existe la fila de plantilla " + id + " con orden " + orden));
+    }
+
+    // Las filas que comparten un id, ordenadas. Lista vacia si no hay ninguna: una plantilla
+    // sin filas no es un error, es que todavia no se cargo.
+    @Override
+    public List<SolRImplantacionChecklistTemplateDto> listarPorTemplate(Integer id) {
+        return solRImplantacionChecklistTemplateMapper.toDtoList(
+                solRImplantacionChecklistTemplateRepository.findByChecklistId(id));
     }
 
     @Override
@@ -91,11 +102,12 @@ public class SolRImplantacionChecklistTemplateServiceImpl implements SolRImplant
     }
 
     @Override
-    public void eliminar(Integer id) {
+    public void eliminar(Integer id, Integer orden) {
         SolRImplantacionChecklistTemplateEty fila =
-                solRImplantacionChecklistTemplateRepository.findByIdChecklistTemplate(id)
+                solRImplantacionChecklistTemplateRepository
+                        .findById(new SolRImplantacionChecklistTemplateIdEty(id, orden))
                         .orElseThrow(() -> new RecursoNoEncontradoException(
-                                "No existe la fila de plantilla " + id));
+                                "No existe la fila de plantilla " + id + " con orden " + orden));
         solRImplantacionChecklistTemplateRepository.delete(fila);
     }
 

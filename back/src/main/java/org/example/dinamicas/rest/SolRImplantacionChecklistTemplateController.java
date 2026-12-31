@@ -19,10 +19,17 @@ import static org.example.general.ApplicationConfig.Endpoints.PLANTILLAS_CHECKLI
 
 // 📋 PLANTILLAS DE CHECKLIST -- /solicitudesImplChecklistTemplates.
 //
-// ⭐ GET /{id} devuelve UNA FILA, que es lo que hace el endpoint real
-//    (fetchSolNImplChecklistTemplPorId en el client de proyectoDebut).
-//    /etapa/{id} es el agregado que la pantalla necesita para ofrecer la plantilla entera;
-//    no existe alla. No chocan: "etapa" no parsea como Long, y ademas tiene dos segmentos.
+// 💸 GET / trae TODO agrupado por etapa en UNA sola llamada: es lo que rellena el checklist de
+//    golpe sin pedir etapa por etapa, que serian N llamadas.
+//
+// Las rutas siguen la PK real (id + orden):
+//   GET /              -> listarTodos()        todo, agrupado por etapa
+//   GET /{id}          -> listarPorTemplate()  las filas que comparten un id
+//   GET /{id}/{orden}  -> obtenerPorId()       UNA fila, por la clave entera
+//   GET /etapa/{id}    -> buscarPorEtapa()     el agregado de una etapa (no existe alla)
+//
+// No chocan: "etapa" no parsea como Integer, y Jersey prefiere el segmento literal sobre el
+// template cuando los dos tienen dos segmentos.
 
 @RequestScoped
 @Path(PLANTILLAS_CHECKLIST)
@@ -33,14 +40,20 @@ public class SolRImplantacionChecklistTemplateController {
     private SolRImplantacionChecklistTemplateService solRImplantacionChecklistTemplateService;
 
     @GET
-    public Response listar() {
-        return Response.ok(solRImplantacionChecklistTemplateService.listar()).build();
+    public Response listarTodos() {
+        return Response.ok(solRImplantacionChecklistTemplateService.listarTodos()).build();
     }
 
     @GET
     @Path("/{id}")
-    public Response buscar(@PathParam("id") Integer id) {
-        return Response.ok(solRImplantacionChecklistTemplateService.buscar(id)).build();
+    public Response listarPorTemplate(@PathParam("id") Integer id) {
+        return Response.ok(solRImplantacionChecklistTemplateService.listarPorTemplate(id)).build();
+    }
+
+    @GET
+    @Path("/{id}/{orden}")
+    public Response obtenerPorId(@PathParam("id") Integer id, @PathParam("orden") Integer orden) {
+        return Response.ok(solRImplantacionChecklistTemplateService.obtenerPorId(id, orden)).build();
     }
 
     @GET
@@ -57,9 +70,9 @@ public class SolRImplantacionChecklistTemplateController {
     }
 
     @DELETE
-    @Path("/{id}")
-    public Response eliminar(@PathParam("id") Integer id) {
-        solRImplantacionChecklistTemplateService.eliminar(id);
+    @Path("/{id}/{orden}")
+    public Response eliminar(@PathParam("id") Integer id, @PathParam("orden") Integer orden) {
+        solRImplantacionChecklistTemplateService.eliminar(id, orden);
         return Response.noContent().build();
     }
 }

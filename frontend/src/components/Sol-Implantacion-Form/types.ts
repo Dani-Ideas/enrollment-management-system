@@ -697,11 +697,9 @@ export const VOBO_VACIO: SolNImplantacionVOBODto = {
 // Lo que CampoRegistroChecklist necesita para ofrecer plantillas. Es UNO para toda la
 // pantalla: guardar() recibe las filas del checklist que lo llama.
 //
-// 👀 En produccion todavia NO hay endpoints de plantillas: client.ts solo trae
-// fetchSolNImplChecklistTemplPorId (UNA plantilla por id), sin listado y sin guardado. El
-// hook devuelve este contrato con `noDisponible` lleno: la UI se dibuja, el select y los
-// botones salen apagados con el motivo a la vista, y el dia que existan los endpoints se
-// cambia SOLO el hook -- ni este tipo ni el componente.
+// 👀 Ya conectado. `noDisponible` dejo de ser fijo: ahora solo se llena si la tabla esta
+// vacia, y entonces el motivo dice que hay que cargar plantillas, no que falle algo. El
+// contrato no cambio, asi que el componente nunca se entero.
 // 📋 Una plantilla en el selector. La identidad es la ETAPA: la tabla no tiene id de
 // plantilla ni nombre (ver IMPL_CHECKLIST_TEMPLATE en api/types.ts).
 export interface PlantillaChecklistResumen {

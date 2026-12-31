@@ -971,10 +971,8 @@ export function useSolImplantacionForm({
 
   // --- 📋 PLANTILLAS DE CHECKLIST ---
   //
-  // 👀 Apagadas: client.ts solo tiene fetchSolNImplChecklistTemplPorId (UNA plantilla por
-  // id). Faltan el listado y el guardado, asi que el contrato se devuelve completo pero con
-  // `noDisponible` lleno: el editor dibuja el bloque, lo muestra apagado con el motivo, y
-  // el dia que existan los endpoints se cambia SOLO este objeto.
+  // 💸 Una sola llamada: GET / trae TODAS las etapas con sus filas ya agrupadas, asi el
+  // selector se arma y rellena de golpe sin pedir etapa por etapa.
   const [errorPlantilla, setErrorPlantilla] = useState<string | null>(null)
   // 📋 PLANTILLAS DE CHECKLIST -- ya conectadas. El stub que vivia aca decia "todavia no
   // hay endpoint": si los habia, y la tabla se rehizo para que coincidan

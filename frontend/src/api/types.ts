@@ -477,10 +477,12 @@ export interface SolNImplantacionResultadoRequestDto {
 // ❗ COMENTARIO es NOT NULL alla: mandar null revienta contra la base en vez de dar 400.
 //    El back lo normaliza a "" al guardar.
 //
-// Una PLANTILLA sigue sin ser una fila: es el CONJUNTO de filas de una misma etapa,
-// ordenadas por ORDEN. Lo que cambia es que ahora cada fila sí tiene id, y por eso
-// `fetchSolNImplChecklistTemplPorId(id)` devuelve UNA fila -- es el id de la fila, no el de
-// la plantilla, que no existe.
+// La IDENTIDAD de una fila es (id, orden), la PK entera. Por eso `obtenerPorId` alla recibe
+// los dos, y `fetchSolNImplChecklistTemplPorId(id)` -- que pega a /{id}, con el id solo --
+// devuelve la LISTA de filas que comparten ese id.
+//
+// Para la pantalla, una PLANTILLA es el conjunto de filas de una misma etapa, ordenadas por
+// ORDEN: eso es lo que arma el agregado de abajo.
 
 // ⭐ La forma EXACTA de proyectoDebut.
 export interface SolRImplantacionChecklistTemplateDto {

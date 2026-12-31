@@ -8,7 +8,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.estaticos.model.CatEtapaImplantacionEty;
@@ -45,35 +44,27 @@ public class SolRImplantacionChecklistTemplateEty implements Serializable {
     // no el id. Se conserva el nombre de alla.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_etapa_implantacion", nullable = false)
-    private CatEtapaImplantacionEty idEtapaImplantacion;
+    CatEtapaImplantacionEty idEtapaImplantacion;
 
     @NotNull
-    @Size(max = 100)
     @Column(name = "seccion", nullable = false, length = 100)
     private String seccion;
 
     @NotNull
-    @Size(max = 100)
     @Column(name = "actividad", nullable = false, length = 100)
     private String actividad;
 
     @NotNull
-    @Size(max = 100)
     @Column(name = "descripcion", nullable = false, length = 100)
     private String descripcion;
 
     @NotNull
-    @Size(max = 100)
     @Column(name = "conexion", nullable = false, length = 100)
     private String conexion;
 
     // ⚠️ Alla es nullable = false pero SIN @NotNull: la columna no acepta null y la validacion
     // no lo exige, asi que un comentario vacio tiene que llegar como "" y no como null. El
     // service lo normaliza.
-    @Size(max = 100)
     @Column(name = "comentario", nullable = false, length = 100)
     private String comentario;
-
-    public SolRImplantacionChecklistTemplateEty() {
-    }
 }

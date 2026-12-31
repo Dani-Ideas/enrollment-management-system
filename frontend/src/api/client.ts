@@ -570,10 +570,11 @@ export function enviarCorreoDePrueba(
 
 // GET /api/v2/solicitudesImplChecklistTemplates/{id}
 //
-// ⭐ El id es el de UNA FILA de plantilla, no el de la plantilla: la tabla no tiene id de
-//    plantilla. Es la firma de proyectoDebut y por eso no se toca.
-export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImplantacionChecklistTemplateDto> {
-  return axiosClient.get<SolRImplantacionChecklistTemplateDto>(`${V2}${RUTAS.solicitudesImplChecklistTemplates}/${id}`,)
+// ⭐ El NOMBRE es el de proyectoDebut y no se toca. Devuelve una LISTA porque la PK real es
+//    (id, orden): esta ruta trae las filas que comparten ese id (listarPorTemplate alla).
+//    Para UNA fila sola hace falta la clave entera, /{id}/{orden}.
+export function fetchSolNImplChecklistTemplPorId(id: number,): Promise<SolRImplantacionChecklistTemplateDto[]> {
+  return axiosClient.get<SolRImplantacionChecklistTemplateDto[]>(`${V2}${RUTAS.solicitudesImplChecklistTemplates}/${id}`,)
     .then((res) => res.data)
 }
 

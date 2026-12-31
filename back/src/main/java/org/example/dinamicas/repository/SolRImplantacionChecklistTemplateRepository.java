@@ -8,7 +8,6 @@ import org.example.dinamicas.model.SolRImplantacionChecklistTemplateEty;
 import org.example.dinamicas.model.SolRImplantacionChecklistTemplateIdEty;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * 📋 La clave de este repositorio es SolRImplantacionChecklistTemplateIdEty, no Integer:
@@ -17,8 +16,8 @@ import java.util.Optional;
  * Misma forma que ImplantacionPruebaRepository y SolRImplantacionDocumentoRepository: como la
  * clave es un @Embeddable y no un @IdClass, findById() recibe UN objeto.
  *
- * Por eso existe findByIdChecklistTemplate: el endpoint real pide una fila por su id a secas,
- * sin el orden, y con PK compuesta findById() no alcanza.
+ * findByChecklistId es el nombre de alla: trae las filas que comparten un id. obtenerPorId usa
+ * findById() con la clave entera, asi que no necesita consulta propia.
  */
 @Repository
 public interface SolRImplantacionChecklistTemplateRepository
@@ -31,8 +30,8 @@ public interface SolRImplantacionChecklistTemplateRepository
     List<SolRImplantacionChecklistTemplateEty> findByEtapa(
             @Param("idEtapaImplantacion") Long idEtapaImplantacion);
 
-    @Query("SELECT t FROM SolRImplantacionChecklistTemplateEty t WHERE t.id.id = :id")
-    Optional<SolRImplantacionChecklistTemplateEty> findByIdChecklistTemplate(@Param("id") Integer id);
+    @Query("SELECT t FROM SolRImplantacionChecklistTemplateEty t WHERE t.id.id = :id ORDER BY t.id.orden")
+    List<SolRImplantacionChecklistTemplateEty> findByChecklistId(@Param("id") Integer id);
 
     @Query("SELECT COALESCE(MAX(t.id.orden), -1) FROM SolRImplantacionChecklistTemplateEty t WHERE t.idEtapaImplantacion.id = :idEtapaImplantacion")
     Integer maximoOrdenDeEtapa(@Param("idEtapaImplantacion") Long idEtapaImplantacion);
